@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import { PluginConfig } from '../data/pluginConfig';
 import { generateCoreFiles, ProjectFile } from './javaCoreFiles';
 import { generateFruitFiles } from './javaFruitFiles';
+import { generateGameplayFiles } from './javaGameplayFiles';
 import { generateSystemFiles } from './javaSystemFiles';
 import { buildResourcePackBundle, generateResourcePackFiles } from './resourcePackFiles';
 
@@ -9,6 +10,7 @@ export function buildFullProject(config: PluginConfig): ProjectFile[] {
   return [
     ...generateCoreFiles(config),
     ...generateFruitFiles(),
+    ...generateGameplayFiles(),
     ...generateSystemFiles(),
     ...generateResourcePackFiles(config),
   ];

@@ -11,6 +11,11 @@ general:
   # Bật true nếu bạn đã cài Java 26.3 Resource Pack có định nghĩa assets/onepiece/items/*
   use-item-model-component: false
 
+starter-rarity-weights:
+  common: 70
+  rare: 25
+  legendary: 5
+
 water-weakness:
   enabled: true
   min-depth-blocks: 2
@@ -19,6 +24,26 @@ water-weakness:
 stamina:
   max: 100
   regen-per-second: 8
+
+progression:
+  points-per-level: 3
+  max-stat-level: 50
+  # Giảm 90% điểm Thông Thạo (còn 10%) từ quái sinh ra bởi lồng Spawner để chống farm AFK
+  spawner-mastery-multiplier: 0.10
+  # Mốc Cấp Thông Thạo mở khóa Chiêu 1..5
+  skill-unlock-mastery:
+    - 0
+    - 25
+    - 60
+    - 85
+    - 110
+
+haki-unlock:
+  # Mở khóa Haki Vũ Trang khi đạt 1 trong 2 mốc: gây đủ sát thương cận chiến HOẶC hạ đủ quái
+  armament-melee-damage: 500.0
+  armament-mob-kills: 30
+  # Mở khóa Haki Quan Sát khi hứng chịu & sống sót qua tổng sát thương
+  observation-damage-taken: 300.0
 
 haki:
   armament:
@@ -34,6 +59,37 @@ haki:
     radius: 12
     stamina-cost: 45
 
+world-loot:
+  # Tỷ lệ xuất hiện Trái Ác Quỷ vật lý trong rương End City, Bastion, Ancient City, Trial Chambers
+  structure-chest-fruit-chance: 0.08
+  # Rương Sự Kiện (Supply Drop) thả tự động mỗi 150 phút (2.5 giờ) tại Overworld
+  supply-drop:
+    enabled: true
+    world: "world"
+    interval-minutes: 150
+    radius-blocks: 1200
+    conqueror-scroll-chance: 0.35
+    seaprism-essence-chance: 0.50
+  # Tỷ lệ rơi từ Boss & Quái biển
+  boss-drops:
+    wither-fruit-chance: 0.35
+    wither-conqueror-chance: 0.25
+    warden-fruit-chance: 0.35
+    warden-conqueror-chance: 0.30
+    elder-guardian-fruit-chance: 0.25
+    elder-guardian-conqueror-chance: 0.15
+    elder-guardian-seaprism-chance: 0.45
+    drowned-seaprism-chance: 0.03
+
+bounty:
+  wither-reward: 50000000
+  warden-reward: 75000000
+  elder-guardian-reward: 30000000
+  pvp-base-reward: 10000000
+
+shop:
+  seaprism-essence-diamond-cost: 16
+
 # =============================================================
 # Bảng ánh xạ CustomModelData cho Java (.zip) & Geyser (.mcpack)
 # =============================================================
@@ -44,6 +100,8 @@ custom-model-data:
     conqueror: 3003
     encyclopedia_book: 3100
     fruit_remover: 3101
+    seaprism_essence: 3102
+    conqueror_scroll: 3103
   fruits:
     moku_moku: 1006
     suna_suna: 1007
@@ -80,80 +138,124 @@ custom-model-data:
   skills:
     moku_whiteblow: 2015
     moku_whiteout: 2016
+    moku_whitelauncher: 2088
     suna_spada: 2017
     suna_sables: 2018
     suna_grounddeath: 2019
+    suna_barjan: 2089
     mera_hiken: 2001
     mera_pillar: 2002
     mera_entei: 2003
+    mera_hotarubi: 2080
+    mera_kagero: 2081
     goro_elthor: 2004
     goro_vari: 2005
     goro_flash: 2006
+    goro_raigo: 2082
+    goro_sango: 2083
     hie_partisan: 2007
     hie_iceage: 2008
     hie_iceball: 2009
+    hie_pheasant: 2084
     yami_blackhole: 2020
     yami_liberation: 2021
+    yami_kurouzu: 2090
+    yami_darkmatter: 2091
     pika_yasakani: 2010
     pika_mirror: 2011
     pika_sword: 2012
+    pika_laser: 2085
     magu_daifunka: 2013
     magu_ryusei: 2014
+    magu_meigo: 2086
+    magu_inugami: 2087
     gasu_gastille: 2022
     gasu_karakuni: 2023
+    gasu_shinokuni: 2092
     yuki_rabi: 2024
     yuki_kamakura: 2025
+    yuki_mannenyuki: 2093
     falcon_hybrid: 2029
     falcon_dive: 2030
+    falcon_gale: 2095
     neko_hybrid: 2026
     neko_pounce: 2027
     neko_rokuogan: 2028
+    neko_rankyaku: 2094
     wolf_hybrid: 2031
     wolf_claw: 2032
+    wolf_howl: 2096
     giraffe_hybrid: 2033
     giraffe_amanedachi: 2034
+    giraffe_bigan: 2097
     mammoth_hybrid: 2038
     mammoth_stampede: 2039
+    mammoth_trunk: 2099
     ptera_hybrid: 2035
     ptera_tempura: 2036
     ptera_karyudon: 2037
+    ptera_barizodon: 2098
     gomu_pistol: 2051
     gomu_gatling: 2052
     gomu_gear2: 2053
+    gomu_redhawk: 2106
+    gomu_bajrang: 2107
     phoenix_hybrid: 2040
     phoenix_heal: 2041
     phoenix_bluebird: 2042
+    phoenix_brand: 2100
     daibutsu_hybrid: 2046
     daibutsu_shockwave: 2047
+    daibutsu_palm: 2103
+    daibutsu_sanctuary: 2104
     seiryu_hybrid: 2043
     seiryu_bolo: 2044
     seiryu_kaifu: 2045
+    seiryu_tatsumaki: 2101
+    seiryu_raimei: 2102
     okuchi_hybrid: 2048
     okuchi_glacier: 2049
     okuchi_raimei: 2050
+    okuchi_mirror: 2105
     bari_shield: 2070
     bari_crash: 2071
+    bari_pistol: 2117
     bomu_breath: 2074
     bomu_kick: 2075
+    bomu_breeze: 2120
     doku_hydra: 2072
     doku_venom: 2073
+    doku_chloroball: 2118
+    doku_swamp: 2119
     gura_punch: 2057
     gura_seaquake: 2058
+    gura_helm: 2110
+    gura_tsunami: 2111
     ito_fivecolor: 2059
     ito_skywalk: 2060
     ito_birdcage: 2061
+    ito_overheat: 2112
     mero_mellow: 2076
     mero_arrow: 2077
+    mero_perfume: 2121
     mochi_barrage: 2064
     mochi_trap: 2065
     mochi_dodge: 2066
+    mochi_buzzcut: 2115
     nikyu_padcannon: 2067
     nikyu_repel: 2068
     nikyu_ursus: 2069
+    nikyu_tsuppari: 2116
     ope_room: 2054
     ope_shambles: 2055
     ope_gamma: 2056
+    ope_injection: 2108
+    ope_puncture: 2109
     yomi_soulsolid: 2078
     yomi_lullaby: 2079
+    yomi_hanauta: 2122
+    yomi_soulking: 2123
     zushi_press: 2062
     zushi_meteor: 2063
+    zushi_ragingtiger: 2113
+    zushi_gravwell: 2114

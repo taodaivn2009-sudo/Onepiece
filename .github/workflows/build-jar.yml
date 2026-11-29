@@ -171,7 +171,7 @@ jobs:
           GEYSER_MAP_PATH="${{ steps.prepare_asset.outputs.geyser_map_path }}"
 
           NOTES=$(cat <<EOF
-          Automatically built PaperMC 26.3 plugin JAR + Java & Bedrock PE 16×16 Resource Packs (116 Pixel Art items).
+          Automatically built PaperMC 26.3 plugin JAR + Java & Bedrock PE 16×16 Resource Packs (162 Pixel Art items: 32 Fruits, 123 Skills, Haki & RPG Items).
 
           - **Plugin JAR:** \`${ASSET_NAME}\` → \`plugins/\`
           - **Java Edition Pack (PC 26.3):** \`${JAVA_PACK_NAME}\` → \`resourcepacks/\` or \`server.properties\`

@@ -5,6 +5,7 @@ import com.onepiece.fruits.book.EncyclopediaGUI;
 import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.fruit.Skill;
 import com.onepiece.fruits.manager.FruitManager;
+import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -88,14 +89,24 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
 
         sender.sendMessage(Component.text("========================================", NamedTextColor.DARK_GRAY));
         sender.sendMessage(Component.text("  HỒ SƠ HẢI TẶC: ", NamedTextColor.GOLD)
-                .append(Component.text(target.getName(), NamedTextColor.WHITE)));
+                .append(Component.text(target.getName() + " (Lv." + profile.getCharacterLevel() + ")", NamedTextColor.WHITE)));
         sender.sendMessage(Component.text("========================================", NamedTextColor.DARK_GRAY));
+
+        sender.sendMessage(Component.text("• Tiền Truy Nã: ", NamedTextColor.GRAY)
+                .append(Component.text(ProgressionManager.formatBounty(profile.getBounty()), NamedTextColor.GOLD)));
+        sender.sendMessage(Component.text("• Thuộc Tính Thể Lực (Vĩnh Viễn): ", NamedTextColor.GRAY)
+                .append(Component.text("Thể Chất " + profile.getVitality()
+                        + " | Thể Lực " + profile.getStaminaStat()
+                        + " | Cận Chiến " + profile.getMeleeStat()
+                        + " (Điểm dư: " + profile.getStatPoints() + ")", NamedTextColor.GREEN)));
 
         if (fruit != null) {
             sender.sendMessage(Component.text("• Trái Ác Quỷ: ", NamedTextColor.GRAY)
-                    .append(Component.text(fruit.getJapaneseName() + " (" + fruit.getVietnameseName() + ")", fruit.getType().getColor())));
-            sender.sendMessage(Component.text("• Hệ: ", NamedTextColor.GRAY)
-                    .append(Component.text(fruit.getType().getDisplayName(), fruit.getType().getColor())));
+                    .append(Component.text(fruit.getJapaneseName() + " (" + fruit.getVietnameseName() + ") ", fruit.getType().getColor()))
+                    .append(Component.text("[" + fruit.getRarity().getDisplayName() + "]", fruit.getRarity().getColor())));
+            sender.sendMessage(Component.text("• Thông Thạo Trái: ", NamedTextColor.GRAY)
+                    .append(Component.text("Lv." + profile.getFruitMastery()
+                            + String.format(" (%.0f/%.0f XP)", profile.getFruitMasteryXp(), profile.getXpForNextMasteryLevel()), NamedTextColor.GOLD)));
             sender.sendMessage(Component.text("• Nội tại: ", NamedTextColor.GRAY)
                     .append(Component.text(fruit.getPassiveSummary(), NamedTextColor.WHITE)));
         } else {
@@ -108,33 +119,20 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
                 .append(Component.text(buildBar(profile.getStamina(), profile.getMaxStamina()), NamedTextColor.GOLD)));
 
         sender.sendMessage(Component.text("• Haki Vũ Trang: ", NamedTextColor.GRAY)
-                .append(Component.text("Lv." + profile.getArmamentLevel(), NamedTextColor.RED))
-                .append(Component.text(profile.isArmamentActive() ? " [Đang bật]" : " [Đang tắt]",
-                        profile.isArmamentActive() ? NamedTextColor.GREEN : NamedTextColor.DARK_GRAY)));
+                .append(profile.isArmamentUnlocked()
+                        ? Component.text("Lv." + profile.getArmamentLevel() + (profile.isArmamentActive() ? " [Đang bật]" : " [Đã mở]"), NamedTextColor.RED)
+                        : Component.text("[Chưa mở khóa — xem /stats]", NamedTextColor.DARK_GRAY)));
 
         sender.sendMessage(Component.text("• Haki Quan Sát: ", NamedTextColor.GRAY)
-                .append(Component.text("Lv." + profile.getObservationLevel(), NamedTextColor.AQUA))
-                .append(Component.text(profile.isObservationActive() ? " [Đang bật]" : " [Đang tắt]",
-                        profile.isObservationActive() ? NamedTextColor.GREEN : NamedTextColor.DARK_GRAY))
-                .append(Component.text(" · Né đòn: " + profile.getObservationDodges() + "/" + maxDodges, NamedTextColor.GRAY)));
+                .append(profile.isObservationUnlocked()
+                        ? Component.text("Lv." + profile.getObservationLevel() + (profile.isObservationActive() ? " [Đang bật]" : " [Đã mở]")
+                                + " · Né: " + profile.getObservationDodges() + "/" + maxDodges, NamedTextColor.AQUA)
+                        : Component.text("[Chưa mở khóa — xem /stats]", NamedTextColor.DARK_GRAY)));
 
         sender.sendMessage(Component.text("• Haki Bá Vương: ", NamedTextColor.GRAY)
-                .append(Component.text("Lv." + profile.getConquerorLevel(), NamedTextColor.GOLD))
-                .append(Component.text(conqCd > 0 ? String.format(" [Hồi: %.1fs]", conqCd) : " [Sẵn sàng]",
-                        conqCd > 0 ? NamedTextColor.RED : NamedTextColor.GREEN)));
-
-        if (fruit != null) {
-            sender.sendMessage(Component.text("• Chiêu thức:", NamedTextColor.GRAY));
-            for (Skill skill : fruit.getSkills()) {
-                double rem = profile.getRemainingCooldownSeconds(skill.getId());
-                Component status = rem > 0
-                        ? Component.text(String.format(" [Hồi %.1fs]", rem), NamedTextColor.RED)
-                        : Component.text(" [Sẵn sàng]", NamedTextColor.GREEN);
-                sender.sendMessage(Component.text("   - " + skill.getDisplayName(), NamedTextColor.YELLOW)
-                        .append(Component.text(" (CD " + (int) skill.getCooldownSeconds() + "s · ST " + (int) skill.getStaminaCost() + ")", NamedTextColor.DARK_GRAY))
-                        .append(status));
-            }
-        }
+                .append(profile.isConquerorUnlocked()
+                        ? Component.text("Lv." + profile.getConquerorLevel() + (conqCd > 0 ? String.format(" [Hồi: %.1fs]", conqCd) : " [Sẵn sàng]"), NamedTextColor.GOLD)
+                        : Component.text("[Chưa thức tỉnh — cần Cuộn Haki Bá Vương]", NamedTextColor.DARK_GRAY)));
 
         if (profile.isSubmergedInDeepWater()) {
             sender.sendMessage(Component.text("⚠ Trạng thái: Đang chìm dưới nước sâu (Năng lực bị khóa)", NamedTextColor.BLUE));
@@ -142,7 +140,7 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(Component.text("⚠ Trạng thái: Đang bị bóng tối Yami vô hiệu hóa", NamedTextColor.DARK_PURPLE));
         }
 
-        sender.sendMessage(Component.text("Mẹo: Dùng /skills xem chi tiết chiêu · /syncitems nhận lại đồ · /codex mở sách", NamedTextColor.DARK_GRAY));
+        sender.sendMessage(Component.text("Lệnh hữu ích: /stats (Bảng thuộc tính) · /bounty top · /shop · /skills · /syncitems · /codex", NamedTextColor.DARK_GRAY));
         return true;
     }
 
@@ -164,23 +162,34 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        player.sendMessage(Component.text("====== CHIÊU THỨC: " + fruit.getJapaneseName() + " ======", fruit.getType().getColor()));
-        for (Skill skill : fruit.getSkills()) {
+        player.sendMessage(Component.text("====== CHIÊU THỨC: " + fruit.getJapaneseName()
+                + " (Thông Thạo Lv." + profile.getFruitMastery() + ") ======", fruit.getType().getColor()));
+        List<Skill> skills = fruit.getSkills();
+        for (int i = 0; i < skills.size(); i++) {
+            Skill skill = skills.get(i);
+            boolean unlocked = profile.isSkillUnlocked(i);
+            int req = PlayerProfile.getRequiredMasteryForSkill(i);
             double rem = profile.getRemainingCooldownSeconds(skill.getId());
-            Component state = rem > 0
-                    ? Component.text(String.format("Đang hồi %.1fs", rem), NamedTextColor.RED)
-                    : Component.text("Sẵn sàng", NamedTextColor.GREEN);
-            player.sendMessage(Component.text("• " + skill.getDisplayName() + " ", NamedTextColor.GOLD)
+            Component state;
+            if (!unlocked) {
+                state = Component.text("KHÓA - Cần Thông Thạo Lv." + req, NamedTextColor.RED);
+            } else if (rem > 0) {
+                state = Component.text(String.format("Đang hồi %.1fs", rem), NamedTextColor.YELLOW);
+            } else {
+                state = Component.text("Sẵn sàng", NamedTextColor.GREEN);
+            }
+            double effCd = Math.max(1.0, skill.getCooldownSeconds() * profile.getMasteryCooldownMultiplier());
+            player.sendMessage(Component.text("• Chiêu " + (i + 1) + ": " + skill.getDisplayName() + " ", NamedTextColor.GOLD)
                     .append(Component.text("[", NamedTextColor.DARK_GRAY))
                     .append(state)
                     .append(Component.text("]", NamedTextColor.DARK_GRAY)));
             player.sendMessage(Component.text("  " + skill.getDescription(), NamedTextColor.WHITE));
             player.sendMessage(Component.text(
-                    "  Hồi chiêu: " + (int) skill.getCooldownSeconds() + "s | Tiêu hao: " + (int) skill.getStaminaCost() + " Stamina",
+                    String.format("  Hồi chiêu: %.1fs | Tiêu hao: %d Stamina", effCd, (int) skill.getStaminaCost()),
                     NamedTextColor.GRAY
             ));
         }
-        player.sendMessage(Component.text("Nếu thiếu vật phẩm chiêu trên Hotbar, gõ /syncitems để nhận lại.", NamedTextColor.DARK_GRAY));
+        player.sendMessage(Component.text("Gõ /stats để xem tiến độ mở khóa · /syncitems để nhận lại vật phẩm.", NamedTextColor.DARK_GRAY));
         return true;
     }
 
@@ -206,7 +215,7 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
         syncCooldowns.put(player.getUniqueId(), now);
         fruitManager.syncPlayerPluginItems(player, profile);
         player.sendMessage(plugin.prefix().append(
-                Component.text("Đã đồng bộ lại toàn bộ Item Chiêu, 3 Haki và Sách Bách Khoa vào túi đồ!", NamedTextColor.GREEN)
+                Component.text("Đã đồng bộ lại toàn bộ Item Chiêu, Haki đã mở khóa và Sách Bách Khoa vào túi đồ!", NamedTextColor.GREEN)
         ));
         return true;
     }

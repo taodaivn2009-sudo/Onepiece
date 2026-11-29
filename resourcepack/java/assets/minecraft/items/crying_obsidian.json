@@ -14,6 +14,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/skill_yami_blackhole"
         }
+      },
+      {
+        "threshold": 2090,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_yami_kurouzu"
+        }
       }
     ]
   }

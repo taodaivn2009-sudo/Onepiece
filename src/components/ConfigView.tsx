@@ -309,7 +309,7 @@ export function ConfigView({ config, onChange, onReset, onJumpToCode }: ConfigVi
                 Bảng ánh xạ CustomModelData (Java &amp; Bedrock)
               </h2>
               <p className="mt-0.5 text-xs text-slate-400 tabular-nums">
-                Đang hiển thị {cmdRows.length} mã định danh (Trái 1001–1032 · Chiêu 2001–2079 · Haki/Sách/Sáng tạo 3001–3101)
+                Đang hiển thị {cmdRows.length} mã định danh (Trái 1001–1032 · Chiêu 2001–2123 · Haki/Sách/Sáng tạo 3001–3101)
               </p>
             </div>
 

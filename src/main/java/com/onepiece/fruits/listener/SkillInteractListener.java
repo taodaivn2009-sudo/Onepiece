@@ -4,9 +4,11 @@ import com.onepiece.fruits.OnePiecePlugin;
 import com.onepiece.fruits.book.EncyclopediaGUI;
 import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.fruit.Skill;
+import com.onepiece.fruits.gui.SeaPrismConfirmGUI;
 import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
+import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.model.HakiType;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
@@ -28,14 +30,19 @@ public final class SkillInteractListener implements Listener {
     private final HakiManager hakiManager;
     private final ItemFactory itemFactory;
     private final EncyclopediaGUI encyclopediaGUI;
+    private final SeaPrismConfirmGUI seaPrismConfirmGUI;
+    private final ProgressionManager progressionManager;
 
     public SkillInteractListener(OnePiecePlugin plugin, FruitManager fruitManager, HakiManager hakiManager,
-                                 ItemFactory itemFactory, EncyclopediaGUI encyclopediaGUI) {
+                                 ItemFactory itemFactory, EncyclopediaGUI encyclopediaGUI,
+                                 SeaPrismConfirmGUI seaPrismConfirmGUI, ProgressionManager progressionManager) {
         this.plugin = plugin;
         this.fruitManager = fruitManager;
         this.hakiManager = hakiManager;
         this.itemFactory = itemFactory;
         this.encyclopediaGUI = encyclopediaGUI;
+        this.seaPrismConfirmGUI = seaPrismConfirmGUI;
+        this.progressionManager = progressionManager;
     }
 
     @EventHandler
@@ -51,11 +58,11 @@ public final class SkillInteractListener implements Listener {
         }
 
         ItemStack item = event.getItem();
-        if (!itemFactory.isPluginProtectedItem(item)) {
+        if (item == null || item.getType().isAir()) {
             return;
         }
 
-        // Hủy tung chiêu nếu người chơi đang bấm vào block có chức năng (rương, cửa, nút, bàn chế tạo...)
+        // Hủy tương tác nếu người chơi đang bấm vào block có chức năng (rương, cửa, nút, bàn chế tạo...)
         if (action == Action.RIGHT_CLICK_BLOCK) {
             Block clicked = event.getClickedBlock();
             if (clicked != null && clicked.getType().isInteractable()) {
@@ -63,8 +70,39 @@ public final class SkillInteractListener implements Listener {
             }
         }
 
-        event.setCancelled(true);
         Player player = event.getPlayer();
+
+        // 1. Xử lý vật phẩm tiêu thụ/nhặt được (Trái Ác Quỷ vật lý, Tinh Chất Đá Biển, Cuộn Haki Bá Vương)
+        String lootRole = itemFactory.getLootRole(item);
+        if (lootRole != null) {
+            event.setCancelled(true);
+            switch (lootRole) {
+                case "FRUIT_ITEM" -> {
+                    String fruitId = itemFactory.getLootFruitId(item);
+                    DevilFruit fruit = fruitManager.getFruit(fruitId);
+                    if (fruit != null) {
+                        fruitManager.eatPhysicalFruit(player, fruit, item);
+                    }
+                }
+                case "SEAPRISM_ESSENCE" -> seaPrismConfirmGUI.open(player);
+                case "CONQUEROR_SCROLL" -> {
+                    PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
+                    if (profile != null) {
+                        progressionManager.unlockConquerorFromScroll(player, profile, item);
+                    }
+                }
+                default -> {
+                }
+            }
+            return;
+        }
+
+        // 2. Xử lý vật phẩm soulbound (Chiêu, Haki, Sách, Đá Hải Lâu Creative)
+        if (!itemFactory.isPluginProtectedItem(item)) {
+            return;
+        }
+
+        event.setCancelled(true);
         String role = itemFactory.getItemRole(item);
         if (role == null) return;
 
@@ -121,6 +159,17 @@ public final class SkillInteractListener implements Listener {
         Skill skill = fruit.getSkillById(skillId);
         if (skill == null) return;
 
+        // Kiểm tra mốc Cấp Thông Thạo mở khóa chiêu (0 / 25 / 60 / 85 / 110)
+        int skillIndex = fruit.getSkillIndex(skill.getId());
+        if (skillIndex >= 0 && !profile.isSkillUnlocked(skillIndex)) {
+            int req = PlayerProfile.getRequiredMasteryForSkill(skillIndex);
+            player.sendActionBar(Component.text(
+                    "Chiêu chưa mở khóa! Cần Thông Thạo Lv." + req + " (Hiện có: Lv." + profile.getFruitMastery() + ")",
+                    NamedTextColor.RED
+            ));
+            return;
+        }
+
         double remaining = profile.getRemainingCooldownSeconds(skill.getId());
         if (remaining > 0) {
             player.sendActionBar(Component.text(
@@ -140,7 +189,8 @@ public final class SkillInteractListener implements Listener {
 
         if (skill.execute(plugin, player, profile)) {
             profile.consumeStamina(skill.getStaminaCost());
-            profile.setCooldownSeconds(skill.getId(), skill.getCooldownSeconds());
+            double effectiveCd = Math.max(1.0, skill.getCooldownSeconds() * profile.getMasteryCooldownMultiplier());
+            profile.setCooldownSeconds(skill.getId(), effectiveCd);
         }
     }
 }

@@ -7,10 +7,32 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PlayerProfile {
 
     private final UUID uuid;
+    private String playerName;
+
+    // ====== NHÓM B: TRÁI ÁC QUỶ (Xóa sạch khi tẩy trái bằng Tinh Chất Đá Biển) ======
     private String fruitId;
+    private int fruitMastery;
+    private double fruitMasteryXp;
+
+    // ====== NHÓM A: THỂ LỰC & HAKI & BOUNTY (Giữ nguyên vĩnh viễn khi tẩy trái) ======
+    private int characterLevel;
+    private double characterXp;
+    private int statPoints;
+    private int vitality;
+    private int staminaStat;
+    private int meleeStat;
+    private long bounty;
+
     private int armamentLevel;
     private int observationLevel;
     private int conquerorLevel;
+    private boolean armamentUnlocked;
+    private boolean observationUnlocked;
+    private boolean conquerorUnlocked;
+    private double meleeDamageDealt;
+    private int mobsKilled;
+    private double damageTaken;
+
     private double stamina;
     private double maxStamina;
 
@@ -26,21 +48,67 @@ public final class PlayerProfile {
 
     private final Map<String, Long> skillCooldowns = new ConcurrentHashMap<>();
 
-    public PlayerProfile(UUID uuid, String fruitId, int armamentLevel, int observationLevel,
-                         int conquerorLevel, double stamina, double maxStamina, int initialDodges) {
+    public PlayerProfile(UUID uuid, String playerName, String fruitId,
+                         int armamentLevel, int observationLevel, int conquerorLevel,
+                         double stamina, double maxStamina, int initialDodges,
+                         int characterLevel, double characterXp, int statPoints,
+                         int vitality, int staminaStat, int meleeStat,
+                         int fruitMastery, double fruitMasteryXp, long bounty,
+                         boolean armamentUnlocked, boolean observationUnlocked, boolean conquerorUnlocked,
+                         double meleeDamageDealt, int mobsKilled, double damageTaken) {
         this.uuid = uuid;
+        this.playerName = playerName != null ? playerName : uuid.toString().substring(0, 8);
         this.fruitId = fruitId;
-        this.armamentLevel = armamentLevel;
-        this.observationLevel = observationLevel;
-        this.conquerorLevel = conquerorLevel;
+        this.armamentLevel = Math.max(1, armamentLevel);
+        this.observationLevel = Math.max(1, observationLevel);
+        this.conquerorLevel = Math.max(1, conquerorLevel);
+        this.characterLevel = Math.max(1, characterLevel);
+        this.characterXp = Math.max(0.0, characterXp);
+        this.statPoints = Math.max(0, statPoints);
+        this.vitality = Math.max(0, vitality);
+        this.staminaStat = Math.max(0, staminaStat);
+        this.meleeStat = Math.max(0, meleeStat);
+        this.fruitMastery = Math.max(0, fruitMastery);
+        this.fruitMasteryXp = Math.max(0.0, fruitMasteryXp);
+        this.bounty = Math.max(0L, bounty);
+        this.armamentUnlocked = armamentUnlocked;
+        this.observationUnlocked = observationUnlocked;
+        this.conquerorUnlocked = conquerorUnlocked;
+        this.meleeDamageDealt = Math.max(0.0, meleeDamageDealt);
+        this.mobsKilled = Math.max(0, mobsKilled);
+        this.damageTaken = Math.max(0.0, damageTaken);
         this.maxStamina = Math.max(20.0, maxStamina);
         this.stamina = Math.max(0.0, Math.min(stamina, this.maxStamina));
         this.observationDodges = initialDodges;
         this.lastDodgeRechargeMs = System.currentTimeMillis();
     }
 
+    public static PlayerProfile createNewStarter(UUID uuid, String playerName, String starterFruitId,
+                                                 double baseMaxStamina, int initialDodges) {
+        return new PlayerProfile(
+                uuid, playerName, starterFruitId,
+                1, 1, 1,
+                baseMaxStamina, baseMaxStamina, initialDodges,
+                1, 0.0, 0,
+                0, 0, 0,
+                0, 0.0, 0L,
+                false, false, false,
+                0.0, 0, 0.0
+        );
+    }
+
     public UUID getUuid() {
         return uuid;
+    }
+
+    public String getPlayerName() {
+        return playerName;
+    }
+
+    public void setPlayerName(String playerName) {
+        if (playerName != null && !playerName.isBlank()) {
+            this.playerName = playerName;
+        }
     }
 
     public String getFruitId() {
@@ -51,6 +119,187 @@ public final class PlayerProfile {
         this.fruitId = fruitId;
         this.zoanHybridActive = false;
         this.skillCooldowns.clear();
+    }
+
+    /**
+     * Xóa sạch Trái Ác Quỷ & Thông Thạo Trái (khi tẩy trái bằng Tinh Chất Đá Biển),
+     * giữ nguyên hoàn toàn Cấp Nhân Vật, Điểm Tiềm Năng, Thể Chất, Thể Lực, Cận Chiến, Bounty và Haki!
+     */
+    public void resetFruitProgressionOnly() {
+        this.fruitId = "none";
+        this.fruitMastery = 0;
+        this.fruitMasteryXp = 0.0;
+        this.zoanHybridActive = false;
+        this.submergedInDeepWater = false;
+        this.skillCooldowns.clear();
+    }
+
+    public int getFruitMastery() {
+        return fruitMastery;
+    }
+
+    public void setFruitMastery(int fruitMastery) {
+        this.fruitMastery = Math.max(0, Math.min(200, fruitMastery));
+    }
+
+    public double getFruitMasteryXp() {
+        return fruitMasteryXp;
+    }
+
+    public void setFruitMasteryXp(double fruitMasteryXp) {
+        this.fruitMasteryXp = Math.max(0.0, fruitMasteryXp);
+    }
+
+    public double getXpForNextMasteryLevel() {
+        return 40.0 + (fruitMastery * 14.0);
+    }
+
+    public static int getRequiredMasteryForSkill(int skillIndex) {
+        return switch (skillIndex) {
+            case 0 -> 0;
+            case 1 -> 25;
+            case 2 -> 60;
+            case 3 -> 85;
+            default -> 110;
+        };
+    }
+
+    public boolean isSkillUnlocked(int skillIndex) {
+        return fruitMastery >= getRequiredMasteryForSkill(skillIndex);
+    }
+
+    public double getMasteryDamageMultiplier() {
+        return 1.0 + Math.min(1.0, fruitMastery * 0.01);
+    }
+
+    public double getMasteryCooldownMultiplier() {
+        return Math.max(0.65, 1.0 - (fruitMastery * 0.0035));
+    }
+
+    public int getCharacterLevel() {
+        return characterLevel;
+    }
+
+    public void setCharacterLevel(int characterLevel) {
+        this.characterLevel = Math.max(1, characterLevel);
+    }
+
+    public double getCharacterXp() {
+        return characterXp;
+    }
+
+    public void setCharacterXp(double characterXp) {
+        this.characterXp = Math.max(0.0, characterXp);
+    }
+
+    public double getXpForNextCharacterLevel() {
+        return 100.0 + ((characterLevel - 1) * 55.0);
+    }
+
+    public int getStatPoints() {
+        return statPoints;
+    }
+
+    public void setStatPoints(int statPoints) {
+        this.statPoints = Math.max(0, statPoints);
+    }
+
+    public void addStatPoints(int delta) {
+        this.statPoints = Math.max(0, this.statPoints + delta);
+    }
+
+    public int getVitality() {
+        return vitality;
+    }
+
+    public void setVitality(int vitality) {
+        this.vitality = Math.max(0, vitality);
+    }
+
+    public int getStaminaStat() {
+        return staminaStat;
+    }
+
+    public void setStaminaStat(int staminaStat) {
+        this.staminaStat = Math.max(0, staminaStat);
+    }
+
+    public int getMeleeStat() {
+        return meleeStat;
+    }
+
+    public void setMeleeStat(int meleeStat) {
+        this.meleeStat = Math.max(0, meleeStat);
+    }
+
+    public long getBounty() {
+        return bounty;
+    }
+
+    public void setBounty(long bounty) {
+        this.bounty = Math.max(0L, bounty);
+    }
+
+    public void addBounty(long amount) {
+        if (amount > 0) {
+            this.bounty = Math.max(0L, this.bounty + amount);
+        }
+    }
+
+    public boolean isArmamentUnlocked() {
+        return armamentUnlocked;
+    }
+
+    public void setArmamentUnlocked(boolean armamentUnlocked) {
+        this.armamentUnlocked = armamentUnlocked;
+    }
+
+    public boolean isObservationUnlocked() {
+        return observationUnlocked;
+    }
+
+    public void setObservationUnlocked(boolean observationUnlocked) {
+        this.observationUnlocked = observationUnlocked;
+    }
+
+    public boolean isConquerorUnlocked() {
+        return conquerorUnlocked;
+    }
+
+    public void setConquerorUnlocked(boolean conquerorUnlocked) {
+        this.conquerorUnlocked = conquerorUnlocked;
+    }
+
+    public boolean isHakiUnlocked(HakiType type) {
+        return switch (type) {
+            case ARMAMENT -> armamentUnlocked;
+            case OBSERVATION -> observationUnlocked;
+            case CONQUEROR -> conquerorUnlocked;
+        };
+    }
+
+    public double getMeleeDamageDealt() {
+        return meleeDamageDealt;
+    }
+
+    public void addMeleeDamageDealt(double amount) {
+        if (amount > 0) this.meleeDamageDealt += amount;
+    }
+
+    public int getMobsKilled() {
+        return mobsKilled;
+    }
+
+    public void incrementMobsKilled() {
+        this.mobsKilled++;
+    }
+
+    public double getDamageTaken() {
+        return damageTaken;
+    }
+
+    public void addDamageTaken(double amount) {
+        if (amount > 0) this.damageTaken += amount;
     }
 
     public int getArmamentLevel() {
@@ -107,19 +356,19 @@ public final class PlayerProfile {
     }
 
     public boolean isArmamentActive() {
-        return armamentActive;
+        return armamentActive && armamentUnlocked;
     }
 
     public void setArmamentActive(boolean armamentActive) {
-        this.armamentActive = armamentActive;
+        this.armamentActive = armamentActive && armamentUnlocked;
     }
 
     public boolean isObservationActive() {
-        return observationActive;
+        return observationActive && observationUnlocked;
     }
 
     public void setObservationActive(boolean observationActive) {
-        this.observationActive = observationActive;
+        this.observationActive = observationActive && observationUnlocked;
     }
 
     public boolean isZoanHybridActive() {

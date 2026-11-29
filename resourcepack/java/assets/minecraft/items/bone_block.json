@@ -21,6 +21,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/skill_mammoth_hybrid"
         }
+      },
+      {
+        "threshold": 2096,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_wolf_howl"
+        }
       }
     ]
   }

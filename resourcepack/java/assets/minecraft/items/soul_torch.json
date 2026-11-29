@@ -14,6 +14,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/fruit_tori_phoenix"
         }
+      },
+      {
+        "threshold": 2122,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_yomi_hanauta"
+        }
       }
     ]
   }

@@ -2,16 +2,25 @@ package com.onepiece.fruits;
 
 import com.onepiece.fruits.book.EncyclopediaGUI;
 import com.onepiece.fruits.command.AdminCommand;
+import com.onepiece.fruits.command.BountyCommand;
 import com.onepiece.fruits.command.FruitCommand;
 import com.onepiece.fruits.command.HakiCommand;
 import com.onepiece.fruits.command.PlayerCommand;
+import com.onepiece.fruits.command.ShopCommand;
+import com.onepiece.fruits.command.StatsCommand;
+import com.onepiece.fruits.gui.SeaPrismConfirmGUI;
+import com.onepiece.fruits.gui.ShopGUI;
+import com.onepiece.fruits.gui.StatsGUI;
 import com.onepiece.fruits.listener.CombatListener;
 import com.onepiece.fruits.listener.ItemProtectionListener;
 import com.onepiece.fruits.listener.PlayerLifecycleListener;
 import com.onepiece.fruits.listener.SkillInteractListener;
+import com.onepiece.fruits.listener.WorldLootListener;
 import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
+import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.SupplyDropManager;
 import com.onepiece.fruits.storage.SQLiteStorage;
 import com.onepiece.fruits.task.PassiveTickTask;
 import net.kyori.adventure.text.Component;
@@ -31,7 +40,12 @@ public final class OnePiecePlugin extends JavaPlugin {
     private ItemFactory itemFactory;
     private FruitManager fruitManager;
     private HakiManager hakiManager;
+    private ProgressionManager progressionManager;
+    private SupplyDropManager supplyDropManager;
     private EncyclopediaGUI encyclopediaGUI;
+    private StatsGUI statsGUI;
+    private SeaPrismConfirmGUI seaPrismConfirmGUI;
+    private ShopGUI shopGUI;
     private BukkitTask passiveTask;
     private BukkitTask autosaveTask;
 
@@ -46,12 +60,17 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.itemFactory = new ItemFactory(this);
         this.fruitManager = new FruitManager(this, storage, itemFactory);
         this.hakiManager = new HakiManager(this, fruitManager);
+        this.progressionManager = new ProgressionManager(this, fruitManager, hakiManager);
+        this.supplyDropManager = new SupplyDropManager(this, fruitManager, itemFactory);
         this.encyclopediaGUI = new EncyclopediaGUI(this, fruitManager);
+        this.statsGUI = new StatsGUI(this, fruitManager, progressionManager);
+        this.seaPrismConfirmGUI = new SeaPrismConfirmGUI(this, fruitManager, itemFactory);
+        this.shopGUI = new ShopGUI(this, itemFactory);
 
         registerListeners();
         registerCommands();
 
-        // Tác vụ chạy mỗi 10 tick (0.5 giây): kiểm tra nước, Haki, Stamina BossBar/ActionBar, Zoan
+        // Tác vụ chạy mỗi 10 tick (0.5 giây): kiểm tra nước, Haki, Stamina, hồi máu Thể Chất, Zoan
         this.passiveTask = new PassiveTickTask(this, fruitManager, hakiManager)
                 .runTaskTimer(this, 20L, 10L);
 
@@ -59,12 +78,15 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.autosaveTask = Bukkit.getScheduler().runTaskTimer(this, () ->
                 fruitManager.saveAllOnlineProfilesAsync(), 20L * 180L, 20L * 180L);
 
+        // Khởi chạy lịch thả Rương Sự Kiện (Supply Drop)
+        this.supplyDropManager.startScheduler();
+
         // Nạp lại dữ liệu cho người chơi đang online (hỗ trợ reload an toàn)
         for (Player player : Bukkit.getOnlinePlayers()) {
             fruitManager.loadProfileForOnlinePlayer(player);
         }
 
-        getLogger().info("OnePieceFruits (Paper 26.3) enabled with "
+        getLogger().info("OnePieceFruits (Paper 26.3 RPG) enabled with "
                 + fruitManager.getRegisteredFruitCount() + " playable Devil Fruits!");
     }
 
@@ -75,6 +97,9 @@ public final class OnePiecePlugin extends JavaPlugin {
         }
         if (autosaveTask != null) {
             autosaveTask.cancel();
+        }
+        if (supplyDropManager != null) {
+            supplyDropManager.stopScheduler();
         }
         if (hakiManager != null) {
             hakiManager.cleanupAllBossBars();
@@ -92,12 +117,31 @@ public final class OnePiecePlugin extends JavaPlugin {
         PluginManager pm = getServer().getPluginManager();
         pm.registerEvents(new PlayerLifecycleListener(this, fruitManager, hakiManager, itemFactory), this);
         pm.registerEvents(new ItemProtectionListener(itemFactory), this);
-        pm.registerEvents(new SkillInteractListener(this, fruitManager, hakiManager, itemFactory, encyclopediaGUI), this);
-        pm.registerEvents(new CombatListener(this, fruitManager, hakiManager), this);
+        pm.registerEvents(new SkillInteractListener(this, fruitManager, hakiManager, itemFactory, encyclopediaGUI, seaPrismConfirmGUI, progressionManager), this);
+        pm.registerEvents(new CombatListener(this, fruitManager, hakiManager, progressionManager), this);
+        pm.registerEvents(new WorldLootListener(this, fruitManager, itemFactory, progressionManager), this);
         pm.registerEvents(encyclopediaGUI, this);
+        pm.registerEvents(statsGUI, this);
+        pm.registerEvents(seaPrismConfirmGUI, this);
+        pm.registerEvents(shopGUI, this);
     }
 
     private void registerCommands() {
+        PluginCommand statsCmd = getCommand("stats");
+        if (statsCmd != null) {
+            statsCmd.setExecutor(new StatsCommand(this, fruitManager, statsGUI));
+        }
+        PluginCommand bountyCmd = getCommand("bounty");
+        if (bountyCmd != null) {
+            BountyCommand bountyExecutor = new BountyCommand(this, fruitManager, storage);
+            bountyCmd.setExecutor(bountyExecutor);
+            bountyCmd.setTabCompleter(bountyExecutor);
+        }
+        PluginCommand shopCmd = getCommand("shop");
+        if (shopCmd != null) {
+            shopCmd.setExecutor(new ShopCommand(shopGUI));
+        }
+
         PluginCommand fruitCmd = getCommand("fruit");
         if (fruitCmd != null) {
             FruitCommand executor = new FruitCommand(this, fruitManager, hakiManager, encyclopediaGUI);
@@ -122,7 +166,7 @@ public final class OnePiecePlugin extends JavaPlugin {
 
         PluginCommand adminCmd = getCommand("opadmin");
         if (adminCmd != null) {
-            AdminCommand adminExecutor = new AdminCommand(this, fruitManager, hakiManager);
+            AdminCommand adminExecutor = new AdminCommand(this, fruitManager, hakiManager, itemFactory, supplyDropManager, progressionManager);
             adminCmd.setExecutor(adminExecutor);
             adminCmd.setTabCompleter(adminExecutor);
         }
@@ -149,7 +193,19 @@ public final class OnePiecePlugin extends JavaPlugin {
         return hakiManager;
     }
 
+    public ProgressionManager getProgressionManager() {
+        return progressionManager;
+    }
+
+    public SupplyDropManager getSupplyDropManager() {
+        return supplyDropManager;
+    }
+
     public EncyclopediaGUI getEncyclopediaGUI() {
         return encyclopediaGUI;
+    }
+
+    public StatsGUI getStatsGUI() {
+        return statsGUI;
     }
 }

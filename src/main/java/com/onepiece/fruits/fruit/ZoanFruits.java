@@ -60,7 +60,10 @@ public final class ZoanFruits {
                         new SimpleSkill("neko_rokuogan", "Lục Vương Súng (Rokuogan)", "Tung sóng xung kích nội công cực mạnh cự ly gần.", 15, 40, Material.NETHER_STAR,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 9, 2.2, 13.5, 1.35,
                                         Particle.SONIC_BOOM, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
-                                        new PotionEffect(PotionEffectType.WEAKNESS, 60, 1)))
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 60, 1))),
+                        new SimpleSkill("neko_rankyaku", "Lam Cước Báo Đốm (Rankyaku)", "Vung lưỡi đao gió hình trăng khuyết chém xuyên 18 block.", 8, 24, Material.IRON_SWORD,
+                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 18, 65, 10.5, 0.8,
+                                        Particle.DUST, Color.fromRGB(165, 225, 255), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0))
                 ));
     }
 
@@ -79,7 +82,10 @@ public final class ZoanFruits {
                                 (plugin, p, prof) -> SkillEffects.toggleZoanForm(plugin, p, prof, "Dạng Chim Ưng", Sound.ENTITY_PHANTOM_FLAP, Particle.CLOUD)),
                         new SimpleSkill("falcon_dive", "Không Kích Chim Ưng", "Lao vút cực nhanh theo hướng nhìn chém diện rộng.", 7, 24, Material.PHANTOM_MEMBRANE,
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 12, false, 9.5,
-                                        Particle.CLOUD, Sound.ENTITY_PHANTOM_FLAP))
+                                        Particle.CLOUD, Sound.ENTITY_PHANTOM_FLAP)),
+                        new SimpleSkill("falcon_gale", "Phong Dực Cuồng Phong", "Vỗ cánh tạo lốc xoáy gió lao tới hất tung kẻ địch.", 11, 28, Material.FEATHER,
+                                (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 18, 2.3, 10.5, 0.85,
+                                        Particle.CLOUD, null, Sound.ENTITY_ENDER_DRAGON_FLAP, 0))
                 ));
     }
 
@@ -96,8 +102,17 @@ public final class ZoanFruits {
                         new SimpleSkill("wolf_hybrid", "Dạng Bán Sói", "Bật/tắt biến hình Sói hung dữ.", 2, 10, Material.BONE,
                                 (plugin, p, prof) -> SkillEffects.toggleZoanForm(plugin, p, prof, "Dạng Bán Sói", Sound.ENTITY_WOLF_GROWL, Particle.CRIT)),
                         new SimpleSkill("wolf_claw", "Thập Chỉ Súng (Jusshigan)", "Liên hoàn 5 cú đâm móng vuốt tốc độ cao.", 7, 24, Material.FLINT,
-                                (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 5, 3, 10, 3.4,
-                                        Particle.SWEEP_ATTACK, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP))
+                                (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 5, 3, 11, 3.6,
+                                        Particle.SWEEP_ATTACK, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP)),
+                        new SimpleSkill("wolf_howl", "Sói Tru Thiết Khối (Tekkai Kenpo)", "Gầm hú làm yếu đối thủ và bật giáp Thiết Khối hộ thể 4 giây.", 13, 30, Material.BONE_BLOCK,
+                                (plugin, p, prof) -> {
+                                    SkillEffects.areaWave(plugin, p, prof, 6.0, 8.5, 0.75,
+                                            Particle.CRIT, null, Sound.ENTITY_WOLF_GROWL, 0, false,
+                                            new PotionEffect(PotionEffectType.WEAKNESS, 70, 1));
+                                    return SkillEffects.castDefenseShield(plugin, p, prof, 80, 3.5, 3.0,
+                                            Particle.LARGE_SMOKE, null, Sound.ITEM_SHIELD_BLOCK,
+                                            new PotionEffect(PotionEffectType.RESISTANCE, 80, 2));
+                                })
                 ));
     }
 
@@ -115,7 +130,10 @@ public final class ZoanFruits {
                                 (plugin, p, prof) -> SkillEffects.toggleZoanForm(plugin, p, prof, "Dạng Hươu Cao Cổ", Sound.ENTITY_IRON_GOLEM_ATTACK, Particle.CLOUD)),
                         new SimpleSkill("giraffe_amanedachi", "Lam Cước Chu Vi (Amanedachi)", "Xoay người tung trảm khí 360 độ cắt ngang mọi mục tiêu.", 10, 30, Material.IRON_AXE,
                                 (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 7.0, 11.0, 0.85,
-                                        Particle.SWEEP_ATTACK, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0, false))
+                                        Particle.SWEEP_ATTACK, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0, false)),
+                        new SimpleSkill("giraffe_bigan", "Tỵ Thương Xuyên Phá (Bigan)", "Phóng cú đâm mũi siêu tốc xuyên thủng 18 block.", 8, 24, Material.POINTED_DRIPSTONE,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.4, 11.5, 1.0,
+                                        Particle.CRIT, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false))
                 ));
     }
 
@@ -132,12 +150,15 @@ public final class ZoanFruits {
                 List.of(
                         new SimpleSkill("ptera_hybrid", "Dạng Thằn Lằn Bay", "Bật/tắt dạng Cổ Đại siêu bền và lướt gió.", 2, 12, Material.PHANTOM_MEMBRANE,
                                 (plugin, p, prof) -> SkillEffects.toggleZoanForm(plugin, p, prof, "Dạng Thằn Lằn Bay", Sound.ENTITY_ENDER_DRAGON_GROWL, Particle.FLAME)),
-                        new SimpleSkill("ptera_tempura", "Bắn Mỏ Siêu Tốc", "Phóng cú đâm siêu thanh xuyên 20 block.", 8, 26, Material.ARROW,
+                        new SimpleSkill("ptera_tempura", "Bắn Mỏ Siêu Tốc (Tempuraudon)", "Phóng cú đâm siêu thanh xuyên 20 block.", 8, 26, Material.ARROW,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 20, 1.5, 11.5, 1.0,
                                         Particle.CRIT, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false)),
-                        new SimpleSkill("ptera_karyudon", "Hỏa Long Hoàng (Karyudon)", "Phóng rồng lửa dung nham bùng nổ dữ dội.", 16, 42, Material.BLAZE_POWDER,
-                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 20, 2.2, 13.5, 1.1,
-                                        Particle.LAVA, null, Sound.ENTITY_ENDER_DRAGON_GROWL, 120, false))
+                        new SimpleSkill("ptera_karyudon", "Hỏa Long Hoàng (Karyudon)", "Phóng rồng lửa dung nham xoáy lao tới bùng nổ dữ dội.", 16, 42, Material.BLAZE_POWDER,
+                                (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 21, 2.5, 13.5, 0.65,
+                                        Particle.LAVA, null, Sound.ENTITY_ENDER_DRAGON_GROWL, 120)),
+                        new SimpleSkill("ptera_barizodon", "Vũ Tiễn Bão Lửa (Tankyudon)", "Tung 6 đợt trảm khí rực lửa oanh tạc mục tiêu phía trước.", 10, 28, Material.BLAZE_POWDER,
+                                (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 6, 3, 21, 4.0,
+                                        Particle.FLAME, null, Sound.ENTITY_BLAZE_SHOOT))
                 ));
     }
 
@@ -153,12 +174,16 @@ public final class ZoanFruits {
                 List.of(
                         new SimpleSkill("mammoth_hybrid", "Dạng Voi Ma Mút", "Bật/tắt dạng Ma Mút tăng giáp và sức mạnh.", 2, 12, Material.BONE_BLOCK,
                                 (plugin, p, prof) -> SkillEffects.toggleZoanForm(plugin, p, prof, "Dạng Voi Ma Mút", Sound.ENTITY_IRON_GOLEM_ATTACK, Particle.CLOUD)),
-                        new SimpleSkill("mammoth_stampede", "Càn Lướt Quét Vòi", "Ủi mạnh về trước hất tung toàn bộ kẻ địch.", 9, 28, Material.ANVIL,
+                        new SimpleSkill("mammoth_stampede", "Địa Chấn Voi Ma Mút", "Ủi mạnh về trước hất tung toàn bộ kẻ địch và giáng địa chấn.", 9, 28, Material.ANVIL,
                                 (plugin, p, prof) -> {
                                     SkillEffects.dashOrBlink(plugin, p, prof, 8, false, 0, Particle.CLOUD, Sound.ENTITY_IRON_GOLEM_ATTACK);
-                                    return SkillEffects.areaWave(plugin, p, prof, 6.0, 12.0, 1.15,
+                                    return SkillEffects.areaWave(plugin, p, prof, 6.5, 12.0, 1.15,
                                             Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE, 0, true);
-                                })
+                                }),
+                        new SimpleSkill("mammoth_trunk", "Vòi Voi Quét Hoang", "Vung cánh cung chấn động cực rộng thổi bay kẻ địch phía trước.", 11, 30, Material.ANVIL,
+                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 13, 95, 11.5, 1.35,
+                                        Particle.CLOUD, null, Sound.ENTITY_IRON_GOLEM_ATTACK, 0,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 50, 2)))
                 ));
     }
 
@@ -176,26 +201,33 @@ public final class ZoanFruits {
                 List.of(
                         new SimpleSkill("phoenix_hybrid", "Hóa Phượng Hoàng Lửa Xanh", "Bật/tắt dạng Phượng Hoàng hồi máu liên tục.", 2, 12, Material.SOUL_LANTERN,
                                 (plugin, p, prof) -> SkillEffects.toggleZoanForm(plugin, p, prof, "Phượng Hoàng Lửa Xanh", Sound.ENTITY_BLAZE_SHOOT, Particle.SOUL_FIRE_FLAME)),
-                        new SimpleSkill("phoenix_heal", "Ngọn Lửa Tái Tạo", "Chữa lành tức thì 8 máu cho bản thân và người chơi gần đó.", 12, 30, Material.GOLDEN_APPLE,
+                        new SimpleSkill("phoenix_heal", "Ngọn Lửa Tái Tạo", "Chữa lành tức thì 8 máu cho bản thân và đồng minh gần đó.", 12, 30, Material.GOLDEN_APPLE,
                                 (plugin, p, prof) -> {
                                     AttributeInstance pMax = p.getAttribute(Attribute.MAX_HEALTH);
                                     double pCap = pMax != null ? pMax.getValue() : 20.0;
                                     p.setHealth(Math.min(pCap, p.getHealth() + 8.0));
-                                    p.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, p.getLocation().add(0, 1, 0), 30, 1.5, 1.0, 1.5, 0.04);
-                                    p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 1.8, 0), 8, 0.6, 0.4, 0.6, 0.02);
+                                    SkillEffects.spawnRing(p.getWorld(), p.getLocation(), 3.2, 24, Particle.SOUL_FIRE_FLAME, null);
+                                    p.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, p.getLocation().add(0, 1, 0), 34, 1.5, 1.0, 1.5, 0.04);
+                                    p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 1.8, 0), 10, 0.7, 0.4, 0.7, 0.02);
                                     p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.9f, 1.4f);
-                                    for (Entity e : p.getWorld().getNearbyEntities(p.getLocation(), 5.0, 4.0, 5.0)) {
+                                    for (Entity e : p.getWorld().getNearbyEntities(p.getLocation(), 5.5, 4.0, 5.5)) {
                                         if (e instanceof Player ally && !ally.equals(p)) {
                                             AttributeInstance aMax = ally.getAttribute(Attribute.MAX_HEALTH);
                                             double aCap = aMax != null ? aMax.getValue() : 20.0;
                                             ally.setHealth(Math.min(aCap, ally.getHealth() + 6.0));
+                                            ally.getWorld().spawnParticle(Particle.HEART, ally.getLocation().add(0, 1.6, 0), 6, 0.4, 0.3, 0.4, 0.02);
                                         }
                                     }
                                     return true;
                                 }),
                         new SimpleSkill("phoenix_bluebird", "Xung Kích (Blue Bird)", "Lao như chớp kèm sóng lửa xanh đánh văng đối thủ.", 9, 28, Material.SOUL_CAMPFIRE,
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 11, false, 11.5,
-                                        Particle.SOUL_FIRE_FLAME, Sound.ENTITY_BLAZE_SHOOT))
+                                        Particle.SOUL_FIRE_FLAME, Sound.ENTITY_BLAZE_SHOOT)),
+                        new SimpleSkill("phoenix_brand", "Khiên Lửa Bất Tử (Fuji Azami)", "Tạo vòng xoay lửa xanh hộ thể 4.5 giây chống chịu và phản đẩy.", 15, 34, Material.SOUL_LANTERN,
+                                (plugin, p, prof) -> SkillEffects.castDefenseShield(plugin, p, prof, 90, 4.2, 3.5,
+                                        Particle.SOUL_FIRE_FLAME, null, Sound.ENTITY_BLAZE_SHOOT,
+                                        new PotionEffect(PotionEffectType.RESISTANCE, 90, 2),
+                                        new PotionEffect(PotionEffectType.REGENERATION, 90, 2)))
                 ));
     }
 
@@ -213,12 +245,20 @@ public final class ZoanFruits {
                 List.of(
                         new SimpleSkill("seiryu_hybrid", "Dạng Bán Long", "Bật/tắt dạng Thanh Long tăng vảy giáp và sức mạnh.", 2, 14, Material.HEART_OF_THE_SEA,
                                 (plugin, p, prof) -> SkillEffects.toggleZoanForm(plugin, p, prof, "Dạng Bán Long", Sound.ENTITY_ENDER_DRAGON_GROWL, Particle.FLAME)),
-                        new SimpleSkill("seiryu_bolo", "Hơi Thở Nhiệt (Bolo Breath)", "Phun tia nhiệt hỏa long tầm 24 block nổ cực mạnh.", 14, 42, Material.FIRE_CHARGE,
+                        new SimpleSkill("seiryu_bolo", "Hơi Thở Nhiệt (Bolo Breath)", "Phun tia nhiệt hỏa long xoắn ốc tầm 24 block nổ cực mạnh.", 14, 42, Material.FIRE_CHARGE,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 24, 2.2, 14.5, 1.2,
                                         Particle.FLAME, null, Sound.ENTITY_ENDER_DRAGON_GROWL, 140, false)),
                         new SimpleSkill("seiryu_kaifu", "Lưỡi Gió (Kaifu)", "Bắn liên hoàn 5 lưỡi gió chém xuyên mục tiêu.", 8, 26, Material.WIND_CHARGE,
                                 (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 5, 3, 20, 3.8,
-                                        Particle.SWEEP_ATTACK, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP))
+                                        Particle.SWEEP_ATTACK, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP)),
+                        new SimpleSkill("seiryu_tatsumaki", "Long Quyển Phong (Tatsumaki)", "Triệu hồi siêu lốc xoáy Thanh Long cuốn phăng kẻ địch.", 16, 40, Material.HEART_OF_THE_SEA,
+                                (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 22, 3.0, 13.0, 0.95,
+                                        Particle.DUST, Color.fromRGB(45, 210, 205), Sound.ENTITY_ENDER_DRAGON_FLAP, 0,
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 60, 1))),
+                        new SimpleSkill("seiryu_raimei", "Lôi Minh Bát Quái (Thunder Bagua)", "Lao vút tốc độ sấm sét 13 block giáng đòn chùy lôi điện hủy diệt.", 14, 38, Material.NETHERITE_AXE,
+                                (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 13, false, 15.0,
+                                        Particle.ELECTRIC_SPARK, Sound.ENTITY_LIGHTNING_BOLT_THUNDER,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2)))
                 ));
     }
 
@@ -238,7 +278,17 @@ public final class ZoanFruits {
                         new SimpleSkill("daibutsu_shockwave", "Sóng Xung Kích Đại Phật", "Phóng sóng xung kích vàng khổng lồ thổi bay kẻ địch.", 11, 36, Material.BELL,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 2.8, 13.5, 1.4,
                                         Particle.DUST, Color.fromRGB(255, 215, 65), Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 50, 2)))
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 50, 2))),
+                        new SimpleSkill("daibutsu_palm", "Như Lai Thần Chưởng", "Vung cánh cung kim quang chưởng lực quét sạch 18 block.", 9, 30, Material.GOLD_BLOCK,
+                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 18, 85, 12.0, 1.2,
+                                        Particle.DUST, Color.fromRGB(255, 220, 70), Sound.ENTITY_WARDEN_SONIC_BOOM, 0)),
+                        new SimpleSkill("daibutsu_sanctuary", "Kim Thân Hộ Thể", "Triển khai pháp giới ánh vàng 8 block trong 5 giây chấn áp liên tục.", 17, 42, Material.BELL,
+                                (plugin, p, prof) -> {
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 100, 2));
+                                    return SkillEffects.castDomainDome(plugin, p, prof, 8.0, 100, 3.6, 0.0,
+                                            Particle.DUST, Color.fromRGB(255, 215, 60), Sound.BLOCK_BEACON_ACTIVATE,
+                                            new PotionEffect(PotionEffectType.WEAKNESS, 60, 1));
+                                })
                 ));
     }
 
@@ -262,7 +312,11 @@ public final class ZoanFruits {
                         new SimpleSkill("okuchi_raimei", "Lôi Minh Bát Quái", "Lao vút 11 block giáng cú đập lôi băng cực uy lực.", 13, 36, Material.IRON_SHOVEL,
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 11, false, 13.0,
                                         Particle.ELECTRIC_SPARK, Sound.ENTITY_LIGHTNING_BOLT_THUNDER,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2)))
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2))),
+                        new SimpleSkill("okuchi_mirror", "Kính Sơn Hộ Giá (Kagamiyama)", "Bao phủ lớp băng pha lê 4.5 giây chống chịu và phản đóng băng.", 14, 30, Material.AMETHYST_CLUSTER,
+                                (plugin, p, prof) -> SkillEffects.castDefenseShield(plugin, p, prof, 90, 4.0, 3.8,
+                                        Particle.SNOWFLAKE, null, Sound.BLOCK_GLASS_BREAK,
+                                        new PotionEffect(PotionEffectType.RESISTANCE, 90, 2)))
                 ));
     }
 

@@ -14,6 +14,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/fruit_hito_daibutsu"
         }
+      },
+      {
+        "threshold": 2103,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_daibutsu_palm"
+        }
       }
     ]
   }

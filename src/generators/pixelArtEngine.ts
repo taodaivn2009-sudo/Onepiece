@@ -893,6 +893,67 @@ function renderCreativeFruitRemoverPNG(): Uint8Array {
   return g.toPNG();
 }
 
+function renderSeaPrismEssencePNG(): Uint8Array {
+  const g = new PixelGrid(16);
+  const mask = [
+    '................',
+    '......OOOO......',
+    '.....OHHHHO.....',
+    '....OHBBBSHO....',
+    '...OHBBSSSBHO...',
+    '..OHBSSSSSSBHO..',
+    '..OBBSHHHSSBDO..',
+    '.OBBBSHHHSSBBDO.',
+    '.OBBBSSSSSSBBDO.',
+    '..OBBBSSSSBBDO..',
+    '..OOBBBBBBBDDDO.',
+    '...OOBBBBBDDDO..',
+    '....OOBBBDDDO...',
+    '.....OODDDDO....',
+    '.......OOOO.....',
+    '................',
+  ];
+  g.fillFromMask(mask, {
+    O: [10, 42, 62, 255],
+    D: [18, 92, 128, 255],
+    B: [36, 168, 212, 255],
+    S: [96, 232, 248, 255],
+    H: [216, 252, 255, 255],
+  });
+  return g.toPNG();
+}
+
+function renderConquerorScrollPNG(): Uint8Array {
+  const g = new PixelGrid(16);
+  const mask = [
+    '................',
+    '...OOOOOOOOOO...',
+    '..OGGGGGGGGGGO..',
+    '..OOWWWWWWWWOO..',
+    '...OWWRRRRWWDO..',
+    '...OWRGGGGRODO..',
+    '...OWRGWWGRODO..',
+    '...OWRGGGGRODO..',
+    '...OWWRRRRWWDO..',
+    '...OWWBBBBWWDO..',
+    '...OWWWWWWWWDO..',
+    '..OOWWWWWWWWDDO.',
+    '..OGGGGGGGGGGO..',
+    '...OOOOOOOOOO...',
+    '................',
+    '................',
+  ];
+  g.fillFromMask(mask, {
+    O: [38, 12, 16, 255],
+    G: [242, 186, 44, 255],
+    W: [246, 234, 204, 255],
+    D: [198, 174, 134, 255],
+    R: [204, 24, 48, 255],
+    B: [98, 16, 32, 255],
+  });
+  return g.toPNG();
+}
+
 export function renderPackIcon64PNG(): Uint8Array {
   const g = new PixelGrid(64);
   // Deep ocean navy background with golden border
@@ -938,12 +999,12 @@ export function renderPackIcon64PNG(): Uint8Array {
 }
 
 // ============================================================================
-// Master Catalog Builder (All 116 Textures synced with PluginConfig)
+// Master Catalog Builder (All 162 Textures synced with PluginConfig)
 // ============================================================================
 export function generateAllTextureAssets(config: PluginConfig): TextureAssetItem[] {
   const assets: TextureAssetItem[] = [];
 
-  // 1. Utility Items (3 Haki + 1 Encyclopedia Book + 1 Creative Fruit Remover)
+  // 1. Utility Items (3 Haki + Book + Creative Remover + Sea-Prism Essence + Conqueror Scroll)
   assets.push(
     {
       key: 'haki_armament',
@@ -999,10 +1060,32 @@ export function generateAllTextureAssets(config: PluginConfig): TextureAssetItem
       javaModelPath: 'onepiece:item/fruit_remover',
       bedrockIdentifier: 'onepiece:fruit_remover',
       pngBytes: renderCreativeFruitRemoverPNG(),
+    },
+    {
+      key: 'seaprism_essence',
+      label: 'Tinh Chất Đá Biển',
+      subtitle: 'Mở GUI xác nhận 2 bước tẩy Trái Ác Quỷ (giữ nguyên Cấp, Thể Lực & Haki)',
+      group: 'utility',
+      material: 'PRISMARINE_CRYSTALS',
+      customModelData: config.hakiCmds.seaprismEssence,
+      javaModelPath: 'onepiece:item/seaprism_essence',
+      bedrockIdentifier: 'onepiece:seaprism_essence',
+      pngBytes: renderSeaPrismEssencePNG(),
+    },
+    {
+      key: 'conqueror_scroll',
+      label: 'Cuộn Thức Tỉnh Haki Bá Vương',
+      subtitle: 'Rơi từ Boss & Rương Sự Kiện — dùng để thức tỉnh Haki Bá Vương',
+      group: 'utility',
+      material: 'PAPER',
+      customModelData: config.hakiCmds.conquerorScroll,
+      javaModelPath: 'onepiece:item/conqueror_scroll',
+      bedrockIdentifier: 'onepiece:conqueror_scroll',
+      pngBytes: renderConquerorScrollPNG(),
     }
   );
 
-  // 2. All 32 Playable Devil Fruits & 79 Skill Items
+  // 2. All 32 Playable Devil Fruits & 123 Skill Items
   for (const fruit of PLAYABLE_FRUITS) {
     const spec = fruit.playable!;
     const visual = FRUIT_VISUALS[spec.fruitId] ?? {

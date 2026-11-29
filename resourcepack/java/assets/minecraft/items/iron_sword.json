@@ -21,6 +21,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/skill_yomi_soulsolid"
         }
+      },
+      {
+        "threshold": 2094,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_neko_rankyaku"
+        }
       }
     ]
   }

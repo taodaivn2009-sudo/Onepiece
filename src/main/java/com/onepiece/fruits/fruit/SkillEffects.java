@@ -9,6 +9,7 @@ import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -16,6 +17,8 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -32,7 +35,7 @@ public final class SkillEffects {
     }
 
     public static double scaledDamage(OnePiecePlugin plugin, PlayerProfile profile, double baseDamage) {
-        double mult = 1.0;
+        double mult = profile.getMasteryDamageMultiplier();
         if (profile.isArmamentActive()) {
             mult *= plugin.getConfig().getDouble("haki.armament.damage-multiplier", 1.35);
             mult += (profile.getArmamentLevel() - 1) * 0.05;
@@ -44,6 +47,11 @@ public final class SkillEffects {
                                        LivingEntity target, double baseDamage, double knockback,
                                        PotionEffect... effects) {
         if (target == null || target.equals(caster) || target.isDead()) return;
+        // Gắn dấu PDC để xác nhận quái bị kết liễu bởi chiêu Trái Ác Quỷ (tính điểm Thông Thạo)
+        PersistentDataContainer pdc = target.getPersistentDataContainer();
+        pdc.set(new NamespacedKey(plugin, "last_skill_caster"), PersistentDataType.STRING, caster.getUniqueId().toString());
+        pdc.set(new NamespacedKey(plugin, "last_skill_time"), PersistentDataType.LONG, System.currentTimeMillis());
+
         double finalDamage = scaledDamage(plugin, profile, baseDamage);
         target.damage(finalDamage, caster);
 
@@ -82,8 +90,37 @@ public final class SkillEffects {
         }
     }
 
+    public static void spawnFx(World world, Location loc, Particle particle, Particle.DustOptions dust,
+                               int count, double ox, double oy, double oz, double speed) {
+        if (particle == Particle.DUST) {
+            Particle.DustOptions safeDust = dust != null ? dust : new Particle.DustOptions(Color.WHITE, 1.3f);
+            world.spawnParticle(Particle.DUST, loc, count, ox, oy, oz, 0, safeDust);
+        } else {
+            world.spawnParticle(particle, loc, count, ox, oy, oz, speed);
+        }
+    }
+
+    public static void spawnRing(World world, Location center, double radius, int points,
+                                 Particle particle, Particle.DustOptions dust) {
+        for (int i = 0; i < points; i++) {
+            double angle = (2.0 * Math.PI * i) / points;
+            double x = Math.cos(angle) * radius;
+            double z = Math.sin(angle) * radius;
+            spawnFx(world, center.clone().add(x, 0.15, z), particle, dust, 1, 0.04, 0.04, 0.04, 0.01);
+        }
+    }
+
+    private static Vector orthonormalRight(Vector forward) {
+        Vector ref = Math.abs(forward.getY()) > 0.92 ? new Vector(1, 0, 0) : new Vector(0, 1, 0);
+        Vector right = forward.clone().crossProduct(ref);
+        if (right.lengthSquared() < 1e-6) {
+            return new Vector(1, 0, 0);
+        }
+        return right.normalize();
+    }
+
     /**
-     * Phóng tia năng lượng / nắm đấm tầm xa theo hướng nhìn.
+     * Phóng tia năng lượng / nắm đấm xoắn ốc kép (Double-Helix Beam) kèm vòng tụ lực và sóng va chạm.
      */
     public static boolean fireBeam(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
                                    double range, double hitRadius, double baseDamage, double knockback,
@@ -91,30 +128,55 @@ public final class SkillEffects {
                                    boolean lightningStrike, PotionEffect... effects) {
         Location start = caster.getEyeLocation();
         Vector direction = start.getDirection().normalize();
+        Vector right = orthonormalRight(direction);
+        Vector up = right.clone().crossProduct(direction).normalize();
         World world = caster.getWorld();
         world.playSound(start, sound, 1.0f, 1.0f);
 
         Set<UUID> hitTargets = new HashSet<>();
-        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.4f) : null;
+        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.45f) : null;
 
-        for (double d = 1.0; d <= range; d += 0.6) {
+        // Vòng tụ lực trước mặt người tung chiêu
+        Location muzzle = start.clone().add(direction.clone().multiply(1.1));
+        for (int i = 0; i < 12; i++) {
+            double a = (2.0 * Math.PI * i) / 12.0;
+            Vector ringOff = right.clone().multiply(Math.cos(a) * 0.65).add(up.clone().multiply(Math.sin(a) * 0.65));
+            spawnFx(world, muzzle.clone().add(ringOff), particle, dust, 1, 0.02, 0.02, 0.02, 0.01);
+        }
+
+        Location lastPoint = muzzle;
+        for (double d = 1.0; d <= range; d += 0.55) {
             Location point = start.clone().add(direction.clone().multiply(d));
+            lastPoint = point;
             if (point.getBlock().getType().isSolid()) {
                 world.spawnParticle(Particle.EXPLOSION, point, 1, 0, 0, 0, 0);
+                spawnRing(world, point, 1.8, 16, particle, dust);
                 if (lightningStrike) {
                     world.strikeLightningEffect(point);
                 }
                 break;
             }
-            if (particle == Particle.DUST && dust != null) {
-                world.spawnParticle(Particle.DUST, point, 4, 0.15, 0.15, 0.15, 0, dust);
-            } else {
-                world.spawnParticle(particle, point, 3, 0.15, 0.15, 0.15, 0.02);
+
+            // Lõi tia năng lượng
+            spawnFx(world, point, particle, dust, 2, 0.08, 0.08, 0.08, 0.01);
+
+            // Hai dải xoắn ốc đối xứng quay quanh lõi tia
+            double theta = d * 1.45;
+            double helixR = Math.min(0.62, 0.22 + (d / range) * 0.42);
+            Vector h1 = right.clone().multiply(Math.cos(theta) * helixR).add(up.clone().multiply(Math.sin(theta) * helixR));
+            Vector h2 = h1.clone().multiply(-1.0);
+            spawnFx(world, point.clone().add(h1), particle, dust, 1, 0.03, 0.03, 0.03, 0.01);
+            spawnFx(world, point.clone().add(h2), particle, dust, 1, 0.03, 0.03, 0.03, 0.01);
+
+            if (((int) (d * 2)) % 4 == 0) {
+                world.spawnParticle(Particle.ENCHANTED_HIT, point, 1, 0.15, 0.15, 0.15, 0.02);
             }
 
             for (Entity entity : world.getNearbyEntities(point, hitRadius, hitRadius, hitRadius)) {
                 if (entity instanceof LivingEntity target && !target.equals(caster) && hitTargets.add(target.getUniqueId())) {
                     dealSkillDamage(plugin, caster, profile, target, baseDamage, knockback, effects);
+                    world.spawnParticle(Particle.CRIT, target.getLocation().add(0, 1.0, 0), 10, 0.35, 0.4, 0.35, 0.08);
+                    spawnRing(world, target.getLocation().add(0, 0.8, 0), 1.4, 14, particle, dust);
                     if (fireTicks > 0) {
                         target.setFireTicks(Math.max(target.getFireTicks(), fireTicks));
                     }
@@ -124,11 +186,12 @@ public final class SkillEffects {
                 }
             }
         }
+        spawnRing(world, lastPoint, 1.5, 14, particle, dust);
         return true;
     }
 
     /**
-     * Tung đòn liên hoàn nhiều đợt (Gatling, Yasakani, Yuki Rabi, Mochi Barrage, Kaifu...).
+     * Tung đòn liên hoàn nhiều đợt xuất phát luân phiên trái/phải (Gatling, Yasakani, Hotarubi, Mochi Barrage...).
      */
     public static boolean fireBarrage(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
                                       int waves, int periodTicks, double range, double damagePerWave,
@@ -144,29 +207,35 @@ public final class SkillEffects {
                 }
                 Location eye = caster.getEyeLocation();
                 Vector baseDir = eye.getDirection().normalize();
-                Vector jitter = new Vector(
-                        (Math.random() - 0.5) * 0.22,
-                        (Math.random() - 0.5) * 0.18,
-                        (Math.random() - 0.5) * 0.22
-                );
-                Vector dir = baseDir.add(jitter).normalize();
-                World world = caster.getWorld();
-                world.playSound(eye, sound, 0.7f, 1.15f + (float) (Math.random() * 0.25));
-                Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.2f) : null;
+                Vector right = orthonormalRight(baseDir);
+                double side = (count % 2 == 0) ? 0.55 : -0.55;
+                Location origin = eye.clone().add(right.clone().multiply(side)).add(0, -0.15 + (Math.random() - 0.5) * 0.25, 0);
 
+                Vector jitter = new Vector(
+                        (Math.random() - 0.5) * 0.18,
+                        (Math.random() - 0.5) * 0.14,
+                        (Math.random() - 0.5) * 0.18
+                );
+                Vector dir = baseDir.clone().add(jitter).normalize();
+                World world = caster.getWorld();
+                float pitch = 1.05f + (count * 0.06f);
+                world.playSound(origin, sound, 0.72f, Math.min(1.85f, pitch));
+                Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.25f) : null;
+
+                spawnFx(world, origin.clone().add(dir.clone().multiply(0.8)), particle, dust, 4, 0.12, 0.12, 0.12, 0.03);
                 Set<UUID> hitThisWave = new HashSet<>();
-                for (double d = 1.2; d <= range; d += 0.9) {
-                    Location pt = eye.clone().add(dir.clone().multiply(d));
-                    if (pt.getBlock().getType().isSolid()) break;
-                    if (particle == Particle.DUST && dust != null) {
-                        world.spawnParticle(Particle.DUST, pt, 2, 0.1, 0.1, 0.1, 0, dust);
-                    } else {
-                        world.spawnParticle(particle, pt, 2, 0.12, 0.12, 0.12, 0.02);
+                for (double d = 1.0; d <= range; d += 0.85) {
+                    Location pt = origin.clone().add(dir.clone().multiply(d));
+                    if (pt.getBlock().getType().isSolid()) {
+                        spawnFx(world, pt, particle, dust, 6, 0.25, 0.25, 0.25, 0.04);
+                        break;
                     }
-                    for (Entity e : world.getNearbyEntities(pt, 1.35, 1.35, 1.35)) {
+                    spawnFx(world, pt, particle, dust, 2, 0.09, 0.09, 0.09, 0.02);
+                    for (Entity e : world.getNearbyEntities(pt, 1.4, 1.4, 1.4)) {
                         if (e instanceof LivingEntity target && !target.equals(caster) && hitThisWave.add(target.getUniqueId())) {
                             target.setNoDamageTicks(0);
-                            dealSkillDamage(plugin, caster, profile, target, damagePerWave, 0.28, effects);
+                            dealSkillDamage(plugin, caster, profile, target, damagePerWave, 0.3, effects);
+                            world.spawnParticle(Particle.CRIT, target.getLocation().add(0, 1.0, 0), 6, 0.25, 0.3, 0.25, 0.05);
                         }
                     }
                 }
@@ -177,42 +246,58 @@ public final class SkillEffects {
     }
 
     /**
-     * Sóng xung kích / Cột nguyên tố diện rộng quanh bản thân.
+     * Sóng xung kích lan tỏa nhiều nhịp kèm cột nguyên tố xoắn ốc dâng cao quanh bản thân.
      */
     public static boolean areaWave(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
                                    double radius, double baseDamage, double knockback,
                                    Particle particle, Color dustColor, Sound sound, int fireTicks,
                                    boolean upwardPillar, PotionEffect... effects) {
-        Location center = caster.getLocation();
+        Location center = caster.getLocation().clone();
         World world = caster.getWorld();
-        world.playSound(center, sound, 1.1f, 0.95f);
-        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.5f) : null;
+        world.playSound(center, sound, 1.15f, 0.92f);
+        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.55f) : null;
 
-        int points = (int) (radius * 8);
-        for (int i = 0; i < points; i++) {
-            double angle = (2 * Math.PI * i) / points;
-            double x = Math.cos(angle) * radius * 0.85;
-            double z = Math.sin(angle) * radius * 0.85;
-            int maxH = upwardPillar ? 5 : 1;
-            for (int y = 0; y < maxH; y++) {
-                Location pt = center.clone().add(x, 0.3 + y * 0.9, z);
-                if (particle == Particle.DUST && dust != null) {
-                    world.spawnParticle(Particle.DUST, pt, 2, 0.15, 0.15, 0.15, 0, dust);
-                } else {
-                    world.spawnParticle(particle, pt, 2, 0.2, 0.2, 0.2, 0.03);
+        // Vòng sóng xung kích lan rộng hoạt ảnh 6 nhịp
+        new BukkitRunnable() {
+            int step = 1;
+
+            @Override
+            public void run() {
+                if (step > 6) {
+                    cancel();
+                    return;
                 }
+                double curR = (radius * step) / 6.0;
+                int points = Math.max(16, (int) (curR * 7));
+                spawnRing(world, center, curR, points, particle, dust);
+                if (upwardPillar) {
+                    double spiralBase = step * 0.7;
+                    for (int arm = 0; arm < 4; arm++) {
+                        double a = spiralBase + (arm * Math.PI / 2.0);
+                        double x = Math.cos(a) * Math.max(1.2, curR * 0.75);
+                        double z = Math.sin(a) * Math.max(1.2, curR * 0.75);
+                        for (double y = 0.2; y <= 4.5; y += 0.65) {
+                            double twist = a + y * 0.45;
+                            Location pt = center.clone().add(Math.cos(twist) * curR * 0.72, y, Math.sin(twist) * curR * 0.72);
+                            spawnFx(world, pt, particle, dust, 2, 0.14, 0.14, 0.14, 0.03);
+                        }
+                        spawnFx(world, center.clone().add(x, step * 0.75, z), Particle.FIREWORK, null, 1, 0.1, 0.1, 0.1, 0.02);
+                    }
+                }
+                step++;
             }
-        }
+        }.runTaskTimer(plugin, 0L, 1L);
 
-        for (Entity entity : world.getNearbyEntities(center, radius, radius * 0.8, radius)) {
+        for (Entity entity : world.getNearbyEntities(center, radius, radius * 0.85, radius)) {
             if (entity instanceof LivingEntity target && !target.equals(caster)) {
                 dealSkillDamage(plugin, caster, profile, target, baseDamage, knockback, effects);
+                world.spawnParticle(Particle.CRIT, target.getLocation().add(0, 1.0, 0), 8, 0.35, 0.35, 0.35, 0.06);
                 if (fireTicks > 0) {
                     target.setFireTicks(Math.max(target.getFireTicks(), fireTicks));
                 }
                 if (upwardPillar) {
                     Vector v = target.getVelocity();
-                    v.setY(Math.max(v.getY(), 0.72));
+                    v.setY(Math.max(v.getY(), 0.78));
                     target.setVelocity(v);
                 }
             }
@@ -221,15 +306,16 @@ public final class SkillEffects {
     }
 
     /**
-     * Lao lướt / Dịch chuyển an toàn kèm sát thương tại đường lướt.
+     * Lao lướt / Dịch chuyển tức thời kèm vòng xung kích xuất phát, dư ảnh dọc đường và bùng nổ điểm đến.
      */
     public static boolean dashOrBlink(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
                                       double distance, boolean teleportInstant, double damage,
                                       Particle particle, Sound sound, PotionEffect... effects) {
-        Location origin = caster.getLocation();
+        Location origin = caster.getLocation().clone();
         World world = caster.getWorld();
         Vector dir = origin.getDirection().normalize();
-        world.playSound(origin, sound, 1.0f, 1.15f);
+        world.playSound(origin, sound, 1.05f, 1.15f);
+        spawnRing(world, origin, 1.5, 16, particle, null);
 
         if (teleportInstant) {
             RayTraceResult ray = world.rayTraceBlocks(caster.getEyeLocation(), dir, distance, FluidCollisionMode.NEVER, true);
@@ -244,42 +330,350 @@ public final class SkillEffects {
             if (dest.getBlock().getType().isSolid()) {
                 dest.add(0, 1.1, 0);
             }
-            for (double d = 0.5; d < origin.distance(dest); d += 0.8) {
-                world.spawnParticle(particle, origin.clone().add(0, 1, 0).add(dir.clone().multiply(d)), 3, 0.2, 0.2, 0.2, 0.01);
+            double dist = origin.distance(dest);
+            for (double d = 0.4; d < dist; d += 0.55) {
+                Location trail = origin.clone().add(0, 1.0, 0).add(dir.clone().multiply(d));
+                spawnFx(world, trail, particle, null, 3, 0.18, 0.25, 0.18, 0.02);
+                world.spawnParticle(Particle.END_ROD, trail, 1, 0.08, 0.08, 0.08, 0.01);
             }
             caster.teleport(dest);
-            world.spawnParticle(particle, dest.clone().add(0, 1, 0), 18, 0.5, 0.6, 0.5, 0.04);
+            spawnRing(world, dest, 2.4, 22, particle, null);
+            spawnFx(world, dest.clone().add(0, 1.0, 0), particle, null, 24, 0.55, 0.65, 0.55, 0.06);
             if (damage > 0) {
-                for (Entity e : world.getNearbyEntities(dest, 3.2, 2.5, 3.2)) {
+                world.spawnParticle(Particle.SWEEP_ATTACK, dest.clone().add(0, 1.1, 0), 4, 1.1, 0.35, 1.1, 0);
+                for (Entity e : world.getNearbyEntities(dest, 3.5, 2.6, 3.5)) {
                     if (e instanceof LivingEntity target && !target.equals(caster)) {
-                        dealSkillDamage(plugin, caster, profile, target, damage, 0.6, effects);
+                        dealSkillDamage(plugin, caster, profile, target, damage, 0.65, effects);
                     }
                 }
             }
         } else {
-            Vector vel = dir.clone().multiply(Math.min(2.3, distance * 0.2));
+            Vector vel = dir.clone().multiply(Math.min(2.35, Math.max(1.25, distance * 0.21)));
             vel.setY(Math.max(0.32, vel.getY() + 0.18));
             caster.setVelocity(vel);
-            world.spawnParticle(particle, origin.clone().add(0, 1, 0), 20, 0.4, 0.4, 0.4, 0.05);
-            if (damage > 0) {
-                Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                    if (!caster.isOnline() || caster.isDead()) return;
-                    Location now = caster.getLocation();
-                    world.spawnParticle(Particle.SWEEP_ATTACK, now.clone().add(0, 1, 0), 5, 1.0, 0.4, 1.0, 0);
-                    world.playSound(now, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.0f, 0.9f);
-                    for (Entity e : world.getNearbyEntities(now, 3.6, 2.5, 3.6)) {
-                        if (e instanceof LivingEntity target && !target.equals(caster)) {
-                            dealSkillDamage(plugin, caster, profile, target, damage, 0.75, effects);
+            spawnFx(world, origin.clone().add(0, 1.0, 0), particle, null, 22, 0.45, 0.45, 0.45, 0.06);
+
+            Set<UUID> hitAlongDash = new HashSet<>();
+            new BukkitRunnable() {
+                int tick = 0;
+
+                @Override
+                public void run() {
+                    if (!caster.isOnline() || caster.isDead() || tick >= 8) {
+                        if (caster.isOnline() && !caster.isDead() && damage > 0) {
+                            Location end = caster.getLocation();
+                            spawnRing(world, end, 2.8, 22, particle, null);
+                            world.spawnParticle(Particle.SWEEP_ATTACK, end.clone().add(0, 1.0, 0), 6, 1.2, 0.4, 1.2, 0);
+                            world.playSound(end, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.05f, 0.9f);
+                            for (Entity e : world.getNearbyEntities(end, 3.8, 2.6, 3.8)) {
+                                if (e instanceof LivingEntity target && !target.equals(caster) && hitAlongDash.add(target.getUniqueId())) {
+                                    dealSkillDamage(plugin, caster, profile, target, damage, 0.85, effects);
+                                }
+                            }
+                        }
+                        cancel();
+                        return;
+                    }
+                    Location cur = caster.getLocation().add(0, 0.95, 0);
+                    spawnFx(world, cur, particle, null, 8, 0.35, 0.35, 0.35, 0.03);
+                    if (damage > 0) {
+                        for (Entity e : world.getNearbyEntities(cur, 2.4, 2.0, 2.4)) {
+                            if (e instanceof LivingEntity target && !target.equals(caster) && hitAlongDash.add(target.getUniqueId())) {
+                                dealSkillDamage(plugin, caster, profile, target, damage, 0.8, effects);
+                                world.spawnParticle(Particle.CRIT, target.getLocation().add(0, 1.0, 0), 10, 0.35, 0.4, 0.35, 0.08);
+                            }
                         }
                     }
-                }, 7L);
-            }
+                    tick++;
+                }
+            }.runTaskTimer(plugin, 1L, 1L);
         }
         return true;
     }
 
     /**
-     * Gọi thiên thạch / mưa dung nham giáng xuống vị trí ngắm (không phá địa hình server).
+     * Phóng lốc xoáy nguyên tố di động cuốn phăng và hất tung kẻ địch dọc đường (Sables, Tatsumaki, Pheasant Beak...).
+     */
+    public static boolean fireSpiralVortex(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                           double range, double funnelRadius, double baseDamage, double liftY,
+                                           Particle particle, Color dustColor, Sound sound, int fireTicks,
+                                           PotionEffect... effects) {
+        Location start = caster.getLocation().clone();
+        Vector forward = caster.getEyeLocation().getDirection().setY(0);
+        if (forward.lengthSquared() < 0.001) {
+            forward = new Vector(1, 0, 0);
+        }
+        forward.normalize();
+        World world = caster.getWorld();
+        world.playSound(start, sound, 1.15f, 0.85f);
+        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.5f) : null;
+        Set<UUID> hitTargets = new HashSet<>();
+        Vector stepDir = forward.clone();
+
+        new BukkitRunnable() {
+            int step = 0;
+            final int totalSteps = 16;
+
+            @Override
+            public void run() {
+                if (step >= totalSteps) {
+                    cancel();
+                    return;
+                }
+                double dist = 1.5 + (range * step) / totalSteps;
+                Location base = start.clone().add(stepDir.clone().multiply(dist));
+
+                for (double y = 0.2; y <= 5.2; y += 0.65) {
+                    double r = 0.55 + (y / 5.2) * funnelRadius;
+                    double spin = step * 0.9 + y * 1.1;
+                    for (int arm = 0; arm < 3; arm++) {
+                        double a = spin + (arm * 2.0 * Math.PI / 3.0);
+                        Location pt = base.clone().add(Math.cos(a) * r, y, Math.sin(a) * r);
+                        spawnFx(world, pt, particle, dust, 2, 0.08, 0.08, 0.08, 0.02);
+                    }
+                }
+                if (step % 4 == 0) {
+                    world.playSound(base, sound, 0.65f, 1.05f);
+                }
+
+                for (Entity e : world.getNearbyEntities(base.clone().add(0, 2.0, 0), funnelRadius + 0.6, 3.2, funnelRadius + 0.6)) {
+                    if (e instanceof LivingEntity target && !target.equals(caster)) {
+                        if (hitTargets.add(target.getUniqueId())) {
+                            dealSkillDamage(plugin, caster, profile, target, baseDamage, 0.45, effects);
+                            if (fireTicks > 0) {
+                                target.setFireTicks(Math.max(target.getFireTicks(), fireTicks));
+                            }
+                        }
+                        Vector pull = base.toVector().subtract(target.getLocation().toVector()).multiply(0.18);
+                        pull.setY(Math.max(0.35, liftY));
+                        target.setVelocity(pull);
+                    }
+                }
+                step++;
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+        return true;
+    }
+
+    /**
+     * Vung làn sóng trảm khí hình trăng khuyết bay tới trước (Rankyaku, Barjan, Sango, Hanauta, Meigo...).
+     */
+    public static boolean fireSlashArc(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                       double range, double arcWidthDeg, double baseDamage, double knockback,
+                                       Particle particle, Color dustColor, Sound sound, int fireTicks,
+                                       PotionEffect... effects) {
+        Location start = caster.getEyeLocation().clone();
+        Vector forward = start.getDirection().normalize();
+        Vector right = orthonormalRight(forward);
+        World world = caster.getWorld();
+        world.playSound(start, sound, 1.1f, 1.05f);
+        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.55f) : null;
+        Set<UUID> hitTargets = new HashSet<>();
+        double halfRad = Math.toRadians(arcWidthDeg * 0.5);
+
+        new BukkitRunnable() {
+            int step = 1;
+            final int totalSteps = 10;
+
+            @Override
+            public void run() {
+                if (step > totalSteps) {
+                    cancel();
+                    return;
+                }
+                double dist = 1.4 + (range * step) / totalSteps;
+                Location center = start.clone().add(forward.clone().multiply(dist));
+                double arcR = 1.6 + (step * 0.24);
+
+                for (int i = -6; i <= 6; i++) {
+                    double ratio = i / 6.0;
+                    double angle = ratio * halfRad;
+                    Vector offset = right.clone().multiply(Math.sin(angle) * arcR)
+                            .add(forward.clone().multiply((Math.cos(angle) - 1.0) * arcR * 0.55));
+                    Location pt = center.clone().add(offset);
+                    spawnFx(world, pt, particle, dust, 2, 0.06, 0.12, 0.06, 0.01);
+                    if (i % 3 == 0) {
+                        world.spawnParticle(Particle.SWEEP_ATTACK, pt, 1, 0, 0, 0, 0);
+                    }
+                }
+
+                for (Entity e : world.getNearbyEntities(center, arcR * 0.95, 2.2, arcR * 0.95)) {
+                    if (e instanceof LivingEntity target && !target.equals(caster) && hitTargets.add(target.getUniqueId())) {
+                        dealSkillDamage(plugin, caster, profile, target, baseDamage, knockback, effects);
+                        world.spawnParticle(Particle.SWEEP_ATTACK, target.getLocation().add(0, 1.1, 0), 3, 0.4, 0.3, 0.4, 0);
+                        if (fireTicks > 0) {
+                            target.setFireTicks(Math.max(target.getFireTicks(), fireTicks));
+                        }
+                    }
+                }
+                step++;
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+        return true;
+    }
+
+    /**
+     * Triển khai Mái Vòm Lãnh Địa 3D duy trì theo thời gian (ROOM, Birdcage, Ice Age, Karakuni, Dark Matter, Soul King...).
+     */
+    public static boolean castDomainDome(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                         double radius, int durationTicks, double damagePerPulse, double pullStrength,
+                                         Particle particle, Color dustColor, Sound sound, PotionEffect... effects) {
+        Location center = caster.getLocation().clone();
+        World world = caster.getWorld();
+        world.playSound(center, sound, 1.2f, 0.9f);
+        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.45f) : null;
+
+        new BukkitRunnable() {
+            int elapsed = 0;
+
+            @Override
+            public void run() {
+                if (elapsed >= durationTicks || !caster.isOnline()) {
+                    cancel();
+                    return;
+                }
+                // Vẽ vòng chân + 3 tầng mái vòm bán cầu 3D
+                int basePts = Math.max(24, (int) (radius * 5));
+                spawnRing(world, center, radius, basePts, particle, dust);
+                for (int layer = 1; layer <= 3; layer++) {
+                    double elev = (Math.PI / 2.0) * (layer / 3.5);
+                    double layerR = Math.cos(elev) * radius;
+                    double layerY = Math.sin(elev) * radius;
+                    int pts = Math.max(12, (int) (layerR * 3.5));
+                    for (int i = 0; i < pts; i++) {
+                        double a = (2.0 * Math.PI * i) / pts + (elapsed * 0.04);
+                        Location pt = center.clone().add(Math.cos(a) * layerR, layerY, Math.sin(a) * layerR);
+                        spawnFx(world, pt, particle, dust, 1, 0.05, 0.05, 0.05, 0.01);
+                    }
+                }
+
+                // Gây sát thương & hiệu ứng mỗi 20 tick (1 giây)
+                if (elapsed % 20 == 0) {
+                    world.playSound(center, sound, 0.55f, 1.15f);
+                    for (Entity e : world.getNearbyEntities(center, radius, radius * 0.9, radius)) {
+                        if (e instanceof LivingEntity target && !target.equals(caster)) {
+                            dealSkillDamage(plugin, caster, profile, target, damagePerPulse, 0.0, effects);
+                            if (pullStrength != 0.0) {
+                                Vector vec = center.toVector().subtract(target.getLocation().toVector());
+                                if (vec.lengthSquared() > 0.2) {
+                                    vec.normalize().multiply(pullStrength);
+                                    vec.setY(0.15);
+                                    target.setVelocity(vec);
+                                }
+                            }
+                        }
+                    }
+                }
+                elapsed += 10;
+            }
+        }.runTaskTimer(plugin, 0L, 10L);
+        return true;
+    }
+
+    /**
+     * Oanh tạc thiên không theo nhịp (Raigo, Pika Laser, Puncture Wille, Bomu Breeze...) kèm vòng cảnh báo mặt đất.
+     */
+    public static boolean castOrbitalStrike(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                            int strikes, double spreadRadius, double damage,
+                                            Particle particle, Color dustColor, Sound sound,
+                                            boolean lightningStrike, int fireTicks, PotionEffect... effects) {
+        Block targetBlock = caster.getTargetBlockExact(30, FluidCollisionMode.NEVER);
+        Location impactBase = targetBlock != null
+                ? targetBlock.getLocation().add(0.5, 1.0, 0.5)
+                : caster.getEyeLocation().add(caster.getEyeLocation().getDirection().multiply(15));
+        World world = caster.getWorld();
+        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.6f) : null;
+        world.playSound(caster.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.3f);
+
+        for (int i = 0; i < strikes; i++) {
+            final int idx = i;
+            double ox = strikes > 1 ? (Math.random() - 0.5) * spreadRadius * 2.0 : 0.0;
+            double oz = strikes > 1 ? (Math.random() - 0.5) * spreadRadius * 2.0 : 0.0;
+            Location strikeLoc = impactBase.clone().add(ox, 0, oz);
+
+            // Vòng cảnh báo trước khi tia giáng xuống
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                spawnRing(world, strikeLoc, 2.8, 22, particle, dust);
+                world.spawnParticle(Particle.END_ROD, strikeLoc.clone().add(0, 0.5, 0), 10, 1.2, 0.2, 1.2, 0.02);
+            }, idx * 5L);
+
+            // Cột năng lượng giáng từ bầu trời xuống
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                for (double y = 0.0; y <= 18.0; y += 0.7) {
+                    Location col = strikeLoc.clone().add(0, y, 0);
+                    spawnFx(world, col, particle, dust, 4, 0.35, 0.2, 0.35, 0.02);
+                }
+                world.spawnParticle(Particle.EXPLOSION_EMITTER, strikeLoc, 1, 0.3, 0.3, 0.3, 0);
+                spawnRing(world, strikeLoc, 4.0, 28, particle, dust);
+                world.playSound(strikeLoc, sound, 1.25f, 0.85f);
+                if (lightningStrike) {
+                    world.strikeLightningEffect(strikeLoc);
+                }
+                for (Entity e : world.getNearbyEntities(strikeLoc, 4.2, 4.5, 4.2)) {
+                    if (e instanceof LivingEntity target && !target.equals(caster)) {
+                        target.setNoDamageTicks(0);
+                        dealSkillDamage(plugin, caster, profile, target, damage, 0.9, effects);
+                        if (fireTicks > 0) {
+                            target.setFireTicks(Math.max(target.getFireTicks(), fireTicks));
+                        }
+                    }
+                }
+            }, idx * 5L + 8L);
+        }
+        return true;
+    }
+
+    /**
+     * Khiên hộ thể 3D xoay quanh bản thân giúp tăng giáp/hồi máu và phản đẩy kẻ địch tiếp cận.
+     */
+    public static boolean castDefenseShield(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                            int durationTicks, double radius, double reflectDamage,
+                                            Particle particle, Color dustColor, Sound sound,
+                                            PotionEffect... selfEffects) {
+        World world = caster.getWorld();
+        world.playSound(caster.getLocation(), sound, 1.1f, 1.15f);
+        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.4f) : null;
+        if (selfEffects != null) {
+            for (PotionEffect effect : selfEffects) {
+                if (effect != null) {
+                    caster.addPotionEffect(effect);
+                }
+            }
+        }
+
+        new BukkitRunnable() {
+            int elapsed = 0;
+
+            @Override
+            public void run() {
+                if (!caster.isOnline() || caster.isDead() || elapsed >= durationTicks) {
+                    cancel();
+                    return;
+                }
+                Location center = caster.getLocation().add(0, 1.0, 0);
+                double rot = elapsed * 0.25;
+                for (int i = 0; i < 16; i++) {
+                    double a = rot + (2.0 * Math.PI * i) / 16.0;
+                    double r = 1.45;
+                    spawnFx(world, center.clone().add(Math.cos(a) * r, Math.sin(a * 2.0) * 0.55, Math.sin(a) * r),
+                            particle, dust, 1, 0.03, 0.03, 0.03, 0.01);
+                }
+                if (elapsed % 12 == 0) {
+                    for (Entity e : world.getNearbyEntities(center, radius, 2.8, radius)) {
+                        if (e instanceof LivingEntity target && !target.equals(caster)) {
+                            dealSkillDamage(plugin, caster, profile, target, reflectDamage, 1.15);
+                            world.playSound(center, sound, 0.75f, 1.3f);
+                        }
+                    }
+                }
+                elapsed += 4;
+            }
+        }.runTaskTimer(plugin, 0L, 4L);
+        return true;
+    }
+
+    /**
+     * Gọi thiên thạch / cầu mặt trời / Bajrang Gun giáng xuống điểm ngắm kèm vòng cảnh báo & 2 tầng sóng nổ.
      */
     public static boolean summonMeteor(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
                                        int count, double damage, double radius, Particle trailParticle) {
@@ -288,16 +682,15 @@ public final class SkillEffects {
                 ? targetBlock.getLocation().add(0.5, 1.0, 0.5)
                 : caster.getEyeLocation().add(caster.getEyeLocation().getDirection().multiply(14));
         World world = caster.getWorld();
-        world.playSound(caster.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.8f, 0.7f);
+        world.playSound(caster.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.85f, 0.72f);
 
         for (int m = 0; m < count; m++) {
             final int idx = m;
             Location impact = impactBase.clone().add(
-                    count > 1 ? (Math.random() - 0.5) * 6.0 : 0,
+                    count > 1 ? (Math.random() - 0.5) * 6.5 : 0,
                     0,
-                    count > 1 ? (Math.random() - 0.5) * 6.0 : 0
+                    count > 1 ? (Math.random() - 0.5) * 6.5 : 0
             );
-            Location start = impact.clone().add(0, 16, 0);
 
             new BukkitRunnable() {
                 double yOffset = 16.0;
@@ -305,22 +698,28 @@ public final class SkillEffects {
                 @Override
                 public void run() {
                     if (yOffset <= 0.5) {
-                        world.spawnParticle(Particle.EXPLOSION_EMITTER, impact, 2, 0.6, 0.6, 0.6, 0);
-                        world.spawnParticle(trailParticle, impact, 35, 1.6, 1.2, 1.6, 0.08);
-                        world.playSound(impact, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 0.75f);
+                        world.spawnParticle(Particle.EXPLOSION_EMITTER, impact, 2, 0.7, 0.7, 0.7, 0);
+                        world.spawnParticle(trailParticle, impact, 42, 1.8, 1.3, 1.8, 0.09);
+                        spawnRing(world, impact, radius * 0.65, 24, trailParticle, null);
+                        spawnRing(world, impact, radius, 34, Particle.FLAME, null);
+                        world.playSound(impact, Sound.ENTITY_GENERIC_EXPLODE, 1.3f, 0.72f);
                         for (Entity e : world.getNearbyEntities(impact, radius, radius, radius)) {
                             if (e instanceof LivingEntity target && !target.equals(caster)) {
-                                dealSkillDamage(plugin, caster, profile, target, damage, 0.95,
+                                dealSkillDamage(plugin, caster, profile, target, damage, 1.05,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 50, 1));
-                                target.setFireTicks(80);
+                                target.setFireTicks(90);
                             }
                         }
                         cancel();
                         return;
                     }
-                    Location cur = impact.clone().add(0, yOffset, 0);
-                    world.spawnParticle(trailParticle, cur, 14, 0.7, 0.7, 0.7, 0.03);
-                    world.spawnParticle(Particle.LARGE_SMOKE, cur, 6, 0.5, 0.5, 0.5, 0.02);
+                    // Vòng cảnh báo đỏ rực trên mặt đất
+                    spawnRing(world, impact, Math.max(1.8, radius * 0.65), 18, Particle.DUST,
+                            new Particle.DustOptions(Color.fromRGB(255, 70, 30), 1.4f));
+
+                    Location cur = impact.clone().add(Math.cos(yOffset * 0.5) * 0.7, yOffset, Math.sin(yOffset * 0.5) * 0.7);
+                    world.spawnParticle(trailParticle, cur, 16, 0.75, 0.75, 0.75, 0.04);
+                    world.spawnParticle(Particle.LARGE_SMOKE, cur, 8, 0.55, 0.55, 0.55, 0.02);
                     yOffset -= 1.6;
                 }
             }.runTaskTimer(plugin, idx * 6L, 2L);
@@ -362,7 +761,7 @@ public final class SkillEffects {
     }
 
     /**
-     * Hoán đổi vị trí Shambles cho Ope Ope no Mi.
+     * Hoán đổi vị trí Shambles cho Ope Ope no Mi kèm tia nối không gian và vòng dịch chuyển đôi.
      */
     public static boolean shamblesSwap(OnePiecePlugin plugin, Player caster, PlayerProfile profile, double range) {
         Location eye = caster.getEyeLocation();
@@ -387,24 +786,63 @@ public final class SkillEffects {
         }
         Location casterLoc = caster.getLocation().clone();
         Location targetLoc = found.getLocation().clone();
+        Particle.DustOptions cyan = new Particle.DustOptions(Color.fromRGB(60, 210, 255), 1.4f);
+
+        // Dải tia không gian nối liền 2 vị trí hoán đổi
+        Vector link = targetLoc.toVector().subtract(casterLoc.toVector());
+        double dist = link.length();
+        if (dist > 0.2) {
+            Vector unit = link.normalize();
+            for (double d = 0.0; d <= dist; d += 0.5) {
+                spawnFx(world, casterLoc.clone().add(0, 1.0, 0).add(unit.clone().multiply(d)), Particle.DUST, cyan, 2, 0.08, 0.08, 0.08, 0);
+            }
+        }
+
         caster.teleport(targetLoc);
         found.teleport(casterLoc);
         world.playSound(targetLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.4f);
-        world.spawnParticle(Particle.END_ROD, targetLoc.clone().add(0, 1, 0), 15, 0.4, 0.6, 0.4, 0.04);
-        world.spawnParticle(Particle.END_ROD, casterLoc.clone().add(0, 1, 0), 15, 0.4, 0.6, 0.4, 0.04);
-        dealSkillDamage(plugin, caster, profile, found, 4.0, 0.15);
+        world.playSound(casterLoc, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.6f);
+        spawnRing(world, targetLoc, 1.8, 18, Particle.END_ROD, null);
+        spawnRing(world, casterLoc, 1.8, 18, Particle.END_ROD, null);
+        world.spawnParticle(Particle.END_ROD, targetLoc.clone().add(0, 1, 0), 18, 0.4, 0.6, 0.4, 0.05);
+        world.spawnParticle(Particle.END_ROD, casterLoc.clone().add(0, 1, 0), 18, 0.4, 0.6, 0.4, 0.05);
+        dealSkillDamage(plugin, caster, profile, found, 4.5, 0.15);
         return true;
     }
 
     /**
-     * Bật / Tắt dạng Bán Thú Zoan.
+     * Bật / Tắt dạng Bán Thú Zoan kèm xoáy khí biến hình 3D dâng cao quanh cơ thể.
      */
     public static boolean toggleZoanForm(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
                                          String formName, Sound sound, Particle particle) {
         boolean next = !profile.isZoanHybridActive();
         profile.setZoanHybridActive(next);
-        caster.getWorld().playSound(caster.getLocation(), sound, 1.0f, next ? 1.0f : 0.7f);
-        caster.getWorld().spawnParticle(particle, caster.getLocation().add(0, 1, 0), 25, 0.5, 0.8, 0.5, 0.06);
+        World world = caster.getWorld();
+        world.playSound(caster.getLocation(), sound, 1.05f, next ? 1.05f : 0.7f);
+        spawnRing(world, caster.getLocation(), 2.2, 20, particle, null);
+
+        if (next) {
+            new BukkitRunnable() {
+                int step = 0;
+
+                @Override
+                public void run() {
+                    if (!caster.isOnline() || step >= 8) {
+                        cancel();
+                        return;
+                    }
+                    Location base = caster.getLocation();
+                    double y = step * 0.32;
+                    double a = step * 0.9;
+                    spawnFx(world, base.clone().add(Math.cos(a) * 1.15, y, Math.sin(a) * 1.15), particle, null, 3, 0.08, 0.08, 0.08, 0.02);
+                    spawnFx(world, base.clone().add(-Math.cos(a) * 1.15, y, -Math.sin(a) * 1.15), particle, null, 3, 0.08, 0.08, 0.08, 0.02);
+                    step++;
+                }
+            }.runTaskTimer(plugin, 0L, 1L);
+        } else {
+            world.spawnParticle(particle, caster.getLocation().add(0, 1, 0), 18, 0.5, 0.7, 0.5, 0.05);
+        }
+
         caster.sendMessage(plugin.prefix().append(
                 Component.text(next ? "Đã kích hoạt " + formName + "!" : "Đã trở về dạng người thường.",
                         next ? NamedTextColor.GREEN : NamedTextColor.GRAY)

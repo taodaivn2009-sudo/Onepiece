@@ -10,6 +10,8 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -21,6 +23,7 @@ public final class PassiveTickTask extends BukkitRunnable {
     private final OnePiecePlugin plugin;
     private final FruitManager fruitManager;
     private final HakiManager hakiManager;
+    private int tickCycle = 0;
 
     public PassiveTickTask(OnePiecePlugin plugin, FruitManager fruitManager, HakiManager hakiManager) {
         this.plugin = plugin;
@@ -30,9 +33,10 @@ public final class PassiveTickTask extends BukkitRunnable {
 
     @Override
     public void run() {
+        tickCycle++;
         boolean waterEnabled = plugin.getConfig().getBoolean("water-weakness.enabled", true);
         double sinkVel = plugin.getConfig().getDouble("water-weakness.sink-velocity", 0.14);
-        double regenHalfSec = plugin.getConfig().getDouble("stamina.regen-per-second", 8.0) * 0.5;
+        double baseRegenPerSec = plugin.getConfig().getDouble("stamina.regen-per-second", 8.0);
         double armamentDrainHalfSec = plugin.getConfig().getDouble("haki.armament.drain-per-second", 5.0) * 0.5;
         int maxDodges = plugin.getConfig().getInt("haki.observation.max-dodges", 3);
         long rechargeMs = plugin.getConfig().getLong("haki.observation.dodge-recharge-seconds", 12L) * 1000L;
@@ -58,7 +62,7 @@ public final class PassiveTickTask extends BukkitRunnable {
                 }
             }
 
-            // 2. Quản lý Stamina (Haki Vũ Trang & Zoan Bán Thú trừ nhẹ, tắt thì hồi)
+            // 2. Quản lý Stamina (tốc độ hồi tăng theo Thuộc Tính Thể Lực)
             double drain = 0.0;
             if (profile.isArmamentActive()) {
                 drain += armamentDrainHalfSec;
@@ -81,7 +85,18 @@ public final class PassiveTickTask extends BukkitRunnable {
                     }
                 }
             } else if (!deepWater) {
+                double regenHalfSec = (baseRegenPerSec + (profile.getStaminaStat() * 0.8)) * 0.5;
                 profile.addStamina(regenHalfSec);
+            }
+
+            // 2b. Hồi máu thưởng từ Thuộc Tính Thể Chất (mỗi 1 giây khi không ở dưới nước sâu)
+            if (tickCycle % 2 == 0 && !deepWater && !player.isDead() && profile.getVitality() > 0 && player.getFoodLevel() >= 10) {
+                AttributeInstance maxHpAttr = player.getAttribute(Attribute.MAX_HEALTH);
+                double maxHp = maxHpAttr != null ? maxHpAttr.getValue() : 20.0;
+                if (player.getHealth() > 0.0 && player.getHealth() < maxHp) {
+                    double heal = Math.min(2.0, profile.getVitality() * 0.08);
+                    player.setHealth(Math.min(maxHp, player.getHealth() + heal));
+                }
             }
 
             // 3. Hồi lượt né đòn Haki Quan Sát

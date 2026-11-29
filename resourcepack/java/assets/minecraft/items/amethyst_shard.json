@@ -28,6 +28,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/skill_zushi_press"
         }
+      },
+      {
+        "threshold": 2113,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_zushi_ragingtiger"
+        }
       }
     ]
   }

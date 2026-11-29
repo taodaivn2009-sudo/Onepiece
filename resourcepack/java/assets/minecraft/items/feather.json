@@ -42,6 +42,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/skill_mochi_dodge"
         }
+      },
+      {
+        "threshold": 2095,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_falcon_gale"
+        }
       }
     ]
   }

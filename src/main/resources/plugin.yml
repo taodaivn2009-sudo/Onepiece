@@ -3,11 +3,26 @@ version: '${project.version}'
 main: com.onepiece.fruits.OnePiecePlugin
 api-version: '26.3'
 authors: [GrandLineForge]
-description: Plugin One Piece (32 Trái Ác Quỷ, Haki 3 loại, Sách Tra Cứu Bách Khoa) hỗ trợ Geyser/Floodgate.
+description: Plugin One Piece RPG 4 Giai Đoạn (32 Trái Ác Quỷ, 123 Chiêu VFX 3D, Thuộc Tính, Haki, Supply Drop & Bounty) cho PaperMC 26.3 + Geyser/Floodgate.
 libraries:
   - org.xerial:sqlite-jdbc:3.47.2.0
 
 commands:
+  stats:
+    description: Mở Bảng Kỹ Năng & Thuộc Tính 27 ô (Thể Lực & Thông Thạo Trái Ác Quỷ)
+    aliases: [skill, stat, thuoctinh]
+    usage: /stats
+    permission: onepiece.use
+  bounty:
+    description: Xem Tiền Truy Nã của bản thân hoặc Bảng Xếp Hạng Top 10 Hải Tặc
+    aliases: [truyna, topbounty]
+    usage: /bounty [top|player]
+    permission: onepiece.use
+  shop:
+    description: Mở Cửa Hàng Sinh Tồn mua Tinh Chất Đá Biển
+    aliases: [cuahang, opshop]
+    usage: /shop
+    permission: onepiece.use
   fruit:
     description: Quản lý Trái Ác Quỷ, Đá Hải Lâu Creative và Sách Tra Cứu Bách Khoa
     usage: /fruit <info|book|list|give|random|clear|remover|reload>
@@ -17,17 +32,17 @@ commands:
     usage: /haki <armament|observation|conqueror>
     permission: onepiece.use
   myprofile:
-    description: Xem hồ sơ Trái Ác Quỷ, Stamina và 3 loại Haki của bản thân
+    description: Xem hồ sơ Trái Ác Quỷ, Cấp độ, Thuộc tính, Bounty và Haki
     aliases: [profile, opprofile, hoso]
     usage: /myprofile [player]
     permission: onepiece.use
   skills:
-    description: Xem danh sách chiêu thức của Trái Ác Quỷ hiện tại
+    description: Xem danh sách chiêu thức và mốc Thông Thạo của Trái Ác Quỷ hiện tại
     aliases: [chieu, opskills]
     usage: /skills
     permission: onepiece.use
   syncitems:
-    description: Đồng bộ và cấp lại toàn bộ Item Chiêu, Haki & Sách lên túi đồ
+    description: Đồng bộ và cấp lại toàn bộ Item Chiêu, Haki đã mở & Sách lên túi đồ
     aliases: [opitems, getitems]
     usage: /syncitems
     permission: onepiece.use
@@ -37,18 +52,18 @@ commands:
     usage: /codex
     permission: onepiece.use
   opadmin:
-    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Haki, Stamina, Reset, Stats)
+    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
     aliases: [opa, onepieceadmin]
-    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|reload>
+    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|reload>
     permission: onepiece.admin
 
 permissions:
   onepiece.use:
-    description: Cho phép người chơi sử dụng lệnh cơ bản (/myprofile, /skills, /syncitems, /codex, /fruit, /haki)
+    description: Cho phép người chơi sử dụng lệnh cơ bản (/stats, /bounty, /shop, /myprofile, /skills, /syncitems, /codex, /fruit, /haki)
     default: true
   onepiece.profile.others:
-    description: Cho phép xem hồ sơ Trái Ác Quỷ của người chơi khác bằng /myprofile <player>
+    description: Cho phép xem hồ sơ của người chơi khác bằng /myprofile <player>
     default: op
   onepiece.admin:
-    description: Cho phép Admin sử dụng toàn bộ hệ thống /opadmin và quản trị Trái Ác Quỷ, Haki, Stamina
+    description: Cho phép Admin sử dụng toàn bộ hệ thống /opadmin
     default: op

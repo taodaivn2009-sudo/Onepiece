@@ -47,6 +47,15 @@ public final class HakiManager {
     }
 
     public void toggleArmament(Player player, PlayerProfile profile) {
+        if (!profile.isArmamentUnlocked()) {
+            double dmgReq = plugin.getConfig().getDouble("haki-unlock.armament-melee-damage", 500.0);
+            int killReq = plugin.getConfig().getInt("haki-unlock.armament-mob-kills", 30);
+            player.sendMessage(plugin.prefix().append(Component.text(
+                    String.format("Bạn chưa mở khóa Haki Vũ Trang! (Cận chiến: %.0f/%.0f hoặc Hạ quái: %d/%d — xem /stats)",
+                            profile.getMeleeDamageDealt(), dmgReq, profile.getMobsKilled(), killReq),
+                    NamedTextColor.RED)));
+            return;
+        }
         if (!profile.isArmamentActive()) {
             if (profile.getStamina() < 10.0) {
                 player.sendMessage(plugin.prefix().append(Component.text("Không đủ Stamina để bật Haki Vũ Trang!", NamedTextColor.RED)));
@@ -64,6 +73,14 @@ public final class HakiManager {
     }
 
     public void toggleObservation(Player player, PlayerProfile profile) {
+        if (!profile.isObservationUnlocked()) {
+            double req = plugin.getConfig().getDouble("haki-unlock.observation-damage-taken", 300.0);
+            player.sendMessage(plugin.prefix().append(Component.text(
+                    String.format("Bạn chưa mở khóa Haki Quan Sát! (Hứng chịu sát thương: %.0f/%.0f — xem /stats)",
+                            profile.getDamageTaken(), req),
+                    NamedTextColor.RED)));
+            return;
+        }
         boolean next = !profile.isObservationActive();
         profile.setObservationActive(next);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.9f, next ? 1.4f : 0.8f);
@@ -76,6 +93,12 @@ public final class HakiManager {
     }
 
     public void triggerConqueror(Player player, PlayerProfile profile) {
+        if (!profile.isConquerorUnlocked()) {
+            player.sendMessage(plugin.prefix().append(Component.text(
+                    "Bạn chưa thức tỉnh Haki Bá Vương! Hãy săn Cuộn Haki Bá Vương từ Boss (Wither, Warden, Elder Guardian) hoặc Rương Sự Kiện.",
+                    NamedTextColor.GOLD)));
+            return;
+        }
         double rem = profile.getRemainingCooldownSeconds("haki_conqueror");
         if (rem > 0) {
             player.sendActionBar(Component.text(String.format("Haki Bá Vương đang hồi: %.1fs", rem), NamedTextColor.RED));
@@ -157,8 +180,12 @@ public final class HakiManager {
     public void updateStaminaHud(Player player, PlayerProfile profile) {
         double ratio = Math.max(0.0, Math.min(1.0, profile.getStamina() / profile.getMaxStamina()));
         StringBuilder status = new StringBuilder();
-        status.append("Stamina: ").append((int) Math.round(profile.getStamina()))
+        status.append("Lv.").append(profile.getCharacterLevel())
+                .append(" | Stamina: ").append((int) Math.round(profile.getStamina()))
                 .append("/").append((int) Math.round(profile.getMaxStamina()));
+        if (fruitManager.getFruit(profile.getFruitId()) != null) {
+            status.append(" | TT.").append(profile.getFruitMastery());
+        }
         if (profile.isArmamentActive()) status.append(" | [Vu Trang]");
         if (profile.isObservationActive()) status.append(" | [Quan Sat: ").append(profile.getObservationDodges()).append("]");
         if (profile.isZoanHybridActive()) status.append(" | [Ban Thu]");

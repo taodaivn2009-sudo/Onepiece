@@ -4,11 +4,16 @@ import com.onepiece.fruits.OnePiecePlugin;
 import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
+import com.onepiece.fruits.manager.ItemFactory;
+import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.SupplyDropManager;
 import com.onepiece.fruits.model.FruitType;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -21,7 +26,9 @@ import java.util.List;
 public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "help", "inspect", "givefruit", "randomfruit", "clearfruit",
+            "help", "inspect", "givefruit", "givefruititem", "randomfruit", "clearfruit",
+            "giveessence", "givescroll", "supplydrop",
+            "setmastery", "addpoints", "setbounty",
             "sethaki", "setstamina", "heal", "resetcd", "sync",
             "giveremover", "resetplayer", "stats", "reload"
     );
@@ -29,11 +36,18 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     private final OnePiecePlugin plugin;
     private final FruitManager fruitManager;
     private final HakiManager hakiManager;
+    private final ItemFactory itemFactory;
+    private final SupplyDropManager supplyDropManager;
+    private final ProgressionManager progressionManager;
 
-    public AdminCommand(OnePiecePlugin plugin, FruitManager fruitManager, HakiManager hakiManager) {
+    public AdminCommand(OnePiecePlugin plugin, FruitManager fruitManager, HakiManager hakiManager,
+                        ItemFactory itemFactory, SupplyDropManager supplyDropManager, ProgressionManager progressionManager) {
         this.plugin = plugin;
         this.fruitManager = fruitManager;
         this.hakiManager = hakiManager;
+        this.itemFactory = itemFactory;
+        this.supplyDropManager = supplyDropManager;
+        this.progressionManager = progressionManager;
     }
 
     @Override
@@ -53,8 +67,15 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             case "help" -> sendHelp(sender);
             case "inspect" -> handleInspect(sender, args);
             case "givefruit" -> handleGiveFruit(sender, args);
+            case "givefruititem" -> handleGiveFruitItem(sender, args);
             case "randomfruit" -> handleRandomFruit(sender, args);
             case "clearfruit" -> handleClearFruit(sender, args);
+            case "giveessence" -> handleGiveEssence(sender, args);
+            case "givescroll" -> handleGiveScroll(sender, args);
+            case "supplydrop" -> handleSupplyDrop(sender);
+            case "setmastery" -> handleSetMastery(sender, args);
+            case "addpoints" -> handleAddPoints(sender, args);
+            case "setbounty" -> handleSetBounty(sender, args);
             case "sethaki" -> handleSetHaki(sender, args);
             case "setstamina" -> handleSetStamina(sender, args);
             case "heal" -> handleHeal(sender, args);
@@ -76,31 +97,24 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         if (profile == null) return;
 
         DevilFruit fruit = fruitManager.getFruit(profile.getFruitId());
-        int maxDodges = plugin.getConfig().getInt("haki.observation.max-dodges", 3);
-
         sender.sendMessage(Component.text("====== ADMIN INSPECT: " + target.getName() + " ======", NamedTextColor.GOLD));
-        sender.sendMessage(Component.text("UUID: ", NamedTextColor.GRAY)
-                .append(Component.text(target.getUniqueId().toString(), NamedTextColor.WHITE))
-                .append(Component.text(" | Mode: " + target.getGameMode().name(), NamedTextColor.AQUA)));
+        sender.sendMessage(Component.text("Lv." + profile.getCharacterLevel()
+                + " | Điểm=" + profile.getStatPoints()
+                + " | VIT=" + profile.getVitality()
+                + " STA=" + profile.getStaminaStat()
+                + " MEL=" + profile.getMeleeStat()
+                + " | Bounty=" + ProgressionManager.formatBounty(profile.getBounty()), NamedTextColor.GREEN));
         sender.sendMessage(Component.text("Fruit: ", NamedTextColor.GRAY)
                 .append(fruit != null
-                        ? Component.text(fruit.getId() + " (" + fruit.getJapaneseName() + " - " + fruit.getType().getDisplayName() + ")", fruit.getType().getColor())
+                        ? Component.text(fruit.getId() + " (" + fruit.getJapaneseName() + " · Thông Thạo Lv." + profile.getFruitMastery() + ")", fruit.getType().getColor())
                         : Component.text("none (Không có Trái Ác Quỷ)", NamedTextColor.AQUA)));
         sender.sendMessage(Component.text(
-                String.format("Stamina: %.1f / %.1f | Haki: Vũ Trang Lv.%d (%s), Quan Sát Lv.%d (%s, né %d/%d), Bá Vương Lv.%d",
+                String.format("Stamina: %.0f/%.0f | Haki: Vũ Trang=%s(Lv.%d), Quan Sát=%s(Lv.%d), Bá Vương=%s(Lv.%d)",
                         profile.getStamina(), profile.getMaxStamina(),
-                        profile.getArmamentLevel(), profile.isArmamentActive() ? "ON" : "OFF",
-                        profile.getObservationLevel(), profile.isObservationActive() ? "ON" : "OFF",
-                        profile.getObservationDodges(), maxDodges,
-                        profile.getConquerorLevel()),
+                        profile.isArmamentUnlocked() ? "MỞ" : "KHÓA", profile.getArmamentLevel(),
+                        profile.isObservationUnlocked() ? "MỞ" : "KHÓA", profile.getObservationLevel(),
+                        profile.isConquerorUnlocked() ? "MỞ" : "KHÓA", profile.getConquerorLevel()),
                 NamedTextColor.WHITE
-        ));
-        sender.sendMessage(Component.text(
-                "Trạng thái: Zoan=" + profile.isZoanHybridActive()
-                        + " | Nước sâu=" + profile.isSubmergedInDeepWater()
-                        + " | Yami khóa=" + profile.isFruitNullified()
-                        + String.format(" | Yomi CD=%.1fs", profile.getRemainingYomiReviveSeconds()),
-                NamedTextColor.GRAY
         ));
     }
 
@@ -118,17 +132,137 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         fruitManager.assignFruit(target, fruit, false);
         sender.sendMessage(plugin.prefix().append(
-                Component.text("Đã cấp " + fruit.getJapaneseName() + " cho " + target.getName() + ".", NamedTextColor.GREEN)
+                Component.text("Đã gán trực tiếp trái " + fruit.getJapaneseName() + " cho " + target.getName() + ".", NamedTextColor.GREEN)
+        ));
+    }
+
+    private void handleGiveFruitItem(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin givefruititem <player> <fruit_id>", NamedTextColor.YELLOW)));
+            return;
+        }
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin givefruititem <player> <fruit_id>");
+        if (target == null) return;
+        DevilFruit fruit = fruitManager.getFruit(args[2]);
+        if (fruit == null) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Không tồn tại fruit_id: " + args[2], NamedTextColor.RED)));
+            return;
+        }
+        target.getInventory().addItem(itemFactory.createPhysicalFruitItem(fruit));
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã trao Trái Ác Quỷ vật lý " + fruit.getJapaneseName() + " cho " + target.getName() + ".", NamedTextColor.GREEN)
+        ));
+    }
+
+    private void handleGiveEssence(CommandSender sender, String[] args) {
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin giveessence <player>");
+        if (target == null) return;
+        target.getInventory().addItem(itemFactory.createSeaPrismEssenceItem());
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã trao Tinh Chất Đá Biển cho " + target.getName() + ".", NamedTextColor.AQUA)
+        ));
+    }
+
+    private void handleGiveScroll(CommandSender sender, String[] args) {
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin givescroll <player>");
+        if (target == null) return;
+        target.getInventory().addItem(itemFactory.createConquerorScrollItem());
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã trao Cuộn Thức Tỉnh Haki Bá Vương cho " + target.getName() + ".", NamedTextColor.GOLD)
+        ));
+    }
+
+    private void handleSupplyDrop(CommandSender sender) {
+        World world = (sender instanceof Player p) ? p.getWorld() : supplyDropManager.resolveDropWorld();
+        Location loc = supplyDropManager.spawnSupplyDropNow(world);
+        if (loc != null) {
+            sender.sendMessage(plugin.prefix().append(
+                    Component.text(String.format("Đã thả Rương Sự Kiện tại X=%d, Y=%d, Z=%d!", loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()), NamedTextColor.GREEN)
+            ));
+        }
+    }
+
+    private void handleSetMastery(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin setmastery <player> <0-200>", NamedTextColor.YELLOW)));
+            return;
+        }
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin setmastery <player> <0-200>");
+        if (target == null) return;
+        PlayerProfile profile = requireProfile(sender, target);
+        if (profile == null) return;
+
+        int lvl;
+        try {
+            lvl = Integer.parseInt(args[2]);
+        } catch (NumberFormatException ex) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Thông Thạo phải là số nguyên 0-200.", NamedTextColor.RED)));
+            return;
+        }
+        profile.setFruitMastery(lvl);
+        profile.setFruitMasteryXp(0.0);
+        fruitManager.saveProfileAsync(profile);
+        fruitManager.syncPlayerPluginItems(target, profile);
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã đặt Thông Thạo Trái của " + target.getName() + " lên Lv." + profile.getFruitMastery() + ".", NamedTextColor.GREEN)
+        ));
+    }
+
+    private void handleAddPoints(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin addpoints <player> <số_điểm>", NamedTextColor.YELLOW)));
+            return;
+        }
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin addpoints <player> <số_điểm>");
+        if (target == null) return;
+        PlayerProfile profile = requireProfile(sender, target);
+        if (profile == null) return;
+
+        int pts;
+        try {
+            pts = Integer.parseInt(args[2]);
+        } catch (NumberFormatException ex) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Số điểm phải là số nguyên.", NamedTextColor.RED)));
+            return;
+        }
+        profile.addStatPoints(pts);
+        fruitManager.saveProfileAsync(profile);
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã cộng " + pts + " Điểm Tiềm Năng cho " + target.getName() + " (Tổng: " + profile.getStatPoints() + ").", NamedTextColor.GREEN)
+        ));
+    }
+
+    private void handleSetBounty(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin setbounty <player> <berry>", NamedTextColor.YELLOW)));
+            return;
+        }
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin setbounty <player> <berry>");
+        if (target == null) return;
+        PlayerProfile profile = requireProfile(sender, target);
+        if (profile == null) return;
+
+        long amount;
+        try {
+            amount = Long.parseLong(args[2]);
+        } catch (NumberFormatException ex) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Số Berry phải là số nguyên dương.", NamedTextColor.RED)));
+            return;
+        }
+        profile.setBounty(amount);
+        fruitManager.saveProfileAsync(profile);
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã đặt Tiền Truy Nã của " + target.getName() + " thành " + ProgressionManager.formatBounty(profile.getBounty()) + ".", NamedTextColor.GOLD)
         ));
     }
 
     private void handleRandomFruit(CommandSender sender, String[] args) {
         Player target = requireOnlinePlayer(sender, args, 1, "/opadmin randomfruit <player>");
         if (target == null) return;
-        DevilFruit picked = fruitManager.getRandomFruit();
+        DevilFruit picked = fruitManager.getWeightedRandomFruit();
         fruitManager.assignFruit(target, picked, false);
         sender.sendMessage(plugin.prefix().append(
-                Component.text("Đã random trái " + picked.getJapaneseName() + " cho " + target.getName() + ".", NamedTextColor.GREEN)
+                Component.text("Đã random trái " + picked.getJapaneseName() + " [" + picked.getRarity().getDisplayName() + "] cho " + target.getName() + ".", NamedTextColor.GREEN)
         ));
     }
 
@@ -167,10 +301,22 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
 
         String hakiArg = args[2].toLowerCase();
         switch (hakiArg) {
-            case "armament" -> profile.setArmamentLevel(level);
-            case "observation" -> profile.setObservationLevel(level);
-            case "conqueror" -> profile.setConquerorLevel(level);
+            case "armament" -> {
+                profile.setArmamentUnlocked(true);
+                profile.setArmamentLevel(level);
+            }
+            case "observation" -> {
+                profile.setObservationUnlocked(true);
+                profile.setObservationLevel(level);
+            }
+            case "conqueror" -> {
+                profile.setConquerorUnlocked(true);
+                profile.setConquerorLevel(level);
+            }
             case "all" -> {
+                profile.setArmamentUnlocked(true);
+                profile.setObservationUnlocked(true);
+                profile.setConquerorUnlocked(true);
                 profile.setArmamentLevel(level);
                 profile.setObservationLevel(level);
                 profile.setConquerorLevel(level);
@@ -183,11 +329,9 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             }
         }
         fruitManager.saveProfileAsync(profile);
+        fruitManager.syncPlayerPluginItems(target, profile);
         sender.sendMessage(plugin.prefix().append(
-                Component.text("Đã đặt Haki (" + hakiArg + ") của " + target.getName() + " lên Lv." + level + ".", NamedTextColor.GREEN)
-        ));
-        target.sendMessage(plugin.prefix().append(
-                Component.text("Admin đã cập nhật cấp Haki (" + hakiArg + ") của bạn thành Lv." + level + "!", NamedTextColor.AQUA)
+                Component.text("Đã mở khóa & đặt Haki (" + hakiArg + ") của " + target.getName() + " lên Lv." + level + ".", NamedTextColor.GREEN)
         ));
     }
 
@@ -247,9 +391,6 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(plugin.prefix().append(
                 Component.text("Đã hồi đầy Stamina, lượt né Quan Sát và xóa toàn bộ hồi chiêu cho " + target.getName() + ".", NamedTextColor.GREEN)
         ));
-        target.sendMessage(plugin.prefix().append(
-                Component.text("Admin đã hồi đầy Stamina và làm mới toàn bộ chiêu thức cho bạn!", NamedTextColor.AQUA)
-        ));
     }
 
     private void handleResetCooldown(CommandSender sender, String[] args) {
@@ -261,9 +402,6 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         profile.clearAllCooldowns();
         sender.sendMessage(plugin.prefix().append(
                 Component.text("Đã xóa toàn bộ thời gian hồi chiêu của " + target.getName() + ".", NamedTextColor.GREEN)
-        ));
-        target.sendMessage(plugin.prefix().append(
-                Component.text("Toàn bộ chiêu thức & Haki của bạn đã được làm mới hồi chiêu!", NamedTextColor.AQUA)
         ));
     }
 
@@ -302,10 +440,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         if (target == null) return;
         fruitManager.giveFruitRemoverItem(target);
         sender.sendMessage(plugin.prefix().append(
-                Component.text("Đã cấp Đá Hải Lâu Tẩy Trái cho " + target.getName() + ".", NamedTextColor.GREEN)
-        ));
-        target.sendMessage(plugin.prefix().append(
-                Component.text("Admin đã cấp cho bạn vật phẩm Đá Hải Lâu Tẩy Trái!", NamedTextColor.AQUA)
+                Component.text("Đã cấp Đá Hải Lâu Creative cho " + target.getName() + ".", NamedTextColor.GREEN)
         ));
     }
 
@@ -315,10 +450,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         PlayerProfile fresh = fruitManager.resetPlayerProfile(target);
         hakiManager.updateStaminaHud(target, fresh);
         sender.sendMessage(plugin.prefix().append(
-                Component.text("Đã reset toàn bộ hồ sơ One Piece (Trái, Haki Lv.1, Stamina mặc định) của " + target.getName() + ".", NamedTextColor.GREEN)
-        ));
-        target.sendMessage(plugin.prefix().append(
-                Component.text("Hồ sơ Trái Ác Quỷ & Haki của bạn đã được Admin đặt lại mặc định.", NamedTextColor.YELLOW)
+                Component.text("Đã reset toàn bộ hồ sơ RPG One Piece của " + target.getName() + ".", NamedTextColor.GREEN)
         ));
     }
 
@@ -356,7 +488,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     private void handleReload(CommandSender sender) {
         plugin.reloadConfig();
-        sender.sendMessage(plugin.prefix().append(Component.text("Đã tải lại config.yml thành công!", NamedTextColor.GREEN)));
+        supplyDropManager.startScheduler();
+        sender.sendMessage(plugin.prefix().append(Component.text("Đã tải lại config.yml & lịch Supply Drop thành công!", NamedTextColor.GREEN)));
     }
 
     private Player requireOnlinePlayer(CommandSender sender, String[] args, int index, String usage) {
@@ -382,18 +515,13 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(Component.text("====== HỆ THỐNG LỆNH ADMIN (/opadmin) ======", NamedTextColor.GOLD));
-        sender.sendMessage(Component.text("  /opadmin inspect <player> - Soi hồ sơ Trái, Haki, Stamina & UUID", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("  /opadmin givefruit <player> <fruit_id> - Cấp 1 trong 32 Trái Ác Quỷ", NamedTextColor.YELLOW));
-        sender.sendMessage(Component.text("  /opadmin randomfruit <player> - Random lại Trái Ác Quỷ mới", NamedTextColor.YELLOW));
-        sender.sendMessage(Component.text("  /opadmin clearfruit <player> - Xóa sạch Trái Ác Quỷ", NamedTextColor.YELLOW));
-        sender.sendMessage(Component.text("  /opadmin sethaki <player> <armament|observation|conqueror|all> <1-10>", NamedTextColor.AQUA));
-        sender.sendMessage(Component.text("  /opadmin setstamina <player> <current> [max] - Đặt Stamina", NamedTextColor.AQUA));
-        sender.sendMessage(Component.text("  /opadmin heal <player> - Hồi đầy Stamina, né đòn & xóa hồi chiêu", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("  /opadmin resetcd <player> - Xóa hồi chiêu mọi chiêu thức & Haki", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("  /opadmin sync <player|all> - Cấp lại toàn bộ vật phẩm plugin", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("  /opadmin giveremover <player> - Cấp Đá Hải Lâu Tẩy Trái", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("  /opadmin resetplayer <player> - Reset hồ sơ về mặc định", NamedTextColor.RED));
-        sender.sendMessage(Component.text("  /opadmin stats | reload - Thống kê server & tải lại config.yml", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("  /opadmin inspect <player> - Soi hồ sơ RPG, Thông Thạo, Bounty & Haki", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("  /opadmin givefruit|givefruititem <player> <fruit_id> - Gán hoặc trao Trái vật lý", NamedTextColor.YELLOW));
+        sender.sendMessage(Component.text("  /opadmin giveessence|givescroll <player> - Trao Tinh Chất Đá Biển / Cuộn Bá Vương", NamedTextColor.AQUA));
+        sender.sendMessage(Component.text("  /opadmin supplydrop - Thả ngay Rương Sự Kiện tại thế giới hiện tại", NamedTextColor.GOLD));
+        sender.sendMessage(Component.text("  /opadmin setmastery <player> <0-200> | addpoints <player> <n> | setbounty <player> <berry>", NamedTextColor.GREEN));
+        sender.sendMessage(Component.text("  /opadmin sethaki <player> <type|all> <1-10> | setstamina | heal | resetcd", NamedTextColor.AQUA));
+        sender.sendMessage(Component.text("  /opadmin randomfruit|clearfruit|giveremover|sync|resetplayer|stats|reload", NamedTextColor.GRAY));
     }
 
     @Override
@@ -407,8 +535,9 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         String sub = args[0].toLowerCase();
         if (args.length == 2) {
-            if (List.of("inspect", "givefruit", "randomfruit", "clearfruit", "sethaki",
-                    "setstamina", "heal", "resetcd", "giveremover", "resetplayer").contains(sub)) {
+            if (List.of("inspect", "givefruit", "givefruititem", "randomfruit", "clearfruit",
+                    "giveessence", "givescroll", "setmastery", "addpoints", "setbounty",
+                    "sethaki", "setstamina", "heal", "resetcd", "giveremover", "resetplayer").contains(sub)) {
                 return matchOnlinePlayers(args[1]);
             }
             if ("sync".equals(sub)) {
@@ -420,12 +549,21 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 3) {
             String p = args[2].toLowerCase();
-            if ("givefruit".equals(sub)) {
+            if ("givefruit".equals(sub) || "givefruititem".equals(sub)) {
                 return fruitManager.getAllFruitIds().stream().filter(id -> id.startsWith(p)).toList();
             }
             if ("sethaki".equals(sub)) {
                 return List.of("armament", "observation", "conqueror", "all").stream()
                         .filter(h -> h.startsWith(p)).toList();
+            }
+            if ("setmastery".equals(sub)) {
+                return List.of("0", "25", "60", "85", "110").stream().filter(v -> v.startsWith(p)).toList();
+            }
+            if ("addpoints".equals(sub)) {
+                return List.of("5", "10", "30").stream().filter(v -> v.startsWith(p)).toList();
+            }
+            if ("setbounty".equals(sub)) {
+                return List.of("10000000", "50000000", "100000000").stream().filter(v -> v.startsWith(p)).toList();
             }
             if ("setstamina".equals(sub)) {
                 return List.of("100", "200", "500").stream().filter(v -> v.startsWith(p)).toList();

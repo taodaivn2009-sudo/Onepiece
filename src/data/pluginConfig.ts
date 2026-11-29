@@ -27,6 +27,8 @@ export interface PluginConfig {
     conqueror: number;
     book: number;
     fruitRemover: number;
+    seaprismEssence: number;
+    conquerorScroll: number;
   };
   fruitCmds: Record<string, number>;
   skillCmds: Record<string, number>;
@@ -71,6 +73,8 @@ export function buildDefaultPluginConfig(): PluginConfig {
       conqueror: 3003,
       book: 3100,
       fruitRemover: 3101,
+      seaprismEssence: 3102,
+      conquerorScroll: 3103,
     },
     fruitCmds,
     skillCmds,

@@ -87,6 +87,7 @@ public final class PlayerLifecycleListener implements Listener {
             if (!player.isOnline()) return;
             PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
             if (profile != null) {
+                fruitManager.applyPhysicalStats(player, profile);
                 profile.addStamina(profile.getMaxStamina());
                 fruitManager.syncPlayerPluginItems(player, profile);
             }

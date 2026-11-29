@@ -229,7 +229,7 @@ ${workflowResolveBlock}
           TAG="paper-jar-build-\${GITHUB_RUN_NUMBER}-\${GITHUB_RUN_ATTEMPT}"
           TITLE="Plugin & Resource Packs Build #\${GITHUB_RUN_NUMBER}"
           NOTES=$(cat <<EOF
-          Automatically built PaperMC 26.3 plugin JAR + Java & Bedrock PE 16x16 Resource Packs (116 Pixel Art items).
+          Automatically built PaperMC 26.3 plugin JAR + Java & Bedrock PE 16x16 Resource Packs (162 Pixel Art items: 32 Fruits, 123 Skills, Haki & RPG Items).
 
           - **Plugin JAR:** \`\${ASSET_NAME}\` -> \`plugins/\`
           - **Java Edition Pack (PC 26.3):** \`\${JAVA_PACK_NAME}\` -> \`resourcepacks/\`
@@ -357,64 +357,69 @@ ${workflowResolveBlock}
       language: 'markdown',
       category: 'build',
       description: 'Hướng dẫn đẩy code lên GitHub, tự động build file .jar và cài đặt Resource Pack Java/Geyser.',
-      content: `# ${config.pluginName} — PaperMC 26.3 One Piece Plugin
+      content: `# ${config.pluginName} — PaperMC 26.3 One Piece RPG Plugin (Cross-Play PC & PE)
 
-Plugin Minecraft **PaperMC 26.3 (Java 25)** hỗ trợ đa nền tảng **Java + Bedrock (Geyser/Floodgate)** với **32 Trái Ác Quỷ chơi được trực tiếp**, **Sách Tra Cứu Bách Khoa 126 trái**, **Haki 3 loại** và **SQLite bất đồng bộ**.
+Plugin Minecraft **PaperMC 26.3 (Java 25)** hỗ trợ đa nền tảng **Java + Bedrock (Geyser/Floodgate)** với **32 Trái Ác Quỷ (123 Chiêu thức VFX 3D)**, **Bách Khoa 126 Trái**, **Lối chơi 4 giai đoạn RPG**, **Bảng Thuộc Tính 27 ô**, **Haki tự mở khóa**, **Rương Sự Kiện (Supply Drop)**, **Tinh Chất Đá Biển** và **Bảng Truy Nã (Bounty)**.
 
-## 1. Tự động biên dịch file .jar bằng GitHub Actions
-1. Tạo repository mới trên GitHub và đẩy toàn bộ thư mục này lên nhánh \`main\`:
-   \`\`\`bash
-   git init
-   git add .
-   git commit -m "Initial OnePieceFruits Paper 26.3 plugin"
-   git branch -M main
-   git remote add origin <URL_REPO_CUA_BAN>
-   git push -u origin main
-   \`\`\`
-2. Vào tab **Actions** trên GitHub -> chọn workflow **Build ${config.pluginName} (PaperMC 26.3)**.
-3. Khi build xong, tải file \`.jar\` ở mục **Artifacts** và thả vào thư mục \`plugins/\` của server Paper 26.3.
+## 1. Lối chơi 4 Giai Đoạn
+1. **Khởi đầu:** Vào server lần đầu nhận ngẫu nhiên 1 Trái Ác Quỷ (**70% Thường · 25% Hiếm · 5% Huyền Thoại**) ở Cấp Thông Thạo 0 (mở sẵn Chiêu 1).
+2. **Rèn luyện & Thuộc tính (\`/stats\` hoặc \`/skill\`):**
+   - **Nhóm Thể Lực (Vĩnh viễn — giữ nguyên khi tẩy trái):** Lên cấp nhận Điểm Tiềm Năng cộng vào **Thể Chất (Máu/Hồi máu)**, **Thể Lực (Stamina/Hồi Stamina)**, **Cận Chiến (Sát thương tay/vũ khí & Haki Vũ Trang)**. Tự mở khóa **Haki Vũ Trang** (gây sát thương cận chiến / hạ quái) và **Haki Quan Sát** (hứng chịu sát thương).
+   - **Nhóm Trái Ác Quỷ (Xóa khi tẩy trái):** Kết liễu quái bằng chiêu Trái để tăng **Cấp Thông Thạo** (giảm 90% từ lồng Spawner chống farm AFK). Mở khóa **Chiêu 1 (Lv.0)**, **Chiêu 2 (Lv.25)**, **Chiêu 3 (Lv.60)**, Chiêu 4 (Lv.85), Chiêu 5 (Lv.110).
+3. **Săn Trái Mới & Tẩy Trái:**
+   - Săn Trái Ác Quỷ vật lý từ **End City / Bastion / Ancient City / Trial Chambers**, **Rương Sự Kiện (Supply Drop)** mỗi 2.5 giờ và **Boss (Wither, Warden, Elder Guardian)**.
+   - Không thể ăn 2 trái cùng lúc (chặn an toàn, không giết người chơi PE khi bấm nhầm).
+   - Dùng **Tinh Chất Đá Biển** (rơi từ Elder Guardian / Drowned hoặc mua tại \`/shop\`) mở **GUI xác nhận 2 bước** để xóa sạch Trái + Thông Thạo mà giữ nguyên Cấp, Thể Lực, Tiền Truy Nã & Haki.
+4. **Endgame:**
+   - **Haki Bá Vương:** Chỉ thức tỉnh bằng **Cuộn Haki Bá Vương** rơi từ Boss hoặc Rương Sự Kiện.
+   - **Tiền Truy Nã (\`/bounty top\`):** Tăng khi hạ Boss hoặc thắng PvP, lưu bảng xếp hạng SQLite.
 
 ## 2. Lệnh trong game
 ### Lệnh Người chơi (\`onepiece.use\`)
-- \`/myprofile [player]\` (bí danh: \`/profile\`, \`/hoso\`) — Xem hồ sơ hải tặc chi tiết (Trái Ác Quỷ, Nội tại, Stamina, 3 cấp Haki & trạng thái hồi chiêu).
-- \`/skills\` (bí danh: \`/chieu\`) — Xem danh sách chiêu thức, sát thương, Stamina và hồi chiêu của trái hiện tại.
-- \`/syncitems\` (bí danh: \`/getitems\`) — Cấp lại toàn bộ Item Chiêu, 3 Haki & Sách Bách Khoa lên Hotbar.
-- \`/codex\` (bí danh: \`/bachkhoa\`) — Mở nhanh Sách Bách Khoa 126 Trái Ác Quỷ.
-- \`/fruit info | book | list | remover | clear\` — Tra cứu trái, mở sách hoặc xóa trái trong chế độ Sáng tạo.
-- \`/haki <armament|observation|conqueror>\` — Bật/tắt hoặc kích hoạt nhanh 3 loại Haki.
+- \`/stats\` (bí danh: \`/skill\`, \`/thuoctinh\`) — Mở Bảng Kỹ Năng & Thuộc Tính 27 ô (PC & PE).
+- \`/bounty [top|player]\` — Xem Tiền Truy Nã & Top 10 Hải Tặc toàn server.
+- \`/shop\` — Mở Cửa Hàng Sinh Tồn mua Tinh Chất Đá Biển.
+- \`/myprofile [player]\` — Xem hồ sơ chi tiết (Cấp, Chỉ số, Trái, Thông Thạo, Bounty, Haki).
+- \`/skills\` · \`/syncitems\` · \`/codex\` · \`/fruit\` · \`/haki\`.
 
 ### Lệnh Quản trị viên (\`onepiece.admin\`)
-- \`/opadmin help\` (bí danh: \`/opa\`) — Xem toàn bộ hướng dẫn lệnh Admin.
-- \`/opadmin inspect <player>\` — Soi hồ sơ chi tiết, UUID, Stamina, cấp Haki và trạng thái chiến đấu.
-- \`/opadmin givefruit <player> <fruit_id>\` / \`randomfruit <player>\` / \`clearfruit <player>\` — Cấp, random hoặc xóa Trái Ác Quỷ.
-- \`/opadmin sethaki <player> <armament|observation|conqueror|all> <1-10>\` — Chỉnh cấp độ Haki.
-- \`/opadmin setstamina <player> <current> [max]\` / \`heal <player>\` / \`resetcd <player>\` — Chỉnh Stamina, hồi đầy chỉ số và xóa hồi chiêu.
-- \`/opadmin sync <player|all>\` / \`giveremover <player>\` / \`resetplayer <player>\` — Đồng bộ vật phẩm, cấp Đá Hải Lâu hoặc reset hồ sơ.
-- \`/opadmin stats\` / \`reload\` — Xem thống kê phân bổ Trái Ác Quỷ toàn server và tải lại \`config.yml\`.
+- \`/opadmin help\` — Toàn bộ lệnh quản trị: \`inspect\`, \`givefruit\`, \`randomfruit\`, \`clearfruit\`, \`givefruititem\`, \`giveessence\`, \`givescroll\`, \`supplydrop\`, \`setmastery\`, \`addpoints\`, \`setbounty\`, \`sethaki\`, \`setstamina\`, \`heal\`, \`resetcd\`, \`sync\`, \`giveremover\`, \`resetplayer\`, \`stats\`, \`reload\`.
 
-## 3. Ghép Resource Pack Java (26.3) & Bedrock PE (Geyser)
-- **Java Edition (26.3):** Tải trực tiếp file \`*-java-26.3-pack-*.zip\` từ mục **Releases** (hoặc nén thư mục \`resourcepack/java/\`) và đưa vào \`resourcepacks/\` hoặc \`server.properties\`.
-- **Bedrock / PE (Geyser):**
-  1. Bật \`enable-custom-content: true\` trong \`plugins/Geyser-Spigot/config.yml\`.
-  2. Chép \`onepiece_mappings.json\` (từ **Releases** hoặc \`resourcepack/geyser/custom_mappings/\`) vào \`plugins/Geyser-Spigot/custom_mappings/\`.
-  3. Chép file \`*-pe-bedrock-pack-*.mcpack\` (từ **Releases**) vào \`plugins/Geyser-Spigot/packs/\`.
+## 3. Resource Pack Java (26.3) & Bedrock PE (Geyser)
+- **Java Edition (26.3):** Tải file \`*-java-26.3-pack-*.zip\` từ **Releases** -> \`resourcepacks/\`.
+- **Bedrock / PE (Geyser):** Bật \`enable-custom-content: true\`, chép \`onepiece_mappings.json\` vào \`plugins/Geyser-Spigot/custom_mappings/\` và file \`.mcpack\` vào \`plugins/Geyser-Spigot/packs/\`.
 `,
     },
     {
       path: 'src/main/resources/plugin.yml',
       language: 'yaml',
       category: 'config',
-      description: 'Khai báo plugin PaperMC 26.3, lệnh, quyền hạn và thư viện SQLite.',
+      description: 'Khai báo plugin PaperMC 26.3, lệnh người chơi (/stats, /bounty, /shop, /myprofile...), lệnh admin và thư viện SQLite.',
       content: `name: ${config.pluginName}
 version: '\${project.version}'
 main: com.onepiece.fruits.OnePiecePlugin
 api-version: '26.3'
 authors: [GrandLineForge]
-description: Plugin One Piece (32 Trái Ác Quỷ, Haki 3 loại, Sách Tra Cứu Bách Khoa) hỗ trợ Geyser/Floodgate.
+description: Plugin One Piece RPG 4 Giai Đoạn (32 Trái Ác Quỷ, 123 Chiêu VFX 3D, Thuộc Tính, Haki, Supply Drop & Bounty) cho PaperMC 26.3 + Geyser/Floodgate.
 libraries:
   - org.xerial:sqlite-jdbc:3.47.2.0
 
 commands:
+  stats:
+    description: Mở Bảng Kỹ Năng & Thuộc Tính 27 ô (Thể Lực & Thông Thạo Trái Ác Quỷ)
+    aliases: [skill, stat, thuoctinh]
+    usage: /stats
+    permission: onepiece.use
+  bounty:
+    description: Xem Tiền Truy Nã của bản thân hoặc Bảng Xếp Hạng Top 10 Hải Tặc
+    aliases: [truyna, topbounty]
+    usage: /bounty [top|player]
+    permission: onepiece.use
+  shop:
+    description: Mở Cửa Hàng Sinh Tồn mua Tinh Chất Đá Biển
+    aliases: [cuahang, opshop]
+    usage: /shop
+    permission: onepiece.use
   fruit:
     description: Quản lý Trái Ác Quỷ, Đá Hải Lâu Creative và Sách Tra Cứu Bách Khoa
     usage: /fruit <info|book|list|give|random|clear|remover|reload>
@@ -424,17 +429,17 @@ commands:
     usage: /haki <armament|observation|conqueror>
     permission: onepiece.use
   myprofile:
-    description: Xem hồ sơ Trái Ác Quỷ, Stamina và 3 loại Haki của bản thân
+    description: Xem hồ sơ Trái Ác Quỷ, Cấp độ, Thuộc tính, Bounty và Haki
     aliases: [profile, opprofile, hoso]
     usage: /myprofile [player]
     permission: onepiece.use
   skills:
-    description: Xem danh sách chiêu thức của Trái Ác Quỷ hiện tại
+    description: Xem danh sách chiêu thức và mốc Thông Thạo của Trái Ác Quỷ hiện tại
     aliases: [chieu, opskills]
     usage: /skills
     permission: onepiece.use
   syncitems:
-    description: Đồng bộ và cấp lại toàn bộ Item Chiêu, Haki & Sách lên túi đồ
+    description: Đồng bộ và cấp lại toàn bộ Item Chiêu, Haki đã mở & Sách lên túi đồ
     aliases: [opitems, getitems]
     usage: /syncitems
     permission: onepiece.use
@@ -444,20 +449,20 @@ commands:
     usage: /codex
     permission: onepiece.use
   opadmin:
-    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Haki, Stamina, Reset, Stats)
+    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
     aliases: [opa, onepieceadmin]
-    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|reload>
+    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|reload>
     permission: onepiece.admin
 
 permissions:
   onepiece.use:
-    description: Cho phép người chơi sử dụng lệnh cơ bản (/myprofile, /skills, /syncitems, /codex, /fruit, /haki)
+    description: Cho phép người chơi sử dụng lệnh cơ bản (/stats, /bounty, /shop, /myprofile, /skills, /syncitems, /codex, /fruit, /haki)
     default: true
   onepiece.profile.others:
-    description: Cho phép xem hồ sơ Trái Ác Quỷ của người chơi khác bằng /myprofile <player>
+    description: Cho phép xem hồ sơ của người chơi khác bằng /myprofile <player>
     default: op
   onepiece.admin:
-    description: Cho phép Admin sử dụng toàn bộ hệ thống /opadmin và quản trị Trái Ác Quỷ, Haki, Stamina
+    description: Cho phép Admin sử dụng toàn bộ hệ thống /opadmin
     default: op
 `,
     },
@@ -465,7 +470,7 @@ permissions:
       path: 'src/main/resources/config.yml',
       language: 'yaml',
       category: 'config',
-      description: 'Cấu hình cân bằng Haki, Stamina, nhược điểm nước và bảng ánh xạ CustomModelData cho Resource Pack.',
+      description: 'Cấu hình toàn diện 4 giai đoạn RPG: Tỷ lệ trái 70/25/5, Thông Thạo, Haki mở khóa, Supply Drop, Boss/Chest Loot, Bounty, Shop và CustomModelData.',
       content: `# =============================================================
 # ${config.pluginName} - PaperMC 26.3 Configuration
 # Hỗ trợ Cross-Play Java Edition & Bedrock Edition (Geyser/Floodgate)
@@ -479,6 +484,11 @@ general:
   # Bật true nếu bạn đã cài Java 26.3 Resource Pack có định nghĩa assets/onepiece/items/*
   use-item-model-component: ${config.useItemModelComponent}
 
+starter-rarity-weights:
+  common: 70
+  rare: 25
+  legendary: 5
+
 water-weakness:
   enabled: true
   min-depth-blocks: 2
@@ -487,6 +497,26 @@ water-weakness:
 stamina:
   max: ${config.maxStamina}
   regen-per-second: ${config.staminaRegenPerSec}
+
+progression:
+  points-per-level: 3
+  max-stat-level: 50
+  # Giảm 90% điểm Thông Thạo (còn 10%) từ quái sinh ra bởi lồng Spawner để chống farm AFK
+  spawner-mastery-multiplier: 0.10
+  # Mốc Cấp Thông Thạo mở khóa Chiêu 1..5
+  skill-unlock-mastery:
+    - 0
+    - 25
+    - 60
+    - 85
+    - 110
+
+haki-unlock:
+  # Mở khóa Haki Vũ Trang khi đạt 1 trong 2 mốc: gây đủ sát thương cận chiến HOẶC hạ đủ quái
+  armament-melee-damage: 500.0
+  armament-mob-kills: 30
+  # Mở khóa Haki Quan Sát khi hứng chịu & sống sót qua tổng sát thương
+  observation-damage-taken: 300.0
 
 haki:
   armament:
@@ -502,6 +532,37 @@ haki:
     radius: ${config.conquerorRadius}
     stamina-cost: ${config.conquerorStaminaCost}
 
+world-loot:
+  # Tỷ lệ xuất hiện Trái Ác Quỷ vật lý trong rương End City, Bastion, Ancient City, Trial Chambers
+  structure-chest-fruit-chance: 0.08
+  # Rương Sự Kiện (Supply Drop) thả tự động mỗi 150 phút (2.5 giờ) tại Overworld
+  supply-drop:
+    enabled: true
+    world: "world"
+    interval-minutes: 150
+    radius-blocks: 1200
+    conqueror-scroll-chance: 0.35
+    seaprism-essence-chance: 0.50
+  # Tỷ lệ rơi từ Boss & Quái biển
+  boss-drops:
+    wither-fruit-chance: 0.35
+    wither-conqueror-chance: 0.25
+    warden-fruit-chance: 0.35
+    warden-conqueror-chance: 0.30
+    elder-guardian-fruit-chance: 0.25
+    elder-guardian-conqueror-chance: 0.15
+    elder-guardian-seaprism-chance: 0.45
+    drowned-seaprism-chance: 0.03
+
+bounty:
+  wither-reward: 50000000
+  warden-reward: 75000000
+  elder-guardian-reward: 30000000
+  pvp-base-reward: 10000000
+
+shop:
+  seaprism-essence-diamond-cost: 16
+
 # =============================================================
 # Bảng ánh xạ CustomModelData cho Java (.zip) & Geyser (.mcpack)
 # =============================================================
@@ -512,6 +573,8 @@ custom-model-data:
     conqueror: ${config.hakiCmds.conqueror}
     encyclopedia_book: ${config.hakiCmds.book}
     fruit_remover: ${config.hakiCmds.fruitRemover}
+    seaprism_essence: ${config.hakiCmds.seaprismEssence}
+    conqueror_scroll: ${config.hakiCmds.conquerorScroll}
   fruits:
 ${fruitCmdYaml}
   skills:
@@ -522,21 +585,30 @@ ${skillCmdYaml}
       path: 'src/main/java/com/onepiece/fruits/OnePiecePlugin.java',
       language: 'java',
       category: 'java',
-      description: 'Lớp chính khởi chạy plugin, kết nối SQLite bất đồng bộ, đăng ký 32 trái, Haki, Sách và sự kiện.',
+      description: 'Lớp chính khởi chạy plugin, SQLite, 32 Trái Ác Quỷ, Hệ thống Tiến Trình RPG, GUI 27 ô, Rương Sự Kiện, World Loot & Bounty.',
       content: `package com.onepiece.fruits;
 
 import com.onepiece.fruits.book.EncyclopediaGUI;
 import com.onepiece.fruits.command.AdminCommand;
+import com.onepiece.fruits.command.BountyCommand;
 import com.onepiece.fruits.command.FruitCommand;
 import com.onepiece.fruits.command.HakiCommand;
 import com.onepiece.fruits.command.PlayerCommand;
+import com.onepiece.fruits.command.ShopCommand;
+import com.onepiece.fruits.command.StatsCommand;
+import com.onepiece.fruits.gui.SeaPrismConfirmGUI;
+import com.onepiece.fruits.gui.ShopGUI;
+import com.onepiece.fruits.gui.StatsGUI;
 import com.onepiece.fruits.listener.CombatListener;
 import com.onepiece.fruits.listener.ItemProtectionListener;
 import com.onepiece.fruits.listener.PlayerLifecycleListener;
 import com.onepiece.fruits.listener.SkillInteractListener;
+import com.onepiece.fruits.listener.WorldLootListener;
 import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
+import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.SupplyDropManager;
 import com.onepiece.fruits.storage.SQLiteStorage;
 import com.onepiece.fruits.task.PassiveTickTask;
 import net.kyori.adventure.text.Component;
@@ -556,7 +628,12 @@ public final class OnePiecePlugin extends JavaPlugin {
     private ItemFactory itemFactory;
     private FruitManager fruitManager;
     private HakiManager hakiManager;
+    private ProgressionManager progressionManager;
+    private SupplyDropManager supplyDropManager;
     private EncyclopediaGUI encyclopediaGUI;
+    private StatsGUI statsGUI;
+    private SeaPrismConfirmGUI seaPrismConfirmGUI;
+    private ShopGUI shopGUI;
     private BukkitTask passiveTask;
     private BukkitTask autosaveTask;
 
@@ -571,12 +648,17 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.itemFactory = new ItemFactory(this);
         this.fruitManager = new FruitManager(this, storage, itemFactory);
         this.hakiManager = new HakiManager(this, fruitManager);
+        this.progressionManager = new ProgressionManager(this, fruitManager, hakiManager);
+        this.supplyDropManager = new SupplyDropManager(this, fruitManager, itemFactory);
         this.encyclopediaGUI = new EncyclopediaGUI(this, fruitManager);
+        this.statsGUI = new StatsGUI(this, fruitManager, progressionManager);
+        this.seaPrismConfirmGUI = new SeaPrismConfirmGUI(this, fruitManager, itemFactory);
+        this.shopGUI = new ShopGUI(this, itemFactory);
 
         registerListeners();
         registerCommands();
 
-        // Tác vụ chạy mỗi 10 tick (0.5 giây): kiểm tra nước, Haki, Stamina BossBar/ActionBar, Zoan
+        // Tác vụ chạy mỗi 10 tick (0.5 giây): kiểm tra nước, Haki, Stamina, hồi máu Thể Chất, Zoan
         this.passiveTask = new PassiveTickTask(this, fruitManager, hakiManager)
                 .runTaskTimer(this, 20L, 10L);
 
@@ -584,12 +666,15 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.autosaveTask = Bukkit.getScheduler().runTaskTimer(this, () ->
                 fruitManager.saveAllOnlineProfilesAsync(), 20L * 180L, 20L * 180L);
 
+        // Khởi chạy lịch thả Rương Sự Kiện (Supply Drop)
+        this.supplyDropManager.startScheduler();
+
         // Nạp lại dữ liệu cho người chơi đang online (hỗ trợ reload an toàn)
         for (Player player : Bukkit.getOnlinePlayers()) {
             fruitManager.loadProfileForOnlinePlayer(player);
         }
 
-        getLogger().info("OnePieceFruits (Paper 26.3) enabled with "
+        getLogger().info("OnePieceFruits (Paper 26.3 RPG) enabled with "
                 + fruitManager.getRegisteredFruitCount() + " playable Devil Fruits!");
     }
 
@@ -600,6 +685,9 @@ public final class OnePiecePlugin extends JavaPlugin {
         }
         if (autosaveTask != null) {
             autosaveTask.cancel();
+        }
+        if (supplyDropManager != null) {
+            supplyDropManager.stopScheduler();
         }
         if (hakiManager != null) {
             hakiManager.cleanupAllBossBars();
@@ -617,12 +705,31 @@ public final class OnePiecePlugin extends JavaPlugin {
         PluginManager pm = getServer().getPluginManager();
         pm.registerEvents(new PlayerLifecycleListener(this, fruitManager, hakiManager, itemFactory), this);
         pm.registerEvents(new ItemProtectionListener(itemFactory), this);
-        pm.registerEvents(new SkillInteractListener(this, fruitManager, hakiManager, itemFactory, encyclopediaGUI), this);
-        pm.registerEvents(new CombatListener(this, fruitManager, hakiManager), this);
+        pm.registerEvents(new SkillInteractListener(this, fruitManager, hakiManager, itemFactory, encyclopediaGUI, seaPrismConfirmGUI, progressionManager), this);
+        pm.registerEvents(new CombatListener(this, fruitManager, hakiManager, progressionManager), this);
+        pm.registerEvents(new WorldLootListener(this, fruitManager, itemFactory, progressionManager), this);
         pm.registerEvents(encyclopediaGUI, this);
+        pm.registerEvents(statsGUI, this);
+        pm.registerEvents(seaPrismConfirmGUI, this);
+        pm.registerEvents(shopGUI, this);
     }
 
     private void registerCommands() {
+        PluginCommand statsCmd = getCommand("stats");
+        if (statsCmd != null) {
+            statsCmd.setExecutor(new StatsCommand(this, fruitManager, statsGUI));
+        }
+        PluginCommand bountyCmd = getCommand("bounty");
+        if (bountyCmd != null) {
+            BountyCommand bountyExecutor = new BountyCommand(this, fruitManager, storage);
+            bountyCmd.setExecutor(bountyExecutor);
+            bountyCmd.setTabCompleter(bountyExecutor);
+        }
+        PluginCommand shopCmd = getCommand("shop");
+        if (shopCmd != null) {
+            shopCmd.setExecutor(new ShopCommand(shopGUI));
+        }
+
         PluginCommand fruitCmd = getCommand("fruit");
         if (fruitCmd != null) {
             FruitCommand executor = new FruitCommand(this, fruitManager, hakiManager, encyclopediaGUI);
@@ -647,7 +754,7 @@ public final class OnePiecePlugin extends JavaPlugin {
 
         PluginCommand adminCmd = getCommand("opadmin");
         if (adminCmd != null) {
-            AdminCommand adminExecutor = new AdminCommand(this, fruitManager, hakiManager);
+            AdminCommand adminExecutor = new AdminCommand(this, fruitManager, hakiManager, itemFactory, supplyDropManager, progressionManager);
             adminCmd.setExecutor(adminExecutor);
             adminCmd.setTabCompleter(adminExecutor);
         }
@@ -674,8 +781,58 @@ public final class OnePiecePlugin extends JavaPlugin {
         return hakiManager;
     }
 
+    public ProgressionManager getProgressionManager() {
+        return progressionManager;
+    }
+
+    public SupplyDropManager getSupplyDropManager() {
+        return supplyDropManager;
+    }
+
     public EncyclopediaGUI getEncyclopediaGUI() {
         return encyclopediaGUI;
+    }
+
+    public StatsGUI getStatsGUI() {
+        return statsGUI;
+    }
+}
+`,
+    },
+    {
+      path: 'src/main/java/com/onepiece/fruits/model/FruitRarity.java',
+      language: 'java',
+      category: 'java',
+      description: 'Enum độ hiếm Trái Ác Quỷ cho tỷ lệ quay số 70% Thường, 25% Hiếm, 5% Huyền Thoại.',
+      content: `package com.onepiece.fruits.model;
+
+import net.kyori.adventure.text.format.NamedTextColor;
+
+public enum FruitRarity {
+    COMMON("Thường", NamedTextColor.GREEN, 70),
+    RARE("Hiếm", NamedTextColor.AQUA, 25),
+    LEGENDARY("Huyền Thoại", NamedTextColor.GOLD, 5);
+
+    private final String displayName;
+    private final NamedTextColor color;
+    private final int defaultWeight;
+
+    FruitRarity(String displayName, NamedTextColor color, int defaultWeight) {
+        this.displayName = displayName;
+        this.color = color;
+        this.defaultWeight = defaultWeight;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public NamedTextColor getColor() {
+        return color;
+    }
+
+    public int getDefaultWeight() {
+        return defaultWeight;
     }
 }
 `,
@@ -772,7 +929,7 @@ public enum HakiType {
       path: 'src/main/java/com/onepiece/fruits/model/PlayerProfile.java',
       language: 'java',
       category: 'java',
-      description: 'Hồ sơ người chơi lưu trong RAM (đồng bộ SQLite theo UUID) gồm Trái, Haki, Stamina và Cooldown.',
+      description: 'Hồ sơ RPG người chơi tách rõ Nhóm Thể Lực vĩnh viễn (Cấp, Điểm Tiềm Năng, Vitality/Stamina/Melee, Haki, Bounty) và Nhóm Trái Ác Quỷ (Fruit + Thông Thạo).',
       content: `package com.onepiece.fruits.model;
 
 import java.util.Map;
@@ -782,10 +939,32 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PlayerProfile {
 
     private final UUID uuid;
+    private String playerName;
+
+    // ====== NHÓM B: TRÁI ÁC QUỶ (Xóa sạch khi tẩy trái bằng Tinh Chất Đá Biển) ======
     private String fruitId;
+    private int fruitMastery;
+    private double fruitMasteryXp;
+
+    // ====== NHÓM A: THỂ LỰC & HAKI & BOUNTY (Giữ nguyên vĩnh viễn khi tẩy trái) ======
+    private int characterLevel;
+    private double characterXp;
+    private int statPoints;
+    private int vitality;
+    private int staminaStat;
+    private int meleeStat;
+    private long bounty;
+
     private int armamentLevel;
     private int observationLevel;
     private int conquerorLevel;
+    private boolean armamentUnlocked;
+    private boolean observationUnlocked;
+    private boolean conquerorUnlocked;
+    private double meleeDamageDealt;
+    private int mobsKilled;
+    private double damageTaken;
+
     private double stamina;
     private double maxStamina;
 
@@ -801,21 +980,67 @@ public final class PlayerProfile {
 
     private final Map<String, Long> skillCooldowns = new ConcurrentHashMap<>();
 
-    public PlayerProfile(UUID uuid, String fruitId, int armamentLevel, int observationLevel,
-                         int conquerorLevel, double stamina, double maxStamina, int initialDodges) {
+    public PlayerProfile(UUID uuid, String playerName, String fruitId,
+                         int armamentLevel, int observationLevel, int conquerorLevel,
+                         double stamina, double maxStamina, int initialDodges,
+                         int characterLevel, double characterXp, int statPoints,
+                         int vitality, int staminaStat, int meleeStat,
+                         int fruitMastery, double fruitMasteryXp, long bounty,
+                         boolean armamentUnlocked, boolean observationUnlocked, boolean conquerorUnlocked,
+                         double meleeDamageDealt, int mobsKilled, double damageTaken) {
         this.uuid = uuid;
+        this.playerName = playerName != null ? playerName : uuid.toString().substring(0, 8);
         this.fruitId = fruitId;
-        this.armamentLevel = armamentLevel;
-        this.observationLevel = observationLevel;
-        this.conquerorLevel = conquerorLevel;
+        this.armamentLevel = Math.max(1, armamentLevel);
+        this.observationLevel = Math.max(1, observationLevel);
+        this.conquerorLevel = Math.max(1, conquerorLevel);
+        this.characterLevel = Math.max(1, characterLevel);
+        this.characterXp = Math.max(0.0, characterXp);
+        this.statPoints = Math.max(0, statPoints);
+        this.vitality = Math.max(0, vitality);
+        this.staminaStat = Math.max(0, staminaStat);
+        this.meleeStat = Math.max(0, meleeStat);
+        this.fruitMastery = Math.max(0, fruitMastery);
+        this.fruitMasteryXp = Math.max(0.0, fruitMasteryXp);
+        this.bounty = Math.max(0L, bounty);
+        this.armamentUnlocked = armamentUnlocked;
+        this.observationUnlocked = observationUnlocked;
+        this.conquerorUnlocked = conquerorUnlocked;
+        this.meleeDamageDealt = Math.max(0.0, meleeDamageDealt);
+        this.mobsKilled = Math.max(0, mobsKilled);
+        this.damageTaken = Math.max(0.0, damageTaken);
         this.maxStamina = Math.max(20.0, maxStamina);
         this.stamina = Math.max(0.0, Math.min(stamina, this.maxStamina));
         this.observationDodges = initialDodges;
         this.lastDodgeRechargeMs = System.currentTimeMillis();
     }
 
+    public static PlayerProfile createNewStarter(UUID uuid, String playerName, String starterFruitId,
+                                                 double baseMaxStamina, int initialDodges) {
+        return new PlayerProfile(
+                uuid, playerName, starterFruitId,
+                1, 1, 1,
+                baseMaxStamina, baseMaxStamina, initialDodges,
+                1, 0.0, 0,
+                0, 0, 0,
+                0, 0.0, 0L,
+                false, false, false,
+                0.0, 0, 0.0
+        );
+    }
+
     public UUID getUuid() {
         return uuid;
+    }
+
+    public String getPlayerName() {
+        return playerName;
+    }
+
+    public void setPlayerName(String playerName) {
+        if (playerName != null && !playerName.isBlank()) {
+            this.playerName = playerName;
+        }
     }
 
     public String getFruitId() {
@@ -826,6 +1051,187 @@ public final class PlayerProfile {
         this.fruitId = fruitId;
         this.zoanHybridActive = false;
         this.skillCooldowns.clear();
+    }
+
+    /**
+     * Xóa sạch Trái Ác Quỷ & Thông Thạo Trái (khi tẩy trái bằng Tinh Chất Đá Biển),
+     * giữ nguyên hoàn toàn Cấp Nhân Vật, Điểm Tiềm Năng, Thể Chất, Thể Lực, Cận Chiến, Bounty và Haki!
+     */
+    public void resetFruitProgressionOnly() {
+        this.fruitId = "none";
+        this.fruitMastery = 0;
+        this.fruitMasteryXp = 0.0;
+        this.zoanHybridActive = false;
+        this.submergedInDeepWater = false;
+        this.skillCooldowns.clear();
+    }
+
+    public int getFruitMastery() {
+        return fruitMastery;
+    }
+
+    public void setFruitMastery(int fruitMastery) {
+        this.fruitMastery = Math.max(0, Math.min(200, fruitMastery));
+    }
+
+    public double getFruitMasteryXp() {
+        return fruitMasteryXp;
+    }
+
+    public void setFruitMasteryXp(double fruitMasteryXp) {
+        this.fruitMasteryXp = Math.max(0.0, fruitMasteryXp);
+    }
+
+    public double getXpForNextMasteryLevel() {
+        return 40.0 + (fruitMastery * 14.0);
+    }
+
+    public static int getRequiredMasteryForSkill(int skillIndex) {
+        return switch (skillIndex) {
+            case 0 -> 0;
+            case 1 -> 25;
+            case 2 -> 60;
+            case 3 -> 85;
+            default -> 110;
+        };
+    }
+
+    public boolean isSkillUnlocked(int skillIndex) {
+        return fruitMastery >= getRequiredMasteryForSkill(skillIndex);
+    }
+
+    public double getMasteryDamageMultiplier() {
+        return 1.0 + Math.min(1.0, fruitMastery * 0.01);
+    }
+
+    public double getMasteryCooldownMultiplier() {
+        return Math.max(0.65, 1.0 - (fruitMastery * 0.0035));
+    }
+
+    public int getCharacterLevel() {
+        return characterLevel;
+    }
+
+    public void setCharacterLevel(int characterLevel) {
+        this.characterLevel = Math.max(1, characterLevel);
+    }
+
+    public double getCharacterXp() {
+        return characterXp;
+    }
+
+    public void setCharacterXp(double characterXp) {
+        this.characterXp = Math.max(0.0, characterXp);
+    }
+
+    public double getXpForNextCharacterLevel() {
+        return 100.0 + ((characterLevel - 1) * 55.0);
+    }
+
+    public int getStatPoints() {
+        return statPoints;
+    }
+
+    public void setStatPoints(int statPoints) {
+        this.statPoints = Math.max(0, statPoints);
+    }
+
+    public void addStatPoints(int delta) {
+        this.statPoints = Math.max(0, this.statPoints + delta);
+    }
+
+    public int getVitality() {
+        return vitality;
+    }
+
+    public void setVitality(int vitality) {
+        this.vitality = Math.max(0, vitality);
+    }
+
+    public int getStaminaStat() {
+        return staminaStat;
+    }
+
+    public void setStaminaStat(int staminaStat) {
+        this.staminaStat = Math.max(0, staminaStat);
+    }
+
+    public int getMeleeStat() {
+        return meleeStat;
+    }
+
+    public void setMeleeStat(int meleeStat) {
+        this.meleeStat = Math.max(0, meleeStat);
+    }
+
+    public long getBounty() {
+        return bounty;
+    }
+
+    public void setBounty(long bounty) {
+        this.bounty = Math.max(0L, bounty);
+    }
+
+    public void addBounty(long amount) {
+        if (amount > 0) {
+            this.bounty = Math.max(0L, this.bounty + amount);
+        }
+    }
+
+    public boolean isArmamentUnlocked() {
+        return armamentUnlocked;
+    }
+
+    public void setArmamentUnlocked(boolean armamentUnlocked) {
+        this.armamentUnlocked = armamentUnlocked;
+    }
+
+    public boolean isObservationUnlocked() {
+        return observationUnlocked;
+    }
+
+    public void setObservationUnlocked(boolean observationUnlocked) {
+        this.observationUnlocked = observationUnlocked;
+    }
+
+    public boolean isConquerorUnlocked() {
+        return conquerorUnlocked;
+    }
+
+    public void setConquerorUnlocked(boolean conquerorUnlocked) {
+        this.conquerorUnlocked = conquerorUnlocked;
+    }
+
+    public boolean isHakiUnlocked(HakiType type) {
+        return switch (type) {
+            case ARMAMENT -> armamentUnlocked;
+            case OBSERVATION -> observationUnlocked;
+            case CONQUEROR -> conquerorUnlocked;
+        };
+    }
+
+    public double getMeleeDamageDealt() {
+        return meleeDamageDealt;
+    }
+
+    public void addMeleeDamageDealt(double amount) {
+        if (amount > 0) this.meleeDamageDealt += amount;
+    }
+
+    public int getMobsKilled() {
+        return mobsKilled;
+    }
+
+    public void incrementMobsKilled() {
+        this.mobsKilled++;
+    }
+
+    public double getDamageTaken() {
+        return damageTaken;
+    }
+
+    public void addDamageTaken(double amount) {
+        if (amount > 0) this.damageTaken += amount;
     }
 
     public int getArmamentLevel() {
@@ -882,19 +1288,19 @@ public final class PlayerProfile {
     }
 
     public boolean isArmamentActive() {
-        return armamentActive;
+        return armamentActive && armamentUnlocked;
     }
 
     public void setArmamentActive(boolean armamentActive) {
-        this.armamentActive = armamentActive;
+        this.armamentActive = armamentActive && armamentUnlocked;
     }
 
     public boolean isObservationActive() {
-        return observationActive;
+        return observationActive && observationUnlocked;
     }
 
     public void setObservationActive(boolean observationActive) {
-        this.observationActive = observationActive;
+        this.observationActive = observationActive && observationUnlocked;
     }
 
     public boolean isZoanHybridActive() {
@@ -977,7 +1383,7 @@ public final class PlayerProfile {
       path: 'src/main/java/com/onepiece/fruits/storage/SQLiteStorage.java',
       language: 'java',
       category: 'java',
-      description: 'Tầng lưu trữ SQLite bất đồng bộ (SingleThreadExecutor + CompletableFuture) tránh khóa file và không gây lag TPS.',
+      description: 'Tầng lưu trữ SQLite bất đồng bộ (tự động migrate cột RPG mới + truy vấn Top 10 Bounty) không gây lag TPS.',
       content: `package com.onepiece.fruits.storage;
 
 import com.onepiece.fruits.OnePiecePlugin;
@@ -990,7 +1396,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -1000,6 +1408,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 public final class SQLiteStorage {
+
+    public record BountyEntry(UUID uuid, String playerName, long bounty, String fruitId, int characterLevel) {
+    }
 
     private final OnePiecePlugin plugin;
     private final File dbFile;
@@ -1029,18 +1440,59 @@ public final class SQLiteStorage {
                 st.execute("""
                     CREATE TABLE IF NOT EXISTS player_profiles (
                         uuid TEXT PRIMARY KEY,
+                        player_name TEXT NOT NULL DEFAULT '',
                         fruit_id TEXT NOT NULL,
                         armament_level INTEGER NOT NULL DEFAULT 1,
                         observation_level INTEGER NOT NULL DEFAULT 1,
                         conqueror_level INTEGER NOT NULL DEFAULT 1,
                         stamina REAL NOT NULL DEFAULT 100.0,
                         max_stamina REAL NOT NULL DEFAULT 100.0,
+                        character_level INTEGER NOT NULL DEFAULT 1,
+                        character_xp REAL NOT NULL DEFAULT 0.0,
+                        stat_points INTEGER NOT NULL DEFAULT 0,
+                        vitality INTEGER NOT NULL DEFAULT 0,
+                        stamina_stat INTEGER NOT NULL DEFAULT 0,
+                        melee_stat INTEGER NOT NULL DEFAULT 0,
+                        fruit_mastery INTEGER NOT NULL DEFAULT 0,
+                        fruit_mastery_xp REAL NOT NULL DEFAULT 0.0,
+                        bounty INTEGER NOT NULL DEFAULT 0,
+                        armament_unlocked INTEGER NOT NULL DEFAULT 0,
+                        observation_unlocked INTEGER NOT NULL DEFAULT 0,
+                        conqueror_unlocked INTEGER NOT NULL DEFAULT 0,
+                        melee_damage_dealt REAL NOT NULL DEFAULT 0.0,
+                        mobs_killed INTEGER NOT NULL DEFAULT 0,
+                        damage_taken REAL NOT NULL DEFAULT 0.0,
                         updated_at INTEGER NOT NULL
                     );
                 """);
             }
+            // Migrate an toàn nếu máy chủ đã có file onepiece.db từ phiên bản cũ
+            migrateColumn("player_name", "TEXT NOT NULL DEFAULT ''");
+            migrateColumn("character_level", "INTEGER NOT NULL DEFAULT 1");
+            migrateColumn("character_xp", "REAL NOT NULL DEFAULT 0.0");
+            migrateColumn("stat_points", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("vitality", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("stamina_stat", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("melee_stat", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("fruit_mastery", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("fruit_mastery_xp", "REAL NOT NULL DEFAULT 0.0");
+            migrateColumn("bounty", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("armament_unlocked", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("observation_unlocked", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("conqueror_unlocked", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("melee_damage_dealt", "REAL NOT NULL DEFAULT 0.0");
+            migrateColumn("mobs_killed", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("damage_taken", "REAL NOT NULL DEFAULT 0.0");
         } catch (Exception ex) {
             plugin.getLogger().log(Level.SEVERE, "Failed to initialize SQLite database!", ex);
+        }
+    }
+
+    private void migrateColumn(String columnName, String columnDef) {
+        try (Statement st = connection.createStatement()) {
+            st.execute("ALTER TABLE player_profiles ADD COLUMN " + columnName + " " + columnDef + ";");
+        } catch (SQLException ignored) {
+            // Cột đã tồn tại
         }
     }
 
@@ -1050,28 +1502,54 @@ public final class SQLiteStorage {
         }
     }
 
-    public CompletableFuture<Optional<PlayerProfile>> loadProfileAsync(UUID uuid, int defaultDodges) {
-        return CompletableFuture.supplyAsync(() -> loadProfileSync(uuid, defaultDodges), dbExecutor);
+    public CompletableFuture<Optional<PlayerProfile>> loadProfileAsync(UUID uuid, String fallbackName, int defaultDodges) {
+        return CompletableFuture.supplyAsync(() -> loadProfileSync(uuid, fallbackName, defaultDodges), dbExecutor);
     }
 
-    private Optional<PlayerProfile> loadProfileSync(UUID uuid, int defaultDodges) {
-        String sql = "SELECT fruit_id, armament_level, observation_level, conqueror_level, stamina, max_stamina "
-                + "FROM player_profiles WHERE uuid = ?;";
+    private Optional<PlayerProfile> loadProfileSync(UUID uuid, String fallbackName, int defaultDodges) {
+        String sql = """
+            SELECT player_name, fruit_id, armament_level, observation_level, conqueror_level, stamina, max_stamina,
+                   character_level, character_xp, stat_points, vitality, stamina_stat, melee_stat,
+                   fruit_mastery, fruit_mastery_xp, bounty,
+                   armament_unlocked, observation_unlocked, conqueror_unlocked,
+                   melee_damage_dealt, mobs_killed, damage_taken
+            FROM player_profiles WHERE uuid = ?;
+        """;
         try {
             ensureConnected();
             try (PreparedStatement ps = connection.prepareStatement(sql)) {
                 ps.setString(1, uuid.toString());
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
+                        String savedName = rs.getString("player_name");
+                        String effectiveName = (fallbackName != null && !fallbackName.isBlank())
+                                ? fallbackName
+                                : (savedName != null && !savedName.isBlank() ? savedName : uuid.toString().substring(0, 8));
                         return Optional.of(new PlayerProfile(
                                 uuid,
+                                effectiveName,
                                 rs.getString("fruit_id"),
                                 rs.getInt("armament_level"),
                                 rs.getInt("observation_level"),
                                 rs.getInt("conqueror_level"),
                                 rs.getDouble("stamina"),
                                 rs.getDouble("max_stamina"),
-                                defaultDodges
+                                defaultDodges,
+                                rs.getInt("character_level"),
+                                rs.getDouble("character_xp"),
+                                rs.getInt("stat_points"),
+                                rs.getInt("vitality"),
+                                rs.getInt("stamina_stat"),
+                                rs.getInt("melee_stat"),
+                                rs.getInt("fruit_mastery"),
+                                rs.getDouble("fruit_mastery_xp"),
+                                rs.getLong("bounty"),
+                                rs.getInt("armament_unlocked") == 1,
+                                rs.getInt("observation_unlocked") == 1,
+                                rs.getInt("conqueror_unlocked") == 1,
+                                rs.getDouble("melee_damage_dealt"),
+                                rs.getInt("mobs_killed"),
+                                rs.getDouble("damage_taken")
                         ));
                     }
                 }
@@ -1082,6 +1560,44 @@ public final class SQLiteStorage {
         return Optional.empty();
     }
 
+    public CompletableFuture<List<BountyEntry>> loadTopBountiesAsync(int limit) {
+        return CompletableFuture.supplyAsync(() -> loadTopBountiesSync(limit), dbExecutor);
+    }
+
+    private List<BountyEntry> loadTopBountiesSync(int limit) {
+        List<BountyEntry> out = new ArrayList<>();
+        String sql = """
+            SELECT uuid, player_name, bounty, fruit_id, character_level
+            FROM player_profiles
+            WHERE bounty > 0
+            ORDER BY bounty DESC, character_level DESC
+            LIMIT ?;
+        """;
+        try {
+            ensureConnected();
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                ps.setInt(1, Math.max(1, Math.min(50, limit)));
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        UUID id = UUID.fromString(rs.getString("uuid"));
+                        String name = rs.getString("player_name");
+                        if (name == null || name.isBlank()) name = id.toString().substring(0, 8);
+                        out.add(new BountyEntry(
+                                id,
+                                name,
+                                rs.getLong("bounty"),
+                                rs.getString("fruit_id"),
+                                rs.getInt("character_level")
+                        ));
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Error loading Top Bounties from SQLite", ex);
+        }
+        return out;
+    }
+
     public CompletableFuture<Void> saveProfileAsync(PlayerProfile profile) {
         return CompletableFuture.runAsync(() -> saveProfileSync(profile), dbExecutor);
     }
@@ -1089,28 +1605,66 @@ public final class SQLiteStorage {
     public void saveProfileSync(PlayerProfile profile) {
         if (profile == null || profile.getFruitId() == null) return;
         String sql = """
-            INSERT INTO player_profiles (uuid, fruit_id, armament_level, observation_level, conqueror_level, stamina, max_stamina, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO player_profiles (
+                uuid, player_name, fruit_id, armament_level, observation_level, conqueror_level,
+                stamina, max_stamina, character_level, character_xp, stat_points,
+                vitality, stamina_stat, melee_stat, fruit_mastery, fruit_mastery_xp, bounty,
+                armament_unlocked, observation_unlocked, conqueror_unlocked,
+                melee_damage_dealt, mobs_killed, damage_taken, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uuid) DO UPDATE SET
+                player_name = excluded.player_name,
                 fruit_id = excluded.fruit_id,
                 armament_level = excluded.armament_level,
                 observation_level = excluded.observation_level,
                 conqueror_level = excluded.conqueror_level,
                 stamina = excluded.stamina,
                 max_stamina = excluded.max_stamina,
+                character_level = excluded.character_level,
+                character_xp = excluded.character_xp,
+                stat_points = excluded.stat_points,
+                vitality = excluded.vitality,
+                stamina_stat = excluded.stamina_stat,
+                melee_stat = excluded.melee_stat,
+                fruit_mastery = excluded.fruit_mastery,
+                fruit_mastery_xp = excluded.fruit_mastery_xp,
+                bounty = excluded.bounty,
+                armament_unlocked = excluded.armament_unlocked,
+                observation_unlocked = excluded.observation_unlocked,
+                conqueror_unlocked = excluded.conqueror_unlocked,
+                melee_damage_dealt = excluded.melee_damage_dealt,
+                mobs_killed = excluded.mobs_killed,
+                damage_taken = excluded.damage_taken,
                 updated_at = excluded.updated_at;
         """;
         try {
             ensureConnected();
             try (PreparedStatement ps = connection.prepareStatement(sql)) {
                 ps.setString(1, profile.getUuid().toString());
-                ps.setString(2, profile.getFruitId());
-                ps.setInt(3, profile.getArmamentLevel());
-                ps.setInt(4, profile.getObservationLevel());
-                ps.setInt(5, profile.getConquerorLevel());
-                ps.setDouble(6, profile.getStamina());
-                ps.setDouble(7, profile.getMaxStamina());
-                ps.setLong(8, System.currentTimeMillis());
+                ps.setString(2, profile.getPlayerName());
+                ps.setString(3, profile.getFruitId());
+                ps.setInt(4, profile.getArmamentLevel());
+                ps.setInt(5, profile.getObservationLevel());
+                ps.setInt(6, profile.getConquerorLevel());
+                ps.setDouble(7, profile.getStamina());
+                ps.setDouble(8, profile.getMaxStamina());
+                ps.setInt(9, profile.getCharacterLevel());
+                ps.setDouble(10, profile.getCharacterXp());
+                ps.setInt(11, profile.getStatPoints());
+                ps.setInt(12, profile.getVitality());
+                ps.setInt(13, profile.getStaminaStat());
+                ps.setInt(14, profile.getMeleeStat());
+                ps.setInt(15, profile.getFruitMastery());
+                ps.setDouble(16, profile.getFruitMasteryXp());
+                ps.setLong(17, profile.getBounty());
+                ps.setInt(18, profile.isArmamentUnlocked() ? 1 : 0);
+                ps.setInt(19, profile.isObservationUnlocked() ? 1 : 0);
+                ps.setInt(20, profile.isConquerorUnlocked() ? 1 : 0);
+                ps.setDouble(21, profile.getMeleeDamageDealt());
+                ps.setInt(22, profile.getMobsKilled());
+                ps.setDouble(23, profile.getDamageTaken());
+                ps.setLong(24, System.currentTimeMillis());
                 ps.executeUpdate();
             }
         } catch (SQLException ex) {

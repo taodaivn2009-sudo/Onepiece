@@ -235,8 +235,8 @@ export function ResourcePackView({ config, onNotify }: ResourcePackViewProps) {
               {(
                 [
                   { id: 'all', label: `Tất cả (${counts.all})` },
-                  { id: 'fruit', label: `32 Trái Ác Quỷ` },
-                  { id: 'skill', label: `79 Chiêu thức` },
+                  { id: 'fruit', label: `${counts.fruit} Trái Ác Quỷ` },
+                  { id: 'skill', label: `${counts.skill} Chiêu thức` },
                   { id: 'utility', label: `Haki, Sách & Sáng tạo (${counts.utility})` },
                 ] as const
               ).map((tab) => (

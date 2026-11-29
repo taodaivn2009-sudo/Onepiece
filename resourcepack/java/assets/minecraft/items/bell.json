@@ -14,6 +14,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/skill_daibutsu_shockwave"
         }
+      },
+      {
+        "threshold": 2104,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_daibutsu_sanctuary"
+        }
       }
     ]
   }

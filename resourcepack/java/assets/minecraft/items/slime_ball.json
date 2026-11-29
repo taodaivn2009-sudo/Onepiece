@@ -21,6 +21,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/skill_gomu_pistol"
         }
+      },
+      {
+        "threshold": 2119,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_doku_swamp"
+        }
       }
     ]
   }

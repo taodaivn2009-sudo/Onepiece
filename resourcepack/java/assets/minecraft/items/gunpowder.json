@@ -21,6 +21,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/skill_bomu_breath"
         }
+      },
+      {
+        "threshold": 2120,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_bomu_breeze"
+        }
       }
     ]
   }

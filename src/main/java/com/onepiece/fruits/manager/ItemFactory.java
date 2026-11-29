@@ -24,6 +24,7 @@ public final class ItemFactory {
     private final NamespacedKey keySkillId;
     private final NamespacedKey keyHakiType;
     private final NamespacedKey keyItemRole;
+    private final NamespacedKey keyLootRole;
 
     public ItemFactory(OnePiecePlugin plugin) {
         this.plugin = plugin;
@@ -31,6 +32,7 @@ public final class ItemFactory {
         this.keySkillId = new NamespacedKey(plugin, "skill_id");
         this.keyHakiType = new NamespacedKey(plugin, "haki_type");
         this.keyItemRole = new NamespacedKey(plugin, "item_role");
+        this.keyLootRole = new NamespacedKey(plugin, "loot_role");
     }
 
     @SuppressWarnings("deprecation")
@@ -43,21 +45,26 @@ public final class ItemFactory {
         }
     }
 
-    public ItemStack createSkillItem(DevilFruit fruit, Skill skill) {
+    public ItemStack createSkillItem(DevilFruit fruit, Skill skill, int skillIndex, boolean unlocked, int requiredMastery) {
         ItemStack item = new ItemStack(skill.getIconMaterial());
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            meta.displayName(Component.text(skill.getDisplayName(), fruit.getType().getColor())
+            String titleText = unlocked
+                    ? skill.getDisplayName()
+                    : "[KHÓA - TT." + requiredMastery + "] " + skill.getDisplayName();
+            meta.displayName(Component.text(titleText, unlocked ? fruit.getType().getColor() : NamedTextColor.RED)
                     .decoration(TextDecoration.ITALIC, false));
+            Component statusLine = unlocked
+                    ? Component.text("✔ Đã mở khóa (Chiêu " + (skillIndex + 1) + ") • [PC: Chuột phải | PE: Chạm giữ]", NamedTextColor.GREEN)
+                    : Component.text("✖ Chưa mở khóa • Cần Thông Thạo Lv." + requiredMastery + " (xem /stats)", NamedTextColor.RED);
             meta.lore(List.of(
                     Component.text(fruit.getJapaneseName() + " (" + fruit.getVietnameseName() + ")", NamedTextColor.GRAY)
                             .decoration(TextDecoration.ITALIC, false),
                     Component.text(skill.getDescription(), NamedTextColor.WHITE)
                             .decoration(TextDecoration.ITALIC, false),
-                    Component.text("Hồi chiêu: " + skill.getCooldownSeconds() + "s | Stamina: " + (int) skill.getStaminaCost(), NamedTextColor.YELLOW)
+                    Component.text("Hồi chiêu gốc: " + skill.getCooldownSeconds() + "s | Stamina: " + (int) skill.getStaminaCost(), NamedTextColor.YELLOW)
                             .decoration(TextDecoration.ITALIC, false),
-                    Component.text("[PC: Chuột phải | PE: Chạm giữ để tung chiêu]", NamedTextColor.DARK_GRAY)
-                            .decoration(TextDecoration.ITALIC, false)
+                    statusLine.decoration(TextDecoration.ITALIC, false)
             ));
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
 
@@ -68,6 +75,101 @@ public final class ItemFactory {
             pdc.set(keyItemRole, PersistentDataType.STRING, "SKILL");
             pdc.set(keyFruitId, PersistentDataType.STRING, fruit.getId());
             pdc.set(keySkillId, PersistentDataType.STRING, skill.getId());
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Trái Ác Quỷ vật lý có thể nhặt từ rương / Boss / Supply Drop và cất rương / trao đổi bình thường.
+     */
+    public ItemStack createPhysicalFruitItem(DevilFruit fruit) {
+        ItemStack item = new ItemStack(fruit.getIconMaterial());
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Trái Ác Quỷ: " + fruit.getJapaneseName(), fruit.getType().getColor())
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text(fruit.getVietnameseName() + " • Độ hiếm: " + fruit.getRarity().getDisplayName(), fruit.getRarity().getColor())
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Hệ: " + fruit.getType().getDisplayName(), NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Nội tại: " + fruit.getPassiveSummary(), NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Chỉ ăn được khi chưa có Trái Ác Quỷ (tẩy bằng Tinh Chất Đá Biển).", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để ăn Trái Ác Quỷ]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
+
+            int cmd = plugin.getConfig().getInt("custom-model-data.fruits." + fruit.getId(), 0);
+            applyResourcePackModel(meta, cmd, "fruit_" + fruit.getId());
+
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyLootRole, PersistentDataType.STRING, "FRUIT_ITEM");
+            pdc.set(keyFruitId, PersistentDataType.STRING, fruit.getId());
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Tinh Chất Đá Biển (Sinh Tồn): Rơi từ Elder Guardian / Drowned hoặc mua tại /shop.
+     * Mở GUI xác nhận 2 bước xóa Trái Ác Quỷ + Thông Thạo mà giữ nguyên Cấp, Thể Lực, Bounty & Haki.
+     */
+    public ItemStack createSeaPrismEssenceItem() {
+        ItemStack item = new ItemStack(Material.PRISMARINE_CRYSTALS);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Tinh Chất Đá Biển", NamedTextColor.AQUA)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Vật phẩm tẩy Trái Ác Quỷ an toàn (có GUI xác nhận 2 bước).", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("✖ Xóa Trái hiện tại & Cấp Thông Thạo Trái.", NamedTextColor.RED)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("✔ Giữ nguyên Cấp, Thể Chất/Thể Lực/Cận Chiến, Bounty & Haki!", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để mở GUI xác nhận]", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+
+            int cmd = plugin.getConfig().getInt("custom-model-data.haki.seaprism_essence", 3102);
+            applyResourcePackModel(meta, cmd, "seaprism_essence");
+
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyLootRole, PersistentDataType.STRING, "SEAPRISM_ESSENCE");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Cuộn Thức Tỉnh Haki Bá Vương (Endgame): Rơi từ Boss (Wither, Warden, Elder Guardian) & Rương Sự Kiện.
+     */
+    public ItemStack createConquerorScrollItem() {
+        ItemStack item = new ItemStack(Material.PAPER);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Cuộn Thức Tỉnh Haki Bá Vương", NamedTextColor.GOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Cổ thư hiếm rơi từ Boss tối thượng & Rương Sự Kiện.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Sử dụng để thức tỉnh vĩnh viễn Haki Bá Vương!", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để thức tỉnh]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+
+            int cmd = plugin.getConfig().getInt("custom-model-data.haki.conqueror_scroll", 3103);
+            applyResourcePackModel(meta, cmd, "conqueror_scroll");
+
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyLootRole, PersistentDataType.STRING, "CONQUEROR_SCROLL");
             item.setItemMeta(meta);
         }
         return item;
@@ -168,6 +270,18 @@ public final class ItemFactory {
     public String getItemRole(ItemStack item) {
         if (!isPluginProtectedItem(item)) return null;
         return item.getItemMeta().getPersistentDataContainer().get(keyItemRole, PersistentDataType.STRING);
+    }
+
+    public String getLootRole(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) {
+            return null;
+        }
+        return item.getItemMeta().getPersistentDataContainer().get(keyLootRole, PersistentDataType.STRING);
+    }
+
+    public String getLootFruitId(ItemStack item) {
+        if (getLootRole(item) == null) return null;
+        return item.getItemMeta().getPersistentDataContainer().get(keyFruitId, PersistentDataType.STRING);
     }
 
     public String getFruitId(ItemStack item) {

@@ -1,5 +1,6 @@
 package com.onepiece.fruits.fruit;
 
+import com.onepiece.fruits.model.FruitRarity;
 import com.onepiece.fruits.model.FruitType;
 import com.onepiece.fruits.model.PlayerProfile;
 import org.bukkit.Material;
@@ -8,8 +9,17 @@ import org.bukkit.entity.Player;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 public abstract class DevilFruit {
+
+    private static final Set<String> LEGENDARY_IDS = Set.of(
+            "gura_gura", "ope_ope", "yami_yami", "pika_pika", "magu_magu", "gomu_gomu"
+    );
+
+    private static final Set<String> RARE_PARAMECIA_IDS = Set.of(
+            "zushi_zushi", "mochi_mochi", "ito_ito", "nikyu_nikyu", "yomi_yomi"
+    );
 
     private final String id;
     private final String japaneseName;
@@ -52,6 +62,16 @@ public abstract class DevilFruit {
         return type;
     }
 
+    public FruitRarity getRarity() {
+        if (type == FruitType.ZOAN_MYTHICAL || LEGENDARY_IDS.contains(id)) {
+            return FruitRarity.LEGENDARY;
+        }
+        if (type == FruitType.LOGIA || type == FruitType.ZOAN_ANCIENT || RARE_PARAMECIA_IDS.contains(id)) {
+            return FruitRarity.RARE;
+        }
+        return FruitRarity.COMMON;
+    }
+
     public Material getIconMaterial() {
         return iconMaterial;
     }
@@ -71,6 +91,15 @@ public abstract class DevilFruit {
             }
         }
         return null;
+    }
+
+    public int getSkillIndex(String skillId) {
+        for (int i = 0; i < skills.size(); i++) {
+            if (skills.get(i).getId().equalsIgnoreCase(skillId)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /**

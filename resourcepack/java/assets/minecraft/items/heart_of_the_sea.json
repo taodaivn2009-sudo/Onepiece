@@ -21,6 +21,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/skill_seiryu_hybrid"
         }
+      },
+      {
+        "threshold": 2101,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_seiryu_tatsumaki"
+        }
       }
     ]
   }

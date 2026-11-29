@@ -6,6 +6,7 @@ import com.onepiece.fruits.fruit.LogiaFruits;
 import com.onepiece.fruits.fruit.ParameciaFruits;
 import com.onepiece.fruits.fruit.Skill;
 import com.onepiece.fruits.fruit.ZoanFruits;
+import com.onepiece.fruits.model.FruitRarity;
 import com.onepiece.fruits.model.HakiType;
 import com.onepiece.fruits.model.PlayerProfile;
 import com.onepiece.fruits.storage.SQLiteStorage;
@@ -16,6 +17,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -82,38 +85,74 @@ public final class FruitManager {
         return list.get(ThreadLocalRandom.current().nextInt(list.size()));
     }
 
+    /**
+     * Quay số Trái Ác Quỷ theo độ hiếm cấu hình (mặc định 70% Thường, 25% Hiếm, 5% Huyền Thoại).
+     */
+    public DevilFruit getWeightedRandomFruit() {
+        int commonW = Math.max(0, plugin.getConfig().getInt("starter-rarity-weights.common", 70));
+        int rareW = Math.max(0, plugin.getConfig().getInt("starter-rarity-weights.rare", 25));
+        int legW = Math.max(0, plugin.getConfig().getInt("starter-rarity-weights.legendary", 5));
+        int total = commonW + rareW + legW;
+        if (total <= 0) {
+            return getRandomFruit();
+        }
+        int roll = ThreadLocalRandom.current().nextInt(total);
+        FruitRarity targetRarity;
+        if (roll < commonW) {
+            targetRarity = FruitRarity.COMMON;
+        } else if (roll < commonW + rareW) {
+            targetRarity = FruitRarity.RARE;
+        } else {
+            targetRarity = FruitRarity.LEGENDARY;
+        }
+
+        List<DevilFruit> pool = new ArrayList<>();
+        for (DevilFruit fruit : registeredFruits.values()) {
+            if (fruit.getRarity() == targetRarity) {
+                pool.add(fruit);
+            }
+        }
+        if (pool.isEmpty()) {
+            return getRandomFruit();
+        }
+        return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+    }
+
     public PlayerProfile getCachedProfile(UUID uuid) {
         return profiles.get(uuid);
     }
 
     public void loadProfileForOnlinePlayer(Player player) {
         int maxDodges = plugin.getConfig().getInt("haki.observation.max-dodges", 3);
-        double maxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
+        double baseMaxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
 
-        storage.loadProfileAsync(player.getUniqueId(), maxDodges).thenAccept(opt ->
+        storage.loadProfileAsync(player.getUniqueId(), player.getName(), maxDodges).thenAccept(opt ->
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (!player.isOnline()) return;
                     if (opt.isPresent()) {
                         PlayerProfile loaded = opt.get();
+                        loaded.setPlayerName(player.getName());
                         String savedId = loaded.getFruitId();
                         if (!NO_FRUIT_ID.equalsIgnoreCase(savedId) && getFruit(savedId) == null) {
-                            loaded.setFruitId(getRandomFruit().getId());
+                            loaded.setFruitId(getWeightedRandomFruit().getId());
                             storage.saveProfileAsync(loaded);
                         }
                         profiles.put(player.getUniqueId(), loaded);
+                        applyPhysicalStats(player, loaded);
                         syncPlayerPluginItems(player, loaded);
                     } else {
-                        // Người chơi mới: tự động random 1 trong 32 Trái Ác Quỷ
-                        DevilFruit picked = getRandomFruit();
-                        PlayerProfile created = new PlayerProfile(
+                        // Giai đoạn 1: Người chơi mới tự động nhận ngẫu nhiên 1 Trái (70% Thường / 25% Hiếm / 5% Huyền Thoại) ở Thông Thạo 0
+                        DevilFruit picked = getWeightedRandomFruit();
+                        PlayerProfile created = PlayerProfile.createNewStarter(
                                 player.getUniqueId(),
+                                player.getName(),
                                 picked.getId(),
-                                1, 1, 1,
-                                maxStamina, maxStamina,
+                                baseMaxStamina,
                                 maxDodges
                         );
                         profiles.put(player.getUniqueId(), created);
                         storage.saveProfileAsync(created);
+                        applyPhysicalStats(player, created);
                         syncPlayerPluginItems(player, created);
                         announceFruitReceived(player, picked, true);
                     }
@@ -121,56 +160,116 @@ public final class FruitManager {
         );
     }
 
+    /**
+     * Đồng bộ Thuộc Tính Thể Lực (Thể Chất -> Máu tối đa, Thể Lực -> Stamina tối đa).
+     */
+    public void applyPhysicalStats(Player player, PlayerProfile profile) {
+        double baseMaxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
+        double targetMaxStamina = baseMaxStamina + (profile.getStaminaStat() * 15.0);
+        profile.setMaxStamina(targetMaxStamina);
+
+        AttributeInstance maxHpAttr = player.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHpAttr != null) {
+            double targetMaxHp = 20.0 + (profile.getVitality() * 2.0);
+            if (Math.abs(maxHpAttr.getBaseValue() - targetMaxHp) > 0.01) {
+                maxHpAttr.setBaseValue(targetMaxHp);
+                if (player.getHealth() > targetMaxHp) {
+                    player.setHealth(targetMaxHp);
+                }
+            }
+        }
+    }
+
     public void assignFruit(Player target, DevilFruit fruit, boolean isFirstJoin) {
         PlayerProfile profile = profiles.get(target.getUniqueId());
-        double maxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
+        double baseMaxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
         int maxDodges = plugin.getConfig().getInt("haki.observation.max-dodges", 3);
         if (profile == null) {
-            profile = new PlayerProfile(target.getUniqueId(), fruit.getId(), 1, 1, 1, maxStamina, maxStamina, maxDodges);
+            profile = PlayerProfile.createNewStarter(target.getUniqueId(), target.getName(), fruit.getId(), baseMaxStamina, maxDodges);
             profiles.put(target.getUniqueId(), profile);
         } else {
             profile.setFruitId(fruit.getId());
+            profile.setFruitMastery(0);
+            profile.setFruitMasteryXp(0.0);
         }
+        applyPhysicalStats(target, profile);
         storage.saveProfileAsync(profile);
         syncPlayerPluginItems(target, profile);
         announceFruitReceived(target, fruit, isFirstJoin);
     }
 
+    /**
+     * Ăn Trái Ác Quỷ vật lý nhặt từ rương/Boss/Supply Drop.
+     * AN TOÀN CHO PE: Nếu đã có trái thì HỦY thao tác và báo lỗi (không nổ chết).
+     */
+    public boolean eatPhysicalFruit(Player player, DevilFruit fruit, ItemStack handItem) {
+        PlayerProfile profile = profiles.get(player.getUniqueId());
+        if (profile == null) {
+            player.sendMessage(plugin.prefix().append(Component.text("Dữ liệu của bạn đang được nạp...", NamedTextColor.YELLOW)));
+            return false;
+        }
+        DevilFruit current = getFruit(profile.getFruitId());
+        if (current != null) {
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 0.9f);
+            player.sendMessage(plugin.prefix().append(
+                    Component.text("Không thể ăn 2 Trái Ác Quỷ cùng lúc! Bạn đang sở hữu ", NamedTextColor.RED)
+                            .append(Component.text(current.getJapaneseName(), current.getType().getColor()))
+                            .append(Component.text(". Hãy dùng Tinh Chất Đá Biển để tẩy trái trước!", NamedTextColor.YELLOW))
+            ));
+            player.sendActionBar(Component.text("Đã có Trái Ác Quỷ! Dùng Tinh Chất Đá Biển để tẩy trước.", NamedTextColor.RED));
+            return false;
+        }
+
+        // Tiêu thụ 1 Trái Ác Quỷ vật lý
+        if (handItem.getAmount() > 1) {
+            handItem.setAmount(handItem.getAmount() - 1);
+        } else {
+            player.getInventory().setItemInMainHand(null);
+        }
+
+        player.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1.0, 0), 32, 0.5, 0.8, 0.5, 0.12);
+        assignFruit(player, fruit, false);
+        return true;
+    }
+
     public void announceFruitReceived(Player player, DevilFruit fruit, boolean firstJoin) {
         Title title = Title.title(
                 Component.text(fruit.getVietnameseName(), fruit.getType().getColor()),
-                Component.text(fruit.getJapaneseName() + " • " + fruit.getType().getDisplayName(), NamedTextColor.GRAY),
+                Component.text(fruit.getJapaneseName() + " • [" + fruit.getRarity().getDisplayName() + "]", fruit.getRarity().getColor()),
                 Title.Times.times(Duration.ofMillis(400), Duration.ofSeconds(3), Duration.ofMillis(600))
         );
         player.showTitle(title);
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.0f);
 
         String intro = firstJoin
-                ? "Chào mừng tới Đại Hải Trình! Bạn vừa nhận ngẫu nhiên Trái Ác Quỷ: "
-                : "Bạn đã sở hữu sức mạnh mới: ";
+                ? "Chào mừng tới Đại Hải Trình! Bạn vừa nhận Trái Ác Quỷ khởi đầu: "
+                : "Bạn vừa sở hữu sức mạnh Trái Ác Quỷ mới: ";
         player.sendMessage(plugin.prefix()
                 .append(Component.text(intro, NamedTextColor.WHITE))
-                .append(Component.text(fruit.getJapaneseName() + " (" + fruit.getVietnameseName() + ")", fruit.getType().getColor())));
+                .append(Component.text(fruit.getJapaneseName() + " (" + fruit.getVietnameseName() + ") ", fruit.getType().getColor()))
+                .append(Component.text("[" + fruit.getRarity().getDisplayName() + "]", fruit.getRarity().getColor())));
         player.sendMessage(plugin.prefix()
                 .append(Component.text("Nội tại: ", NamedTextColor.YELLOW))
                 .append(Component.text(fruit.getPassiveSummary(), NamedTextColor.GRAY)));
+        player.sendMessage(plugin.prefix()
+                .append(Component.text("Thông Thạo hiện tại: Lv.0 (đã mở Chiêu 1). Dùng ", NamedTextColor.AQUA))
+                .append(Component.text("/stats", NamedTextColor.GOLD))
+                .append(Component.text(" để mở Bảng Thuộc Tính & Kỹ Năng!", NamedTextColor.AQUA)));
     }
 
     /**
-     * Xóa Trái Ác Quỷ hiện tại của người chơi (dùng cho Đá Hải Lâu Creative hoặc lệnh /fruit clear).
+     * Xóa sạch Trái Ác Quỷ & Thông Thạo Trái, GIỮ NGUYÊN Cấp Nhân Vật, Thể Chất, Thể Lực, Cận Chiến, Bounty và Haki.
      */
     public boolean clearFruit(Player target, boolean notifySelf) {
         PlayerProfile profile = profiles.get(target.getUniqueId());
-        double maxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
+        double baseMaxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
         int maxDodges = plugin.getConfig().getInt("haki.observation.max-dodges", 3);
         if (profile == null) {
-            profile = new PlayerProfile(target.getUniqueId(), NO_FRUIT_ID, 1, 1, 1, maxStamina, maxStamina, maxDodges);
+            profile = PlayerProfile.createNewStarter(target.getUniqueId(), target.getName(), NO_FRUIT_ID, baseMaxStamina, maxDodges);
             profiles.put(target.getUniqueId(), profile);
         }
         boolean hadFruit = !NO_FRUIT_ID.equalsIgnoreCase(profile.getFruitId()) && getFruit(profile.getFruitId()) != null;
-        profile.setFruitId(NO_FRUIT_ID);
-        profile.setZoanHybridActive(false);
-        profile.setSubmergedInDeepWater(false);
+        profile.resetFruitProgressionOnly();
         storage.saveProfileAsync(profile);
         syncPlayerPluginItems(target, profile);
 
@@ -180,9 +279,9 @@ public final class FruitManager {
         if (notifySelf) {
             if (hadFruit) {
                 target.sendMessage(plugin.prefix().append(
-                        Component.text("Đã xóa sạch Trái Ác Quỷ bằng Đá Hải Lâu! Bạn không còn bị yếu khi xuống nước sâu.", NamedTextColor.AQUA)
+                        Component.text("Đã xóa sạch Trái Ác Quỷ & Thông Thạo Trái! Toàn bộ Cấp độ, Thuộc tính Thể lực, Tiền Truy Nã và Haki của bạn vẫn được giữ nguyên.", NamedTextColor.AQUA)
                 ));
-                target.sendActionBar(Component.text("Đã xóa Trái Ác Quỷ hiện tại!", NamedTextColor.AQUA));
+                target.sendActionBar(Component.text("Đã tẩy Trái Ác Quỷ! Bạn có thể ăn trái mới.", NamedTextColor.AQUA));
             } else {
                 target.sendActionBar(Component.text("Bạn hiện không mang Trái Ác Quỷ nào.", NamedTextColor.GRAY));
             }
@@ -201,7 +300,7 @@ public final class FruitManager {
     }
 
     /**
-     * Xóa item chiêu cũ (định danh qua PDC) và cấp lại đầy đủ 2-3 Item Chiêu + Item Haki + Sách Tra Cứu (+ Đá Hải Lâu nếu đang ở Creative).
+     * Đồng bộ Item Chiêu (hiển thị trạng thái mở khóa theo Cấp Thông Thạo), Item Haki (chỉ cấp loại đã mở khóa) và Sách Bách Khoa.
      */
     public void syncPlayerPluginItems(Player player, PlayerProfile profile) {
         PlayerInventory inv = player.getInventory();
@@ -216,15 +315,24 @@ public final class FruitManager {
                 ? null
                 : getFruit(profile.getFruitId());
         if (fruit != null) {
-            for (Skill skill : fruit.getSkills()) {
-                giveOrDropSafe(player, itemFactory.createSkillItem(fruit, skill));
+            List<Skill> skills = fruit.getSkills();
+            for (int i = 0; i < skills.size(); i++) {
+                boolean unlocked = profile.isSkillUnlocked(i);
+                int reqMastery = PlayerProfile.getRequiredMasteryForSkill(i);
+                giveOrDropSafe(player, itemFactory.createSkillItem(fruit, skills.get(i), i, unlocked, reqMastery));
             }
         }
 
         if (plugin.getConfig().getBoolean("general.give-haki-toggle-items-on-join", true)) {
-            giveOrDropSafe(player, itemFactory.createHakiItem(HakiType.ARMAMENT));
-            giveOrDropSafe(player, itemFactory.createHakiItem(HakiType.OBSERVATION));
-            giveOrDropSafe(player, itemFactory.createHakiItem(HakiType.CONQUEROR));
+            if (profile.isArmamentUnlocked()) {
+                giveOrDropSafe(player, itemFactory.createHakiItem(HakiType.ARMAMENT));
+            }
+            if (profile.isObservationUnlocked()) {
+                giveOrDropSafe(player, itemFactory.createHakiItem(HakiType.OBSERVATION));
+            }
+            if (profile.isConquerorUnlocked()) {
+                giveOrDropSafe(player, itemFactory.createHakiItem(HakiType.CONQUEROR));
+            }
         }
 
         if (plugin.getConfig().getBoolean("general.give-encyclopedia-book-on-join", true)) {
@@ -254,16 +362,17 @@ public final class FruitManager {
     }
 
     public PlayerProfile resetPlayerProfile(Player target) {
-        double maxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
+        double baseMaxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
         int maxDodges = plugin.getConfig().getInt("haki.observation.max-dodges", 3);
-        PlayerProfile fresh = new PlayerProfile(
+        PlayerProfile fresh = PlayerProfile.createNewStarter(
                 target.getUniqueId(),
+                target.getName(),
                 NO_FRUIT_ID,
-                1, 1, 1,
-                maxStamina, maxStamina,
+                baseMaxStamina,
                 maxDodges
         );
         profiles.put(target.getUniqueId(), fresh);
+        applyPhysicalStats(target, fresh);
         storage.saveProfileAsync(fresh);
         syncPlayerPluginItems(target, fresh);
         return fresh;

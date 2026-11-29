@@ -21,6 +21,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/skill_zushi_meteor"
         }
+      },
+      {
+        "threshold": 2087,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_magu_inugami"
+        }
       }
     ]
   }

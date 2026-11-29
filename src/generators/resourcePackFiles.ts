@@ -138,7 +138,7 @@ export function buildResourcePackBundle(config: PluginConfig): FullResourcePackB
         format_version: 2,
         header: {
           name: `${config.pluginName} PE Pack`,
-          description: `One Piece Resource Pack 16x16 Vanilla (${assets.length} vật phẩm: 32 Trái, 79 Chiêu, Haki, Sách & Đá Hải Lâu Creative) cho GeyserMC`,
+          description: `One Piece Resource Pack 16x16 Vanilla (${assets.length} vật phẩm: ${assets.filter((a) => a.group === 'fruit').length} Trái, ${assets.filter((a) => a.group === 'skill').length} Chiêu, Haki, Sách, Tinh Chất Đá Biển & Cuộn Haki) cho GeyserMC`,
           uuid: '8b2c4e10-7a11-4d8e-9b52-202626300001',
           version: [1, 1, 0],
           min_engine_version: [1, 21, 0],
@@ -258,19 +258,23 @@ export function generateResourcePackFiles(config: PluginConfig): ProjectFile[] {
   const findBedrock = (rel: string) =>
     String(bundle.bedrockPackFiles.find((f) => f.relativePath === rel)?.content ?? '{}');
 
+  const totalCount = bundle.assets.length;
+  const fruitCount = bundle.assets.filter((a) => a.group === 'fruit').length;
+  const skillCount = bundle.assets.filter((a) => a.group === 'skill').length;
+
   return [
     {
       path: 'resourcepack/java/pack.mcmeta',
       language: 'json',
       category: 'resourcepack',
-      description: 'Khai báo gói tài nguyên Java Edition 26.3 (min_format/max_format hiện đại, kèm đủ 116 ảnh 16x16).',
+      description: `Khai báo gói tài nguyên Java Edition 26.3 (min_format/max_format hiện đại, kèm đủ ${totalCount} ảnh 16x16).`,
       content: findJava('pack.mcmeta'),
     },
     {
       path: 'resourcepack/java/assets/minecraft/items/blaze_rod.json',
       language: 'json',
       category: 'resourcepack',
-      description: 'Mẫu định tuyến Java 26.3 range_dispatch cho các chiêu dùng Blaze Rod (đủ toàn bộ ~79 vật phẩm nền khi xuất gói).',
+      description: `Mẫu định tuyến Java 26.3 range_dispatch cho các chiêu dùng Blaze Rod (đủ toàn bộ ${bundle.materialCount} vật phẩm nền khi xuất gói).`,
       content: findJava('assets/minecraft/items/blaze_rod.json'),
     },
     {
@@ -291,7 +295,7 @@ export function generateResourcePackFiles(config: PluginConfig): ProjectFile[] {
       path: 'resourcepack/geyser/custom_mappings/onepiece_mappings.json',
       language: 'json',
       category: 'resourcepack',
-      description: 'File ánh xạ Geyser Custom Item API v2 đồng bộ toàn bộ 116 vật phẩm (32 Trái, 79 Chiêu, Haki, Sách & Đá Xóa Trái).',
+      description: `File ánh xạ Geyser Custom Item API v2 đồng bộ toàn bộ ${totalCount} vật phẩm (${fruitCount} Trái, ${skillCount} Chiêu, Haki, Sách & Đá Xóa Trái).`,
       content: bundle.geyserMappingJson,
     },
     {
@@ -305,7 +309,7 @@ export function generateResourcePackFiles(config: PluginConfig): ProjectFile[] {
       path: 'resourcepack/bedrock/textures/item_texture.json',
       language: 'json',
       category: 'resourcepack',
-      description: 'Bảng khai báo texture ảnh PNG 16x16 cho toàn bộ 116 vật phẩm trên Bedrock PE.',
+      description: `Bảng khai báo texture ảnh PNG 16x16 cho toàn bộ ${totalCount} vật phẩm trên Bedrock PE.`,
       content: findBedrock('textures/item_texture.json'),
     },
   ];

@@ -14,6 +14,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/fruit_yami_yami"
         }
+      },
+      {
+        "threshold": 2091,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_yami_darkmatter"
+        }
       }
     ]
   }

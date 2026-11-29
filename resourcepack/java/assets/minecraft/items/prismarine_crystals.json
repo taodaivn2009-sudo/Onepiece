@@ -14,6 +14,20 @@
           "type": "minecraft:model",
           "model": "onepiece:item/fruit_uo_seiryu"
         }
+      },
+      {
+        "threshold": 2111,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_gura_tsunami"
+        }
+      },
+      {
+        "threshold": 3102,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/seaprism_essence"
+        }
       }
     ]
   }

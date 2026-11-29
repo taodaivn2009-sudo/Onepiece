@@ -21,6 +21,13 @@
           "type": "minecraft:model",
           "model": "onepiece:item/skill_okuchi_glacier"
         }
+      },
+      {
+        "threshold": 2083,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_goro_sango"
+        }
       }
     ]
   }

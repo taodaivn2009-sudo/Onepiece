@@ -46,6 +46,7 @@ public final class ItemFactory {
     private final NamespacedKey keySkillId;
     private final NamespacedKey keyHakiType;
     private final NamespacedKey keyItemRole;
+    private final NamespacedKey keyLootRole;
 
     public ItemFactory(OnePiecePlugin plugin) {
         this.plugin = plugin;
@@ -53,6 +54,7 @@ public final class ItemFactory {
         this.keySkillId = new NamespacedKey(plugin, "skill_id");
         this.keyHakiType = new NamespacedKey(plugin, "haki_type");
         this.keyItemRole = new NamespacedKey(plugin, "item_role");
+        this.keyLootRole = new NamespacedKey(plugin, "loot_role");
     }
 
     @SuppressWarnings("deprecation")
@@ -65,21 +67,26 @@ public final class ItemFactory {
         }
     }
 
-    public ItemStack createSkillItem(DevilFruit fruit, Skill skill) {
+    public ItemStack createSkillItem(DevilFruit fruit, Skill skill, int skillIndex, boolean unlocked, int requiredMastery) {
         ItemStack item = new ItemStack(skill.getIconMaterial());
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            meta.displayName(Component.text(skill.getDisplayName(), fruit.getType().getColor())
+            String titleText = unlocked
+                    ? skill.getDisplayName()
+                    : "[KHÓA - TT." + requiredMastery + "] " + skill.getDisplayName();
+            meta.displayName(Component.text(titleText, unlocked ? fruit.getType().getColor() : NamedTextColor.RED)
                     .decoration(TextDecoration.ITALIC, false));
+            Component statusLine = unlocked
+                    ? Component.text("✔ Đã mở khóa (Chiêu " + (skillIndex + 1) + ") • [PC: Chuột phải | PE: Chạm giữ]", NamedTextColor.GREEN)
+                    : Component.text("✖ Chưa mở khóa • Cần Thông Thạo Lv." + requiredMastery + " (xem /stats)", NamedTextColor.RED);
             meta.lore(List.of(
                     Component.text(fruit.getJapaneseName() + " (" + fruit.getVietnameseName() + ")", NamedTextColor.GRAY)
                             .decoration(TextDecoration.ITALIC, false),
                     Component.text(skill.getDescription(), NamedTextColor.WHITE)
                             .decoration(TextDecoration.ITALIC, false),
-                    Component.text("Hồi chiêu: " + skill.getCooldownSeconds() + "s | Stamina: " + (int) skill.getStaminaCost(), NamedTextColor.YELLOW)
+                    Component.text("Hồi chiêu gốc: " + skill.getCooldownSeconds() + "s | Stamina: " + (int) skill.getStaminaCost(), NamedTextColor.YELLOW)
                             .decoration(TextDecoration.ITALIC, false),
-                    Component.text("[PC: Chuột phải | PE: Chạm giữ để tung chiêu]", NamedTextColor.DARK_GRAY)
-                            .decoration(TextDecoration.ITALIC, false)
+                    statusLine.decoration(TextDecoration.ITALIC, false)
             ));
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
 
@@ -90,6 +97,101 @@ public final class ItemFactory {
             pdc.set(keyItemRole, PersistentDataType.STRING, "SKILL");
             pdc.set(keyFruitId, PersistentDataType.STRING, fruit.getId());
             pdc.set(keySkillId, PersistentDataType.STRING, skill.getId());
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Trái Ác Quỷ vật lý có thể nhặt từ rương / Boss / Supply Drop và cất rương / trao đổi bình thường.
+     */
+    public ItemStack createPhysicalFruitItem(DevilFruit fruit) {
+        ItemStack item = new ItemStack(fruit.getIconMaterial());
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Trái Ác Quỷ: " + fruit.getJapaneseName(), fruit.getType().getColor())
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text(fruit.getVietnameseName() + " • Độ hiếm: " + fruit.getRarity().getDisplayName(), fruit.getRarity().getColor())
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Hệ: " + fruit.getType().getDisplayName(), NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Nội tại: " + fruit.getPassiveSummary(), NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Chỉ ăn được khi chưa có Trái Ác Quỷ (tẩy bằng Tinh Chất Đá Biển).", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để ăn Trái Ác Quỷ]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
+
+            int cmd = plugin.getConfig().getInt("custom-model-data.fruits." + fruit.getId(), 0);
+            applyResourcePackModel(meta, cmd, "fruit_" + fruit.getId());
+
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyLootRole, PersistentDataType.STRING, "FRUIT_ITEM");
+            pdc.set(keyFruitId, PersistentDataType.STRING, fruit.getId());
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Tinh Chất Đá Biển (Sinh Tồn): Rơi từ Elder Guardian / Drowned hoặc mua tại /shop.
+     * Mở GUI xác nhận 2 bước xóa Trái Ác Quỷ + Thông Thạo mà giữ nguyên Cấp, Thể Lực, Bounty & Haki.
+     */
+    public ItemStack createSeaPrismEssenceItem() {
+        ItemStack item = new ItemStack(Material.PRISMARINE_CRYSTALS);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Tinh Chất Đá Biển", NamedTextColor.AQUA)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Vật phẩm tẩy Trái Ác Quỷ an toàn (có GUI xác nhận 2 bước).", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("✖ Xóa Trái hiện tại & Cấp Thông Thạo Trái.", NamedTextColor.RED)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("✔ Giữ nguyên Cấp, Thể Chất/Thể Lực/Cận Chiến, Bounty & Haki!", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để mở GUI xác nhận]", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+
+            int cmd = plugin.getConfig().getInt("custom-model-data.haki.seaprism_essence", 3102);
+            applyResourcePackModel(meta, cmd, "seaprism_essence");
+
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyLootRole, PersistentDataType.STRING, "SEAPRISM_ESSENCE");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Cuộn Thức Tỉnh Haki Bá Vương (Endgame): Rơi từ Boss (Wither, Warden, Elder Guardian) & Rương Sự Kiện.
+     */
+    public ItemStack createConquerorScrollItem() {
+        ItemStack item = new ItemStack(Material.PAPER);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Cuộn Thức Tỉnh Haki Bá Vương", NamedTextColor.GOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Cổ thư hiếm rơi từ Boss tối thượng & Rương Sự Kiện.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Sử dụng để thức tỉnh vĩnh viễn Haki Bá Vương!", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để thức tỉnh]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+
+            int cmd = plugin.getConfig().getInt("custom-model-data.haki.conqueror_scroll", 3103);
+            applyResourcePackModel(meta, cmd, "conqueror_scroll");
+
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyLootRole, PersistentDataType.STRING, "CONQUEROR_SCROLL");
             item.setItemMeta(meta);
         }
         return item;
@@ -192,6 +294,18 @@ public final class ItemFactory {
         return item.getItemMeta().getPersistentDataContainer().get(keyItemRole, PersistentDataType.STRING);
     }
 
+    public String getLootRole(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) {
+            return null;
+        }
+        return item.getItemMeta().getPersistentDataContainer().get(keyLootRole, PersistentDataType.STRING);
+    }
+
+    public String getLootFruitId(ItemStack item) {
+        if (getLootRole(item) == null) return null;
+        return item.getItemMeta().getPersistentDataContainer().get(keyFruitId, PersistentDataType.STRING);
+    }
+
     public String getFruitId(ItemStack item) {
         if (!isPluginProtectedItem(item)) return null;
         return item.getItemMeta().getPersistentDataContainer().get(keyFruitId, PersistentDataType.STRING);
@@ -264,6 +378,15 @@ public final class HakiManager {
     }
 
     public void toggleArmament(Player player, PlayerProfile profile) {
+        if (!profile.isArmamentUnlocked()) {
+            double dmgReq = plugin.getConfig().getDouble("haki-unlock.armament-melee-damage", 500.0);
+            int killReq = plugin.getConfig().getInt("haki-unlock.armament-mob-kills", 30);
+            player.sendMessage(plugin.prefix().append(Component.text(
+                    String.format("Bạn chưa mở khóa Haki Vũ Trang! (Cận chiến: %.0f/%.0f hoặc Hạ quái: %d/%d — xem /stats)",
+                            profile.getMeleeDamageDealt(), dmgReq, profile.getMobsKilled(), killReq),
+                    NamedTextColor.RED)));
+            return;
+        }
         if (!profile.isArmamentActive()) {
             if (profile.getStamina() < 10.0) {
                 player.sendMessage(plugin.prefix().append(Component.text("Không đủ Stamina để bật Haki Vũ Trang!", NamedTextColor.RED)));
@@ -281,6 +404,14 @@ public final class HakiManager {
     }
 
     public void toggleObservation(Player player, PlayerProfile profile) {
+        if (!profile.isObservationUnlocked()) {
+            double req = plugin.getConfig().getDouble("haki-unlock.observation-damage-taken", 300.0);
+            player.sendMessage(plugin.prefix().append(Component.text(
+                    String.format("Bạn chưa mở khóa Haki Quan Sát! (Hứng chịu sát thương: %.0f/%.0f — xem /stats)",
+                            profile.getDamageTaken(), req),
+                    NamedTextColor.RED)));
+            return;
+        }
         boolean next = !profile.isObservationActive();
         profile.setObservationActive(next);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.9f, next ? 1.4f : 0.8f);
@@ -293,6 +424,12 @@ public final class HakiManager {
     }
 
     public void triggerConqueror(Player player, PlayerProfile profile) {
+        if (!profile.isConquerorUnlocked()) {
+            player.sendMessage(plugin.prefix().append(Component.text(
+                    "Bạn chưa thức tỉnh Haki Bá Vương! Hãy săn Cuộn Haki Bá Vương từ Boss (Wither, Warden, Elder Guardian) hoặc Rương Sự Kiện.",
+                    NamedTextColor.GOLD)));
+            return;
+        }
         double rem = profile.getRemainingCooldownSeconds("haki_conqueror");
         if (rem > 0) {
             player.sendActionBar(Component.text(String.format("Haki Bá Vương đang hồi: %.1fs", rem), NamedTextColor.RED));
@@ -374,8 +511,12 @@ public final class HakiManager {
     public void updateStaminaHud(Player player, PlayerProfile profile) {
         double ratio = Math.max(0.0, Math.min(1.0, profile.getStamina() / profile.getMaxStamina()));
         StringBuilder status = new StringBuilder();
-        status.append("Stamina: ").append((int) Math.round(profile.getStamina()))
+        status.append("Lv.").append(profile.getCharacterLevel())
+                .append(" | Stamina: ").append((int) Math.round(profile.getStamina()))
                 .append("/").append((int) Math.round(profile.getMaxStamina()));
+        if (fruitManager.getFruit(profile.getFruitId()) != null) {
+            status.append(" | TT.").append(profile.getFruitMastery());
+        }
         if (profile.isArmamentActive()) status.append(" | [Vu Trang]");
         if (profile.isObservationActive()) status.append(" | [Quan Sat: ").append(profile.getObservationDodges()).append("]");
         if (profile.isZoanHybridActive()) status.append(" | [Ban Thu]");
@@ -880,6 +1021,7 @@ public final class PlayerLifecycleListener implements Listener {
             if (!player.isOnline()) return;
             PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
             if (profile != null) {
+                fruitManager.applyPhysicalStats(player, profile);
                 profile.addStamina(profile.getMaxStamina());
                 fruitManager.syncPlayerPluginItems(player, profile);
             }
@@ -1013,9 +1155,11 @@ import com.onepiece.fruits.OnePiecePlugin;
 import com.onepiece.fruits.book.EncyclopediaGUI;
 import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.fruit.Skill;
+import com.onepiece.fruits.gui.SeaPrismConfirmGUI;
 import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
+import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.model.HakiType;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
@@ -1037,14 +1181,19 @@ public final class SkillInteractListener implements Listener {
     private final HakiManager hakiManager;
     private final ItemFactory itemFactory;
     private final EncyclopediaGUI encyclopediaGUI;
+    private final SeaPrismConfirmGUI seaPrismConfirmGUI;
+    private final ProgressionManager progressionManager;
 
     public SkillInteractListener(OnePiecePlugin plugin, FruitManager fruitManager, HakiManager hakiManager,
-                                 ItemFactory itemFactory, EncyclopediaGUI encyclopediaGUI) {
+                                 ItemFactory itemFactory, EncyclopediaGUI encyclopediaGUI,
+                                 SeaPrismConfirmGUI seaPrismConfirmGUI, ProgressionManager progressionManager) {
         this.plugin = plugin;
         this.fruitManager = fruitManager;
         this.hakiManager = hakiManager;
         this.itemFactory = itemFactory;
         this.encyclopediaGUI = encyclopediaGUI;
+        this.seaPrismConfirmGUI = seaPrismConfirmGUI;
+        this.progressionManager = progressionManager;
     }
 
     @EventHandler
@@ -1060,11 +1209,11 @@ public final class SkillInteractListener implements Listener {
         }
 
         ItemStack item = event.getItem();
-        if (!itemFactory.isPluginProtectedItem(item)) {
+        if (item == null || item.getType().isAir()) {
             return;
         }
 
-        // Hủy tung chiêu nếu người chơi đang bấm vào block có chức năng (rương, cửa, nút, bàn chế tạo...)
+        // Hủy tương tác nếu người chơi đang bấm vào block có chức năng (rương, cửa, nút, bàn chế tạo...)
         if (action == Action.RIGHT_CLICK_BLOCK) {
             Block clicked = event.getClickedBlock();
             if (clicked != null && clicked.getType().isInteractable()) {
@@ -1072,8 +1221,39 @@ public final class SkillInteractListener implements Listener {
             }
         }
 
-        event.setCancelled(true);
         Player player = event.getPlayer();
+
+        // 1. Xử lý vật phẩm tiêu thụ/nhặt được (Trái Ác Quỷ vật lý, Tinh Chất Đá Biển, Cuộn Haki Bá Vương)
+        String lootRole = itemFactory.getLootRole(item);
+        if (lootRole != null) {
+            event.setCancelled(true);
+            switch (lootRole) {
+                case "FRUIT_ITEM" -> {
+                    String fruitId = itemFactory.getLootFruitId(item);
+                    DevilFruit fruit = fruitManager.getFruit(fruitId);
+                    if (fruit != null) {
+                        fruitManager.eatPhysicalFruit(player, fruit, item);
+                    }
+                }
+                case "SEAPRISM_ESSENCE" -> seaPrismConfirmGUI.open(player);
+                case "CONQUEROR_SCROLL" -> {
+                    PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
+                    if (profile != null) {
+                        progressionManager.unlockConquerorFromScroll(player, profile, item);
+                    }
+                }
+                default -> {
+                }
+            }
+            return;
+        }
+
+        // 2. Xử lý vật phẩm soulbound (Chiêu, Haki, Sách, Đá Hải Lâu Creative)
+        if (!itemFactory.isPluginProtectedItem(item)) {
+            return;
+        }
+
+        event.setCancelled(true);
         String role = itemFactory.getItemRole(item);
         if (role == null) return;
 
@@ -1130,6 +1310,17 @@ public final class SkillInteractListener implements Listener {
         Skill skill = fruit.getSkillById(skillId);
         if (skill == null) return;
 
+        // Kiểm tra mốc Cấp Thông Thạo mở khóa chiêu (0 / 25 / 60 / 85 / 110)
+        int skillIndex = fruit.getSkillIndex(skill.getId());
+        if (skillIndex >= 0 && !profile.isSkillUnlocked(skillIndex)) {
+            int req = PlayerProfile.getRequiredMasteryForSkill(skillIndex);
+            player.sendActionBar(Component.text(
+                    "Chiêu chưa mở khóa! Cần Thông Thạo Lv." + req + " (Hiện có: Lv." + profile.getFruitMastery() + ")",
+                    NamedTextColor.RED
+            ));
+            return;
+        }
+
         double remaining = profile.getRemainingCooldownSeconds(skill.getId());
         if (remaining > 0) {
             player.sendActionBar(Component.text(
@@ -1149,7 +1340,8 @@ public final class SkillInteractListener implements Listener {
 
         if (skill.execute(plugin, player, profile)) {
             profile.consumeStamina(skill.getStaminaCost());
-            profile.setCooldownSeconds(skill.getId(), skill.getCooldownSeconds());
+            double effectiveCd = Math.max(1.0, skill.getCooldownSeconds() * profile.getMasteryCooldownMultiplier());
+            profile.setCooldownSeconds(skill.getId(), effectiveCd);
         }
     }
 }
@@ -1159,13 +1351,14 @@ public final class SkillInteractListener implements Listener {
       path: 'src/main/java/com/onepiece/fruits/listener/CombatListener.java',
       language: 'java',
       category: 'java',
-      description: 'Xử lý chiến đấu: Miễn nhiễm Logia vs Haki Vũ Trang, Né đòn Haki Quan Sát, Yami dị biệt, nội tại Yomi/Doku/Bomu/Gomu.',
+      description: 'Xử lý chiến đấu: Sát thương Cận Chiến, Haki Vũ Trang, tự mở khóa Haki Vũ Trang & Quan Sát, Miễn nhiễm Logia, Né đòn Quan Sát, Yami & Yomi.',
       content: `package com.onepiece.fruits.listener;
 
 import com.onepiece.fruits.OnePiecePlugin;
 import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
+import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -1174,6 +1367,7 @@ import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
@@ -1188,11 +1382,14 @@ public final class CombatListener implements Listener {
     private final OnePiecePlugin plugin;
     private final FruitManager fruitManager;
     private final HakiManager hakiManager;
+    private final ProgressionManager progressionManager;
 
-    public CombatListener(OnePiecePlugin plugin, FruitManager fruitManager, HakiManager hakiManager) {
+    public CombatListener(OnePiecePlugin plugin, FruitManager fruitManager,
+                          HakiManager hakiManager, ProgressionManager progressionManager) {
         this.plugin = plugin;
         this.fruitManager = fruitManager;
         this.hakiManager = hakiManager;
+        this.progressionManager = progressionManager;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -1200,10 +1397,24 @@ public final class CombatListener implements Listener {
         Player attacker = resolvePlayerAttacker(event.getDamager());
         PlayerProfile attackerProfile = attacker != null ? fruitManager.getCachedProfile(attacker.getUniqueId()) : null;
 
-        // Tăng sát thương nếu kẻ tấn công bật Haki Vũ Trang
-        if (attackerProfile != null && attackerProfile.isArmamentActive()) {
-            double mult = plugin.getConfig().getDouble("haki.armament.damage-multiplier", 1.35);
-            event.setDamage(event.getDamage() * mult);
+        boolean directMelee = event.getDamager() instanceof Player
+                && (event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK
+                || event.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK);
+
+        // Cộng sát thương Thuộc Tính Cận Chiến (Melee) & Haki Vũ Trang
+        if (attackerProfile != null) {
+            if (directMelee && attackerProfile.getMeleeStat() > 0) {
+                event.setDamage(event.getDamage() + (attackerProfile.getMeleeStat() * 0.8));
+            }
+            if (attackerProfile.isArmamentActive()) {
+                double mult = plugin.getConfig().getDouble("haki.armament.damage-multiplier", 1.35);
+                double meleeHakiBonus = attackerProfile.getMeleeStat() * 0.35;
+                event.setDamage((event.getDamage() * mult) + meleeHakiBonus);
+            }
+            // Tích lũy sát thương cận chiến để tự mở khóa Haki Vũ Trang
+            if (directMelee && event.getEntity() instanceof LivingEntity && !event.getEntity().equals(attacker)) {
+                progressionManager.recordMeleeDamage(attacker, attackerProfile, event.getDamage());
+            }
         }
 
         if (!(event.getEntity() instanceof Player defender)) {
@@ -1262,50 +1473,57 @@ public final class CombatListener implements Listener {
         PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
         if (profile == null) return;
         DevilFruit fruit = fruitManager.getFruit(profile.getFruitId());
-        if (fruit == null) return;
 
         EntityDamageEvent.DamageCause cause = event.getCause();
 
         // Miễn nhiễm nguyên tố theo từng Trái Ác Quỷ
-        if (fruit.isImmuneToFire() && (cause == EntityDamageEvent.DamageCause.FIRE
-                || cause == EntityDamageEvent.DamageCause.FIRE_TICK
-                || cause == EntityDamageEvent.DamageCause.LAVA)) {
-            event.setCancelled(true);
-            return;
-        }
-        if (fruit.isImmuneToPoison() && (cause == EntityDamageEvent.DamageCause.POISON
-                || cause == EntityDamageEvent.DamageCause.WITHER)) {
-            event.setCancelled(true);
-            return;
-        }
-        if (fruit.isImmuneToExplosion() && (cause == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
-                || cause == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION)) {
-            event.setCancelled(true);
-            return;
-        }
-        if (fruit.isImmuneToLightning() && cause == EntityDamageEvent.DamageCause.LIGHTNING) {
-            event.setCancelled(true);
-            return;
-        }
-        if ("gomu_gomu".equals(fruit.getId()) && cause == EntityDamageEvent.DamageCause.FALL) {
-            event.setDamage(event.getDamage() * 0.25);
+        if (fruit != null) {
+            if (fruit.isImmuneToFire() && (cause == EntityDamageEvent.DamageCause.FIRE
+                    || cause == EntityDamageEvent.DamageCause.FIRE_TICK
+                    || cause == EntityDamageEvent.DamageCause.LAVA)) {
+                event.setCancelled(true);
+                return;
+            }
+            if (fruit.isImmuneToPoison() && (cause == EntityDamageEvent.DamageCause.POISON
+                    || cause == EntityDamageEvent.DamageCause.WITHER)) {
+                event.setCancelled(true);
+                return;
+            }
+            if (fruit.isImmuneToExplosion() && (cause == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
+                    || cause == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION)) {
+                event.setCancelled(true);
+                return;
+            }
+            if (fruit.isImmuneToLightning() && cause == EntityDamageEvent.DamageCause.LIGHTNING) {
+                event.setCancelled(true);
+                return;
+            }
+            if ("gomu_gomu".equals(fruit.getId()) && cause == EntityDamageEvent.DamageCause.FALL) {
+                event.setDamage(event.getDamage() * 0.25);
+            }
+
+            // Nội tại Yomi Yomi no Mi: Tự hồi sinh 1 lần khi nhận đòn chí tử (cooldown 180s)
+            if ("yomi_yomi".equals(fruit.getId())
+                    && !profile.isSubmergedInDeepWater()
+                    && profile.canUseYomiRevive()
+                    && player.getHealth() - event.getFinalDamage() <= 0.0) {
+                event.setCancelled(true);
+                profile.markYomiReviveUsed(180);
+                AttributeInstance maxAttr = player.getAttribute(Attribute.MAX_HEALTH);
+                double maxHp = maxAttr != null ? maxAttr.getValue() : 20.0;
+                player.setHealth(Math.max(4.0, maxHp * 0.5));
+                player.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, player.getLocation().add(0, 1, 0), 35, 0.7, 1.0, 0.7, 0.06);
+                player.getWorld().playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.2f);
+                player.sendMessage(plugin.prefix().append(
+                        Component.text("Yomi Yomi no Mi: Linh hồn bạn đã quay trở lại thân xác! (Hồi chiêu 180s)", NamedTextColor.AQUA)
+                ));
+                return;
+            }
         }
 
-        // Nội tại Yomi Yomi no Mi: Tự hồi sinh 1 lần khi nhận đòn chí tử (cooldown 180s)
-        if ("yomi_yomi".equals(fruit.getId())
-                && !profile.isSubmergedInDeepWater()
-                && profile.canUseYomiRevive()
-                && player.getHealth() - event.getFinalDamage() <= 0.0) {
-            event.setCancelled(true);
-            profile.markYomiReviveUsed(180);
-            AttributeInstance maxAttr = player.getAttribute(Attribute.MAX_HEALTH);
-            double maxHp = maxAttr != null ? maxAttr.getValue() : 20.0;
-            player.setHealth(Math.max(4.0, maxHp * 0.5));
-            player.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, player.getLocation().add(0, 1, 0), 35, 0.7, 1.0, 0.7, 0.06);
-            player.getWorld().playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.2f);
-            player.sendMessage(plugin.prefix().append(
-                    Component.text("Yomi Yomi no Mi: Linh hồn bạn đã quay trở lại thân xác! (Hồi chiêu 180s)", NamedTextColor.AQUA)
-            ));
+        // Tích lũy sát thương sống sót để tự mở khóa Haki Quan Sát
+        if (!event.isCancelled() && player.getHealth() - event.getFinalDamage() > 0.0) {
+            progressionManager.recordDamageTaken(player, profile, Math.min(20.0, event.getFinalDamage()));
         }
     }
 
@@ -1337,6 +1555,8 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -1348,6 +1568,7 @@ public final class PassiveTickTask extends BukkitRunnable {
     private final OnePiecePlugin plugin;
     private final FruitManager fruitManager;
     private final HakiManager hakiManager;
+    private int tickCycle = 0;
 
     public PassiveTickTask(OnePiecePlugin plugin, FruitManager fruitManager, HakiManager hakiManager) {
         this.plugin = plugin;
@@ -1357,9 +1578,10 @@ public final class PassiveTickTask extends BukkitRunnable {
 
     @Override
     public void run() {
+        tickCycle++;
         boolean waterEnabled = plugin.getConfig().getBoolean("water-weakness.enabled", true);
         double sinkVel = plugin.getConfig().getDouble("water-weakness.sink-velocity", 0.14);
-        double regenHalfSec = plugin.getConfig().getDouble("stamina.regen-per-second", 8.0) * 0.5;
+        double baseRegenPerSec = plugin.getConfig().getDouble("stamina.regen-per-second", 8.0);
         double armamentDrainHalfSec = plugin.getConfig().getDouble("haki.armament.drain-per-second", 5.0) * 0.5;
         int maxDodges = plugin.getConfig().getInt("haki.observation.max-dodges", 3);
         long rechargeMs = plugin.getConfig().getLong("haki.observation.dodge-recharge-seconds", 12L) * 1000L;
@@ -1385,7 +1607,7 @@ public final class PassiveTickTask extends BukkitRunnable {
                 }
             }
 
-            // 2. Quản lý Stamina (Haki Vũ Trang & Zoan Bán Thú trừ nhẹ, tắt thì hồi)
+            // 2. Quản lý Stamina (tốc độ hồi tăng theo Thuộc Tính Thể Lực)
             double drain = 0.0;
             if (profile.isArmamentActive()) {
                 drain += armamentDrainHalfSec;
@@ -1408,7 +1630,18 @@ public final class PassiveTickTask extends BukkitRunnable {
                     }
                 }
             } else if (!deepWater) {
+                double regenHalfSec = (baseRegenPerSec + (profile.getStaminaStat() * 0.8)) * 0.5;
                 profile.addStamina(regenHalfSec);
+            }
+
+            // 2b. Hồi máu thưởng từ Thuộc Tính Thể Chất (mỗi 1 giây khi không ở dưới nước sâu)
+            if (tickCycle % 2 == 0 && !deepWater && !player.isDead() && profile.getVitality() > 0 && player.getFoodLevel() >= 10) {
+                AttributeInstance maxHpAttr = player.getAttribute(Attribute.MAX_HEALTH);
+                double maxHp = maxHpAttr != null ? maxHpAttr.getValue() : 20.0;
+                if (player.getHealth() > 0.0 && player.getHealth() < maxHp) {
+                    double heal = Math.min(2.0, profile.getVitality() * 0.08);
+                    player.setHealth(Math.min(maxHp, player.getHealth() + heal));
+                }
             }
 
             // 3. Hồi lượt né đòn Haki Quan Sát
@@ -1797,6 +2030,7 @@ import com.onepiece.fruits.book.EncyclopediaGUI;
 import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.fruit.Skill;
 import com.onepiece.fruits.manager.FruitManager;
+import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -1880,14 +2114,24 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
 
         sender.sendMessage(Component.text("========================================", NamedTextColor.DARK_GRAY));
         sender.sendMessage(Component.text("  HỒ SƠ HẢI TẶC: ", NamedTextColor.GOLD)
-                .append(Component.text(target.getName(), NamedTextColor.WHITE)));
+                .append(Component.text(target.getName() + " (Lv." + profile.getCharacterLevel() + ")", NamedTextColor.WHITE)));
         sender.sendMessage(Component.text("========================================", NamedTextColor.DARK_GRAY));
+
+        sender.sendMessage(Component.text("• Tiền Truy Nã: ", NamedTextColor.GRAY)
+                .append(Component.text(ProgressionManager.formatBounty(profile.getBounty()), NamedTextColor.GOLD)));
+        sender.sendMessage(Component.text("• Thuộc Tính Thể Lực (Vĩnh Viễn): ", NamedTextColor.GRAY)
+                .append(Component.text("Thể Chất " + profile.getVitality()
+                        + " | Thể Lực " + profile.getStaminaStat()
+                        + " | Cận Chiến " + profile.getMeleeStat()
+                        + " (Điểm dư: " + profile.getStatPoints() + ")", NamedTextColor.GREEN)));
 
         if (fruit != null) {
             sender.sendMessage(Component.text("• Trái Ác Quỷ: ", NamedTextColor.GRAY)
-                    .append(Component.text(fruit.getJapaneseName() + " (" + fruit.getVietnameseName() + ")", fruit.getType().getColor())));
-            sender.sendMessage(Component.text("• Hệ: ", NamedTextColor.GRAY)
-                    .append(Component.text(fruit.getType().getDisplayName(), fruit.getType().getColor())));
+                    .append(Component.text(fruit.getJapaneseName() + " (" + fruit.getVietnameseName() + ") ", fruit.getType().getColor()))
+                    .append(Component.text("[" + fruit.getRarity().getDisplayName() + "]", fruit.getRarity().getColor())));
+            sender.sendMessage(Component.text("• Thông Thạo Trái: ", NamedTextColor.GRAY)
+                    .append(Component.text("Lv." + profile.getFruitMastery()
+                            + String.format(" (%.0f/%.0f XP)", profile.getFruitMasteryXp(), profile.getXpForNextMasteryLevel()), NamedTextColor.GOLD)));
             sender.sendMessage(Component.text("• Nội tại: ", NamedTextColor.GRAY)
                     .append(Component.text(fruit.getPassiveSummary(), NamedTextColor.WHITE)));
         } else {
@@ -1900,33 +2144,20 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
                 .append(Component.text(buildBar(profile.getStamina(), profile.getMaxStamina()), NamedTextColor.GOLD)));
 
         sender.sendMessage(Component.text("• Haki Vũ Trang: ", NamedTextColor.GRAY)
-                .append(Component.text("Lv." + profile.getArmamentLevel(), NamedTextColor.RED))
-                .append(Component.text(profile.isArmamentActive() ? " [Đang bật]" : " [Đang tắt]",
-                        profile.isArmamentActive() ? NamedTextColor.GREEN : NamedTextColor.DARK_GRAY)));
+                .append(profile.isArmamentUnlocked()
+                        ? Component.text("Lv." + profile.getArmamentLevel() + (profile.isArmamentActive() ? " [Đang bật]" : " [Đã mở]"), NamedTextColor.RED)
+                        : Component.text("[Chưa mở khóa — xem /stats]", NamedTextColor.DARK_GRAY)));
 
         sender.sendMessage(Component.text("• Haki Quan Sát: ", NamedTextColor.GRAY)
-                .append(Component.text("Lv." + profile.getObservationLevel(), NamedTextColor.AQUA))
-                .append(Component.text(profile.isObservationActive() ? " [Đang bật]" : " [Đang tắt]",
-                        profile.isObservationActive() ? NamedTextColor.GREEN : NamedTextColor.DARK_GRAY))
-                .append(Component.text(" · Né đòn: " + profile.getObservationDodges() + "/" + maxDodges, NamedTextColor.GRAY)));
+                .append(profile.isObservationUnlocked()
+                        ? Component.text("Lv." + profile.getObservationLevel() + (profile.isObservationActive() ? " [Đang bật]" : " [Đã mở]")
+                                + " · Né: " + profile.getObservationDodges() + "/" + maxDodges, NamedTextColor.AQUA)
+                        : Component.text("[Chưa mở khóa — xem /stats]", NamedTextColor.DARK_GRAY)));
 
         sender.sendMessage(Component.text("• Haki Bá Vương: ", NamedTextColor.GRAY)
-                .append(Component.text("Lv." + profile.getConquerorLevel(), NamedTextColor.GOLD))
-                .append(Component.text(conqCd > 0 ? String.format(" [Hồi: %.1fs]", conqCd) : " [Sẵn sàng]",
-                        conqCd > 0 ? NamedTextColor.RED : NamedTextColor.GREEN)));
-
-        if (fruit != null) {
-            sender.sendMessage(Component.text("• Chiêu thức:", NamedTextColor.GRAY));
-            for (Skill skill : fruit.getSkills()) {
-                double rem = profile.getRemainingCooldownSeconds(skill.getId());
-                Component status = rem > 0
-                        ? Component.text(String.format(" [Hồi %.1fs]", rem), NamedTextColor.RED)
-                        : Component.text(" [Sẵn sàng]", NamedTextColor.GREEN);
-                sender.sendMessage(Component.text("   - " + skill.getDisplayName(), NamedTextColor.YELLOW)
-                        .append(Component.text(" (CD " + (int) skill.getCooldownSeconds() + "s · ST " + (int) skill.getStaminaCost() + ")", NamedTextColor.DARK_GRAY))
-                        .append(status));
-            }
-        }
+                .append(profile.isConquerorUnlocked()
+                        ? Component.text("Lv." + profile.getConquerorLevel() + (conqCd > 0 ? String.format(" [Hồi: %.1fs]", conqCd) : " [Sẵn sàng]"), NamedTextColor.GOLD)
+                        : Component.text("[Chưa thức tỉnh — cần Cuộn Haki Bá Vương]", NamedTextColor.DARK_GRAY)));
 
         if (profile.isSubmergedInDeepWater()) {
             sender.sendMessage(Component.text("⚠ Trạng thái: Đang chìm dưới nước sâu (Năng lực bị khóa)", NamedTextColor.BLUE));
@@ -1934,7 +2165,7 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(Component.text("⚠ Trạng thái: Đang bị bóng tối Yami vô hiệu hóa", NamedTextColor.DARK_PURPLE));
         }
 
-        sender.sendMessage(Component.text("Mẹo: Dùng /skills xem chi tiết chiêu · /syncitems nhận lại đồ · /codex mở sách", NamedTextColor.DARK_GRAY));
+        sender.sendMessage(Component.text("Lệnh hữu ích: /stats (Bảng thuộc tính) · /bounty top · /shop · /skills · /syncitems · /codex", NamedTextColor.DARK_GRAY));
         return true;
     }
 
@@ -1956,23 +2187,34 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        player.sendMessage(Component.text("====== CHIÊU THỨC: " + fruit.getJapaneseName() + " ======", fruit.getType().getColor()));
-        for (Skill skill : fruit.getSkills()) {
+        player.sendMessage(Component.text("====== CHIÊU THỨC: " + fruit.getJapaneseName()
+                + " (Thông Thạo Lv." + profile.getFruitMastery() + ") ======", fruit.getType().getColor()));
+        List<Skill> skills = fruit.getSkills();
+        for (int i = 0; i < skills.size(); i++) {
+            Skill skill = skills.get(i);
+            boolean unlocked = profile.isSkillUnlocked(i);
+            int req = PlayerProfile.getRequiredMasteryForSkill(i);
             double rem = profile.getRemainingCooldownSeconds(skill.getId());
-            Component state = rem > 0
-                    ? Component.text(String.format("Đang hồi %.1fs", rem), NamedTextColor.RED)
-                    : Component.text("Sẵn sàng", NamedTextColor.GREEN);
-            player.sendMessage(Component.text("• " + skill.getDisplayName() + " ", NamedTextColor.GOLD)
+            Component state;
+            if (!unlocked) {
+                state = Component.text("KHÓA - Cần Thông Thạo Lv." + req, NamedTextColor.RED);
+            } else if (rem > 0) {
+                state = Component.text(String.format("Đang hồi %.1fs", rem), NamedTextColor.YELLOW);
+            } else {
+                state = Component.text("Sẵn sàng", NamedTextColor.GREEN);
+            }
+            double effCd = Math.max(1.0, skill.getCooldownSeconds() * profile.getMasteryCooldownMultiplier());
+            player.sendMessage(Component.text("• Chiêu " + (i + 1) + ": " + skill.getDisplayName() + " ", NamedTextColor.GOLD)
                     .append(Component.text("[", NamedTextColor.DARK_GRAY))
                     .append(state)
                     .append(Component.text("]", NamedTextColor.DARK_GRAY)));
             player.sendMessage(Component.text("  " + skill.getDescription(), NamedTextColor.WHITE));
             player.sendMessage(Component.text(
-                    "  Hồi chiêu: " + (int) skill.getCooldownSeconds() + "s | Tiêu hao: " + (int) skill.getStaminaCost() + " Stamina",
+                    String.format("  Hồi chiêu: %.1fs | Tiêu hao: %d Stamina", effCd, (int) skill.getStaminaCost()),
                     NamedTextColor.GRAY
             ));
         }
-        player.sendMessage(Component.text("Nếu thiếu vật phẩm chiêu trên Hotbar, gõ /syncitems để nhận lại.", NamedTextColor.DARK_GRAY));
+        player.sendMessage(Component.text("Gõ /stats để xem tiến độ mở khóa · /syncitems để nhận lại vật phẩm.", NamedTextColor.DARK_GRAY));
         return true;
     }
 
@@ -1998,7 +2240,7 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
         syncCooldowns.put(player.getUniqueId(), now);
         fruitManager.syncPlayerPluginItems(player, profile);
         player.sendMessage(plugin.prefix().append(
-                Component.text("Đã đồng bộ lại toàn bộ Item Chiêu, 3 Haki và Sách Bách Khoa vào túi đồ!", NamedTextColor.GREEN)
+                Component.text("Đã đồng bộ lại toàn bộ Item Chiêu, Haki đã mở khóa và Sách Bách Khoa vào túi đồ!", NamedTextColor.GREEN)
         ));
         return true;
     }
@@ -2042,18 +2284,23 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
       path: 'src/main/java/com/onepiece/fruits/command/AdminCommand.java',
       language: 'java',
       category: 'java',
-      description: 'Hệ thống lệnh quản trị /opadmin (inspect, givefruit, randomfruit, clearfruit, sethaki, setstamina, heal, resetcd, sync, giveremover, resetplayer, stats, reload).',
+      description: 'Hệ thống lệnh quản trị /opadmin đầy đủ (Trái vật lý, Tinh Chất Đá Biển, Cuộn Haki Bá Vương, Supply Drop, Thông Thạo, Điểm Tiềm Năng, Bounty, Haki, Stamina, Reset).',
       content: `package com.onepiece.fruits.command;
 
 import com.onepiece.fruits.OnePiecePlugin;
 import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
+import com.onepiece.fruits.manager.ItemFactory;
+import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.SupplyDropManager;
 import com.onepiece.fruits.model.FruitType;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -2066,7 +2313,9 @@ import java.util.List;
 public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "help", "inspect", "givefruit", "randomfruit", "clearfruit",
+            "help", "inspect", "givefruit", "givefruititem", "randomfruit", "clearfruit",
+            "giveessence", "givescroll", "supplydrop",
+            "setmastery", "addpoints", "setbounty",
             "sethaki", "setstamina", "heal", "resetcd", "sync",
             "giveremover", "resetplayer", "stats", "reload"
     );
@@ -2074,11 +2323,18 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     private final OnePiecePlugin plugin;
     private final FruitManager fruitManager;
     private final HakiManager hakiManager;
+    private final ItemFactory itemFactory;
+    private final SupplyDropManager supplyDropManager;
+    private final ProgressionManager progressionManager;
 
-    public AdminCommand(OnePiecePlugin plugin, FruitManager fruitManager, HakiManager hakiManager) {
+    public AdminCommand(OnePiecePlugin plugin, FruitManager fruitManager, HakiManager hakiManager,
+                        ItemFactory itemFactory, SupplyDropManager supplyDropManager, ProgressionManager progressionManager) {
         this.plugin = plugin;
         this.fruitManager = fruitManager;
         this.hakiManager = hakiManager;
+        this.itemFactory = itemFactory;
+        this.supplyDropManager = supplyDropManager;
+        this.progressionManager = progressionManager;
     }
 
     @Override
@@ -2098,8 +2354,15 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             case "help" -> sendHelp(sender);
             case "inspect" -> handleInspect(sender, args);
             case "givefruit" -> handleGiveFruit(sender, args);
+            case "givefruititem" -> handleGiveFruitItem(sender, args);
             case "randomfruit" -> handleRandomFruit(sender, args);
             case "clearfruit" -> handleClearFruit(sender, args);
+            case "giveessence" -> handleGiveEssence(sender, args);
+            case "givescroll" -> handleGiveScroll(sender, args);
+            case "supplydrop" -> handleSupplyDrop(sender);
+            case "setmastery" -> handleSetMastery(sender, args);
+            case "addpoints" -> handleAddPoints(sender, args);
+            case "setbounty" -> handleSetBounty(sender, args);
             case "sethaki" -> handleSetHaki(sender, args);
             case "setstamina" -> handleSetStamina(sender, args);
             case "heal" -> handleHeal(sender, args);
@@ -2121,31 +2384,24 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         if (profile == null) return;
 
         DevilFruit fruit = fruitManager.getFruit(profile.getFruitId());
-        int maxDodges = plugin.getConfig().getInt("haki.observation.max-dodges", 3);
-
         sender.sendMessage(Component.text("====== ADMIN INSPECT: " + target.getName() + " ======", NamedTextColor.GOLD));
-        sender.sendMessage(Component.text("UUID: ", NamedTextColor.GRAY)
-                .append(Component.text(target.getUniqueId().toString(), NamedTextColor.WHITE))
-                .append(Component.text(" | Mode: " + target.getGameMode().name(), NamedTextColor.AQUA)));
+        sender.sendMessage(Component.text("Lv." + profile.getCharacterLevel()
+                + " | Điểm=" + profile.getStatPoints()
+                + " | VIT=" + profile.getVitality()
+                + " STA=" + profile.getStaminaStat()
+                + " MEL=" + profile.getMeleeStat()
+                + " | Bounty=" + ProgressionManager.formatBounty(profile.getBounty()), NamedTextColor.GREEN));
         sender.sendMessage(Component.text("Fruit: ", NamedTextColor.GRAY)
                 .append(fruit != null
-                        ? Component.text(fruit.getId() + " (" + fruit.getJapaneseName() + " - " + fruit.getType().getDisplayName() + ")", fruit.getType().getColor())
+                        ? Component.text(fruit.getId() + " (" + fruit.getJapaneseName() + " · Thông Thạo Lv." + profile.getFruitMastery() + ")", fruit.getType().getColor())
                         : Component.text("none (Không có Trái Ác Quỷ)", NamedTextColor.AQUA)));
         sender.sendMessage(Component.text(
-                String.format("Stamina: %.1f / %.1f | Haki: Vũ Trang Lv.%d (%s), Quan Sát Lv.%d (%s, né %d/%d), Bá Vương Lv.%d",
+                String.format("Stamina: %.0f/%.0f | Haki: Vũ Trang=%s(Lv.%d), Quan Sát=%s(Lv.%d), Bá Vương=%s(Lv.%d)",
                         profile.getStamina(), profile.getMaxStamina(),
-                        profile.getArmamentLevel(), profile.isArmamentActive() ? "ON" : "OFF",
-                        profile.getObservationLevel(), profile.isObservationActive() ? "ON" : "OFF",
-                        profile.getObservationDodges(), maxDodges,
-                        profile.getConquerorLevel()),
+                        profile.isArmamentUnlocked() ? "MỞ" : "KHÓA", profile.getArmamentLevel(),
+                        profile.isObservationUnlocked() ? "MỞ" : "KHÓA", profile.getObservationLevel(),
+                        profile.isConquerorUnlocked() ? "MỞ" : "KHÓA", profile.getConquerorLevel()),
                 NamedTextColor.WHITE
-        ));
-        sender.sendMessage(Component.text(
-                "Trạng thái: Zoan=" + profile.isZoanHybridActive()
-                        + " | Nước sâu=" + profile.isSubmergedInDeepWater()
-                        + " | Yami khóa=" + profile.isFruitNullified()
-                        + String.format(" | Yomi CD=%.1fs", profile.getRemainingYomiReviveSeconds()),
-                NamedTextColor.GRAY
         ));
     }
 
@@ -2163,17 +2419,137 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         fruitManager.assignFruit(target, fruit, false);
         sender.sendMessage(plugin.prefix().append(
-                Component.text("Đã cấp " + fruit.getJapaneseName() + " cho " + target.getName() + ".", NamedTextColor.GREEN)
+                Component.text("Đã gán trực tiếp trái " + fruit.getJapaneseName() + " cho " + target.getName() + ".", NamedTextColor.GREEN)
+        ));
+    }
+
+    private void handleGiveFruitItem(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin givefruititem <player> <fruit_id>", NamedTextColor.YELLOW)));
+            return;
+        }
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin givefruititem <player> <fruit_id>");
+        if (target == null) return;
+        DevilFruit fruit = fruitManager.getFruit(args[2]);
+        if (fruit == null) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Không tồn tại fruit_id: " + args[2], NamedTextColor.RED)));
+            return;
+        }
+        target.getInventory().addItem(itemFactory.createPhysicalFruitItem(fruit));
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã trao Trái Ác Quỷ vật lý " + fruit.getJapaneseName() + " cho " + target.getName() + ".", NamedTextColor.GREEN)
+        ));
+    }
+
+    private void handleGiveEssence(CommandSender sender, String[] args) {
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin giveessence <player>");
+        if (target == null) return;
+        target.getInventory().addItem(itemFactory.createSeaPrismEssenceItem());
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã trao Tinh Chất Đá Biển cho " + target.getName() + ".", NamedTextColor.AQUA)
+        ));
+    }
+
+    private void handleGiveScroll(CommandSender sender, String[] args) {
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin givescroll <player>");
+        if (target == null) return;
+        target.getInventory().addItem(itemFactory.createConquerorScrollItem());
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã trao Cuộn Thức Tỉnh Haki Bá Vương cho " + target.getName() + ".", NamedTextColor.GOLD)
+        ));
+    }
+
+    private void handleSupplyDrop(CommandSender sender) {
+        World world = (sender instanceof Player p) ? p.getWorld() : supplyDropManager.resolveDropWorld();
+        Location loc = supplyDropManager.spawnSupplyDropNow(world);
+        if (loc != null) {
+            sender.sendMessage(plugin.prefix().append(
+                    Component.text(String.format("Đã thả Rương Sự Kiện tại X=%d, Y=%d, Z=%d!", loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()), NamedTextColor.GREEN)
+            ));
+        }
+    }
+
+    private void handleSetMastery(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin setmastery <player> <0-200>", NamedTextColor.YELLOW)));
+            return;
+        }
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin setmastery <player> <0-200>");
+        if (target == null) return;
+        PlayerProfile profile = requireProfile(sender, target);
+        if (profile == null) return;
+
+        int lvl;
+        try {
+            lvl = Integer.parseInt(args[2]);
+        } catch (NumberFormatException ex) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Thông Thạo phải là số nguyên 0-200.", NamedTextColor.RED)));
+            return;
+        }
+        profile.setFruitMastery(lvl);
+        profile.setFruitMasteryXp(0.0);
+        fruitManager.saveProfileAsync(profile);
+        fruitManager.syncPlayerPluginItems(target, profile);
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã đặt Thông Thạo Trái của " + target.getName() + " lên Lv." + profile.getFruitMastery() + ".", NamedTextColor.GREEN)
+        ));
+    }
+
+    private void handleAddPoints(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin addpoints <player> <số_điểm>", NamedTextColor.YELLOW)));
+            return;
+        }
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin addpoints <player> <số_điểm>");
+        if (target == null) return;
+        PlayerProfile profile = requireProfile(sender, target);
+        if (profile == null) return;
+
+        int pts;
+        try {
+            pts = Integer.parseInt(args[2]);
+        } catch (NumberFormatException ex) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Số điểm phải là số nguyên.", NamedTextColor.RED)));
+            return;
+        }
+        profile.addStatPoints(pts);
+        fruitManager.saveProfileAsync(profile);
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã cộng " + pts + " Điểm Tiềm Năng cho " + target.getName() + " (Tổng: " + profile.getStatPoints() + ").", NamedTextColor.GREEN)
+        ));
+    }
+
+    private void handleSetBounty(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin setbounty <player> <berry>", NamedTextColor.YELLOW)));
+            return;
+        }
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin setbounty <player> <berry>");
+        if (target == null) return;
+        PlayerProfile profile = requireProfile(sender, target);
+        if (profile == null) return;
+
+        long amount;
+        try {
+            amount = Long.parseLong(args[2]);
+        } catch (NumberFormatException ex) {
+            sender.sendMessage(plugin.prefix().append(Component.text("Số Berry phải là số nguyên dương.", NamedTextColor.RED)));
+            return;
+        }
+        profile.setBounty(amount);
+        fruitManager.saveProfileAsync(profile);
+        sender.sendMessage(plugin.prefix().append(
+                Component.text("Đã đặt Tiền Truy Nã của " + target.getName() + " thành " + ProgressionManager.formatBounty(profile.getBounty()) + ".", NamedTextColor.GOLD)
         ));
     }
 
     private void handleRandomFruit(CommandSender sender, String[] args) {
         Player target = requireOnlinePlayer(sender, args, 1, "/opadmin randomfruit <player>");
         if (target == null) return;
-        DevilFruit picked = fruitManager.getRandomFruit();
+        DevilFruit picked = fruitManager.getWeightedRandomFruit();
         fruitManager.assignFruit(target, picked, false);
         sender.sendMessage(plugin.prefix().append(
-                Component.text("Đã random trái " + picked.getJapaneseName() + " cho " + target.getName() + ".", NamedTextColor.GREEN)
+                Component.text("Đã random trái " + picked.getJapaneseName() + " [" + picked.getRarity().getDisplayName() + "] cho " + target.getName() + ".", NamedTextColor.GREEN)
         ));
     }
 
@@ -2212,10 +2588,22 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
 
         String hakiArg = args[2].toLowerCase();
         switch (hakiArg) {
-            case "armament" -> profile.setArmamentLevel(level);
-            case "observation" -> profile.setObservationLevel(level);
-            case "conqueror" -> profile.setConquerorLevel(level);
+            case "armament" -> {
+                profile.setArmamentUnlocked(true);
+                profile.setArmamentLevel(level);
+            }
+            case "observation" -> {
+                profile.setObservationUnlocked(true);
+                profile.setObservationLevel(level);
+            }
+            case "conqueror" -> {
+                profile.setConquerorUnlocked(true);
+                profile.setConquerorLevel(level);
+            }
             case "all" -> {
+                profile.setArmamentUnlocked(true);
+                profile.setObservationUnlocked(true);
+                profile.setConquerorUnlocked(true);
                 profile.setArmamentLevel(level);
                 profile.setObservationLevel(level);
                 profile.setConquerorLevel(level);
@@ -2228,11 +2616,9 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             }
         }
         fruitManager.saveProfileAsync(profile);
+        fruitManager.syncPlayerPluginItems(target, profile);
         sender.sendMessage(plugin.prefix().append(
-                Component.text("Đã đặt Haki (" + hakiArg + ") của " + target.getName() + " lên Lv." + level + ".", NamedTextColor.GREEN)
-        ));
-        target.sendMessage(plugin.prefix().append(
-                Component.text("Admin đã cập nhật cấp Haki (" + hakiArg + ") của bạn thành Lv." + level + "!", NamedTextColor.AQUA)
+                Component.text("Đã mở khóa & đặt Haki (" + hakiArg + ") của " + target.getName() + " lên Lv." + level + ".", NamedTextColor.GREEN)
         ));
     }
 
@@ -2292,9 +2678,6 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(plugin.prefix().append(
                 Component.text("Đã hồi đầy Stamina, lượt né Quan Sát và xóa toàn bộ hồi chiêu cho " + target.getName() + ".", NamedTextColor.GREEN)
         ));
-        target.sendMessage(plugin.prefix().append(
-                Component.text("Admin đã hồi đầy Stamina và làm mới toàn bộ chiêu thức cho bạn!", NamedTextColor.AQUA)
-        ));
     }
 
     private void handleResetCooldown(CommandSender sender, String[] args) {
@@ -2306,9 +2689,6 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         profile.clearAllCooldowns();
         sender.sendMessage(plugin.prefix().append(
                 Component.text("Đã xóa toàn bộ thời gian hồi chiêu của " + target.getName() + ".", NamedTextColor.GREEN)
-        ));
-        target.sendMessage(plugin.prefix().append(
-                Component.text("Toàn bộ chiêu thức & Haki của bạn đã được làm mới hồi chiêu!", NamedTextColor.AQUA)
         ));
     }
 
@@ -2347,10 +2727,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         if (target == null) return;
         fruitManager.giveFruitRemoverItem(target);
         sender.sendMessage(plugin.prefix().append(
-                Component.text("Đã cấp Đá Hải Lâu Tẩy Trái cho " + target.getName() + ".", NamedTextColor.GREEN)
-        ));
-        target.sendMessage(plugin.prefix().append(
-                Component.text("Admin đã cấp cho bạn vật phẩm Đá Hải Lâu Tẩy Trái!", NamedTextColor.AQUA)
+                Component.text("Đã cấp Đá Hải Lâu Creative cho " + target.getName() + ".", NamedTextColor.GREEN)
         ));
     }
 
@@ -2360,10 +2737,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         PlayerProfile fresh = fruitManager.resetPlayerProfile(target);
         hakiManager.updateStaminaHud(target, fresh);
         sender.sendMessage(plugin.prefix().append(
-                Component.text("Đã reset toàn bộ hồ sơ One Piece (Trái, Haki Lv.1, Stamina mặc định) của " + target.getName() + ".", NamedTextColor.GREEN)
-        ));
-        target.sendMessage(plugin.prefix().append(
-                Component.text("Hồ sơ Trái Ác Quỷ & Haki của bạn đã được Admin đặt lại mặc định.", NamedTextColor.YELLOW)
+                Component.text("Đã reset toàn bộ hồ sơ RPG One Piece của " + target.getName() + ".", NamedTextColor.GREEN)
         ));
     }
 
@@ -2401,7 +2775,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     private void handleReload(CommandSender sender) {
         plugin.reloadConfig();
-        sender.sendMessage(plugin.prefix().append(Component.text("Đã tải lại config.yml thành công!", NamedTextColor.GREEN)));
+        supplyDropManager.startScheduler();
+        sender.sendMessage(plugin.prefix().append(Component.text("Đã tải lại config.yml & lịch Supply Drop thành công!", NamedTextColor.GREEN)));
     }
 
     private Player requireOnlinePlayer(CommandSender sender, String[] args, int index, String usage) {
@@ -2427,18 +2802,13 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(Component.text("====== HỆ THỐNG LỆNH ADMIN (/opadmin) ======", NamedTextColor.GOLD));
-        sender.sendMessage(Component.text("  /opadmin inspect <player> - Soi hồ sơ Trái, Haki, Stamina & UUID", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("  /opadmin givefruit <player> <fruit_id> - Cấp 1 trong 32 Trái Ác Quỷ", NamedTextColor.YELLOW));
-        sender.sendMessage(Component.text("  /opadmin randomfruit <player> - Random lại Trái Ác Quỷ mới", NamedTextColor.YELLOW));
-        sender.sendMessage(Component.text("  /opadmin clearfruit <player> - Xóa sạch Trái Ác Quỷ", NamedTextColor.YELLOW));
-        sender.sendMessage(Component.text("  /opadmin sethaki <player> <armament|observation|conqueror|all> <1-10>", NamedTextColor.AQUA));
-        sender.sendMessage(Component.text("  /opadmin setstamina <player> <current> [max] - Đặt Stamina", NamedTextColor.AQUA));
-        sender.sendMessage(Component.text("  /opadmin heal <player> - Hồi đầy Stamina, né đòn & xóa hồi chiêu", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("  /opadmin resetcd <player> - Xóa hồi chiêu mọi chiêu thức & Haki", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("  /opadmin sync <player|all> - Cấp lại toàn bộ vật phẩm plugin", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("  /opadmin giveremover <player> - Cấp Đá Hải Lâu Tẩy Trái", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("  /opadmin resetplayer <player> - Reset hồ sơ về mặc định", NamedTextColor.RED));
-        sender.sendMessage(Component.text("  /opadmin stats | reload - Thống kê server & tải lại config.yml", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("  /opadmin inspect <player> - Soi hồ sơ RPG, Thông Thạo, Bounty & Haki", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("  /opadmin givefruit|givefruititem <player> <fruit_id> - Gán hoặc trao Trái vật lý", NamedTextColor.YELLOW));
+        sender.sendMessage(Component.text("  /opadmin giveessence|givescroll <player> - Trao Tinh Chất Đá Biển / Cuộn Bá Vương", NamedTextColor.AQUA));
+        sender.sendMessage(Component.text("  /opadmin supplydrop - Thả ngay Rương Sự Kiện tại thế giới hiện tại", NamedTextColor.GOLD));
+        sender.sendMessage(Component.text("  /opadmin setmastery <player> <0-200> | addpoints <player> <n> | setbounty <player> <berry>", NamedTextColor.GREEN));
+        sender.sendMessage(Component.text("  /opadmin sethaki <player> <type|all> <1-10> | setstamina | heal | resetcd", NamedTextColor.AQUA));
+        sender.sendMessage(Component.text("  /opadmin randomfruit|clearfruit|giveremover|sync|resetplayer|stats|reload", NamedTextColor.GRAY));
     }
 
     @Override
@@ -2452,8 +2822,9 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         String sub = args[0].toLowerCase();
         if (args.length == 2) {
-            if (List.of("inspect", "givefruit", "randomfruit", "clearfruit", "sethaki",
-                    "setstamina", "heal", "resetcd", "giveremover", "resetplayer").contains(sub)) {
+            if (List.of("inspect", "givefruit", "givefruititem", "randomfruit", "clearfruit",
+                    "giveessence", "givescroll", "setmastery", "addpoints", "setbounty",
+                    "sethaki", "setstamina", "heal", "resetcd", "giveremover", "resetplayer").contains(sub)) {
                 return matchOnlinePlayers(args[1]);
             }
             if ("sync".equals(sub)) {
@@ -2465,12 +2836,21 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 3) {
             String p = args[2].toLowerCase();
-            if ("givefruit".equals(sub)) {
+            if ("givefruit".equals(sub) || "givefruititem".equals(sub)) {
                 return fruitManager.getAllFruitIds().stream().filter(id -> id.startsWith(p)).toList();
             }
             if ("sethaki".equals(sub)) {
                 return List.of("armament", "observation", "conqueror", "all").stream()
                         .filter(h -> h.startsWith(p)).toList();
+            }
+            if ("setmastery".equals(sub)) {
+                return List.of("0", "25", "60", "85", "110").stream().filter(v -> v.startsWith(p)).toList();
+            }
+            if ("addpoints".equals(sub)) {
+                return List.of("5", "10", "30").stream().filter(v -> v.startsWith(p)).toList();
+            }
+            if ("setbounty".equals(sub)) {
+                return List.of("10000000", "50000000", "100000000").stream().filter(v -> v.startsWith(p)).toList();
             }
             if ("setstamina".equals(sub)) {
                 return List.of("100", "200", "500").stream().filter(v -> v.startsWith(p)).toList();
