@@ -96,10 +96,12 @@ public final class ProgressionManager {
 
         if (levelsGained > 0) {
             int newMastery = profile.getFruitMastery();
+            int dmgPct = (int) Math.round((profile.getMasteryDamageMultiplier() - 1.0) * 100.0);
+            int cdPct = (int) Math.round((1.0 - profile.getMasteryCooldownMultiplier()) * 100.0);
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.85f, 1.35f);
             player.sendActionBar(Component.text(
-                    String.format("Thông Thạo %s tăng lên Lv.%d! (+%d%% Sát thương chiêu)",
-                            fruit.getJapaneseName(), newMastery, Math.min(100, newMastery)),
+                    String.format("Thông Thạo %s Lv.%d! (+%d%% Sát thương | -%d%% Hồi chiêu)",
+                            fruit.getJapaneseName(), newMastery, dmgPct, cdPct),
                     NamedTextColor.GOLD
             ));
 
@@ -447,7 +449,7 @@ public final class StatsGUI implements Listener {
                             Component.text("Ancient City, Trial Chambers, Boss hoặc Supply Drop!", NamedTextColor.YELLOW)
                     )));
         } else {
-            int dmgPct = Math.min(100, profile.getFruitMastery());
+            int dmgPct = (int) Math.round((profile.getMasteryDamageMultiplier() - 1.0) * 100.0);
             int cdPct = (int) Math.round((1.0 - profile.getMasteryCooldownMultiplier()) * 100.0);
             inv.setItem(6, makeIcon(fruit.getIconMaterial(),
                     Component.text("NHÓM B: " + fruit.getJapaneseName(), fruit.getType().getColor()),
@@ -469,6 +471,7 @@ public final class StatsGUI implements Listener {
                 String tierLabel = PlayerProfile.getSkillTierLabel(i);
                 String specialDesc = PlayerProfile.getSpecialAbilitySummary(fruit.getType(), i);
                 double adjCd = DevilFruit.getTierAdjustedBaseCooldown(sk, i);
+                double effCd = Math.max(0.8, adjCd * profile.getMasteryCooldownMultiplier());
                 double adjSta = DevilFruit.getTierAdjustedStamina(sk, i);
                 List<Component> lore = new ArrayList<>();
                 lore.add(Component.text("Phân bậc: " + tierLabel, i >= 2 ? NamedTextColor.GOLD : NamedTextColor.AQUA));
@@ -476,7 +479,7 @@ public final class StatsGUI implements Listener {
                 if (specialDesc != null) {
                     lore.add(Component.text(specialDesc, NamedTextColor.LIGHT_PURPLE));
                 }
-                lore.add(Component.text(String.format("Hồi chiêu: %.1fs | Stamina: %.0f", adjCd, adjSta), NamedTextColor.YELLOW));
+                lore.add(Component.text(String.format("Hồi chiêu: %.1fs (gốc %.1fs) | Stamina: %.0f", effCd, adjCd, adjSta), NamedTextColor.YELLOW));
                 if (unlocked) {
                     lore.add(Component.text(req == 0 ? "✔ MỞ SẴN MẶC ĐỊNH (Lv.0)" : "✔ ĐÃ MỞ KHÓA (Thông Thạo Lv." + req + ")", NamedTextColor.GREEN));
                 } else {

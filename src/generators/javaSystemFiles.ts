@@ -1366,7 +1366,7 @@ public final class SkillInteractListener implements Listener {
         if (executed) {
             profile.consumeStamina(staminaCost);
             double baseCd = DevilFruit.getTierAdjustedBaseCooldown(skill, Math.max(0, skillIndex));
-            double effectiveCd = Math.max(1.0, baseCd * profile.getMasteryCooldownMultiplier());
+            double effectiveCd = Math.max(0.8, baseCd * profile.getMasteryCooldownMultiplier());
             profile.setCooldownSeconds(skill.getId(), effectiveCd);
         }
     }
@@ -2232,7 +2232,7 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
                 state = Component.text("Sẵn sàng", NamedTextColor.GREEN);
             }
             double baseCd = DevilFruit.getTierAdjustedBaseCooldown(skill, i);
-            double effCd = Math.max(1.0, baseCd * profile.getMasteryCooldownMultiplier());
+            double effCd = Math.max(0.8, baseCd * profile.getMasteryCooldownMultiplier());
             double staCost = DevilFruit.getTierAdjustedStamina(skill, i);
             player.sendMessage(Component.text("• Chiêu " + (i + 1) + " [" + tierLabel + "]: " + skill.getDisplayName() + " ", NamedTextColor.GOLD)
                     .append(Component.text("[", NamedTextColor.DARK_GRAY))
@@ -2947,7 +2947,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                         .filter(h -> h.startsWith(p)).toList();
             }
             if ("setmastery".equals(sub)) {
-                return List.of("0", "25", "60", "95").stream().filter(v -> v.startsWith(p)).toList();
+                return List.of("0", "1", "2", "3", "10", "20").stream().filter(v -> v.startsWith(p)).toList();
             }
             if ("addpoints".equals(sub)) {
                 return List.of("5", "10", "30").stream().filter(v -> v.startsWith(p)).toList();

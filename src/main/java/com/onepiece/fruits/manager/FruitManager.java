@@ -252,7 +252,7 @@ public final class FruitManager {
                 .append(Component.text("Nội tại: ", NamedTextColor.YELLOW))
                 .append(Component.text(fruit.getPassiveSummary(), NamedTextColor.GRAY)));
         player.sendMessage(plugin.prefix()
-                .append(Component.text("Thông Thạo hiện tại: Lv.0 (mở sẵn 2 chiêu đầu hồi nhanh • chiêu khóa tự ẩn tới Lv.25/60/95). Dùng ", NamedTextColor.AQUA))
+                .append(Component.text("Thông Thạo hiện tại: Lv.0 (mở sẵn 2 chiêu đầu hồi nhanh • cứ lên 1 cấp mở 1 chiêu mới, +8% sát thương & -5% hồi chiêu). Dùng ", NamedTextColor.AQUA))
                 .append(Component.text("/stats", NamedTextColor.GOLD))
                 .append(Component.text(" để xem tiến độ nâng cấp!", NamedTextColor.AQUA)));
     }

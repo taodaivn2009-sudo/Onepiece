@@ -627,7 +627,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                         .filter(h -> h.startsWith(p)).toList();
             }
             if ("setmastery".equals(sub)) {
-                return List.of("0", "25", "60", "95").stream().filter(v -> v.startsWith(p)).toList();
+                return List.of("0", "1", "2", "3", "10", "20").stream().filter(v -> v.startsWith(p)).toList();
             }
             if ("addpoints".equals(sub)) {
                 return List.of("5", "10", "30").stream().filter(v -> v.startsWith(p)).toList();

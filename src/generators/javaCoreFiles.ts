@@ -434,7 +434,7 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 2. **Giai đoạn 2 — Rèn luyện, Bảng Thuộc Tính (\`/stats\`) & Haki tự mở khóa:**
    - **Nhóm A — Thuộc Tính Thể Lực (Vĩnh viễn, giữ nguyên khi tẩy trái):** Giết quái/Boss để tăng **Cấp Nhân Vật** và nhận **Điểm Tiềm Năng** cộng vào **Thể Chất (Vitality)**, **Thể Lực (Stamina)**, **Cận Chiến (Melee)**.
    - **Haki tự thức tỉnh qua chiến đấu:** **Haki Vũ Trang** mở khi gây đủ sát thương cận chiến hoặc hạ đủ quái (đánh xuyên Logia, tăng công/thủ); **Haki Quan Sát** mở khi hứng chịu đủ sát thương (né đòn tự động + Radar khoảng cách trên ActionBar, không dùng \`Glowing\`).
-   - **Nhóm B — Trái Ác Quỷ (Xóa sạch khi tẩy trái):** Chỉ tăng **Cấp Thông Thạo** khi kết liễu quái bằng chiêu Trái (giảm 90% điểm từ lồng Spawner chống máy farm AFK). Mở khóa sẵn **Chiêu 1 & Chiêu 2 (Lv.0 — Hồi nhanh)**, nâng cấp để mở các **Chiêu Đặc Biệt**: **Chiêu 3 Đặc Biệt (Lv.25 — Kỹ năng nguyên tố/hệ)**, **Chiêu 4 Siêu Kỹ Năng (Lv.60 — Xuyên giáp & Hút sinh lực)**, **Chiêu 5 Tuyệt Kỹ Thức Tỉnh (Lv.95 — Chấn động diện rộng & Giáp Thức Tỉnh)**, đồng thời tăng sát thương và giảm hồi chiêu.
+   - **Nhóm B — Trái Ác Quỷ (Xóa sạch khi tẩy trái):** Chỉ tăng **Cấp Thông Thạo** khi kết liễu quái bằng chiêu Trái (giảm 90% điểm từ lồng Spawner chống máy farm AFK). Mở khóa sẵn **Chiêu 1 & Chiêu 2 (Lv.0 — Hồi nhanh)**, sau đó **cứ lên 1 cấp mở 1 chiêu đặc biệt mới**: **Chiêu 3 Đặc Biệt (Lv.1 — Kỹ năng nguyên tố/hệ)**, **Chiêu 4 Siêu Kỹ Năng (Lv.2 — Xuyên giáp & Hút sinh lực)**, **Chiêu 5 Tuyệt Kỹ Thức Tỉnh (Lv.3 — Chấn động diện rộng & Giáp Thức Tỉnh)**; mỗi cấp tăng **+8% sát thương** (tối đa +160%) và **giảm 5% hồi chiêu** (tối đa -50%).
 3. **Giai đoạn 3 — Săn Trái Mới & Tẩy Trái Bằng Tinh Chất Đá Biển:**
    - **Nguồn Trái Ác Quỷ vật lý:** Rơi từ rương độ khó cao (**End City, Bastion, Ancient City, Trial Chambers** — không có ở rương làng), **Rương Sự Kiện (Supply Drop)** tự thả mỗi 2.5 giờ kèm thông báo tọa độ toàn server, và **Boss (Wither, Warden, Elder Guardian)**.
    - **An toàn cho PE:** Không thể ăn 2 trái cùng lúc (hệ thống hủy hành động và báo lỗi thay vì giết người chơi khi bấm nhầm).
@@ -660,13 +660,13 @@ progression:
   max-stat-level: 50
   # Giảm 90% điểm Thông Thạo (còn 10%) từ quái sinh ra bởi lồng Spawner để chống farm AFK
   spawner-mastery-multiplier: 0.10
-  # Mốc Cấp Thông Thạo mở khóa Chiêu 1..5 (Mặc định mở sẵn 2 chiêu cơ bản hồi nhanh, nâng cấp mở chiêu đặc biệt)
+  # Mốc Cấp Thông Thạo mở khóa Chiêu 1..5 (Mặc định mở sẵn 2 chiêu cơ bản hồi nhanh, cứ lên 1 lv mở 1 chiêu đặc biệt mới)
   skill-unlock-mastery:
     - 0
     - 0
-    - 25
-    - 60
-    - 95
+    - 1
+    - 2
+    - 3
 
 haki-unlock:
   # Mở khóa Haki Vũ Trang khi đạt 1 trong 2 mốc: gây đủ sát thương cận chiến HOẶC hạ đủ quái
@@ -1261,12 +1261,11 @@ public final class PlayerProfile {
     }
 
     public static int getRequiredMasteryForSkill(int skillIndex) {
-        return switch (skillIndex) {
-            case 0, 1 -> 0;
-            case 2 -> 25;
-            case 3 -> 60;
-            default -> 95;
-        };
+        if (skillIndex <= 1) {
+            return 0;
+        }
+        // Cứ lên 1 cấp Thông Thạo mở 1 kỹ năng mới: Lv.1 -> Chiêu 3, Lv.2 -> Chiêu 4, Lv.3 -> Chiêu 5
+        return skillIndex - 1;
     }
 
     public static String getSkillTierLabel(int skillIndex) {
@@ -1311,11 +1310,13 @@ public final class PlayerProfile {
     }
 
     public double getMasteryDamageMultiplier() {
-        return 1.0 + Math.min(1.0, fruitMastery * 0.01);
+        // Mỗi cấp tăng +8% sát thương kỹ năng (tối đa +160% ở Lv.20+)
+        return 1.0 + Math.min(1.60, fruitMastery * 0.08);
     }
 
     public double getMasteryCooldownMultiplier() {
-        return Math.max(0.65, 1.0 - (fruitMastery * 0.0035));
+        // Mỗi cấp giảm 5% thời gian hồi chiêu (tối đa giảm 50% ở Lv.10+)
+        return Math.max(0.50, 1.0 - (fruitMastery * 0.05));
     }
 
     public int getCharacterLevel() {

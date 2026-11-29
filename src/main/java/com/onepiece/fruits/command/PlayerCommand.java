@@ -181,7 +181,7 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
                 state = Component.text("Sẵn sàng", NamedTextColor.GREEN);
             }
             double baseCd = DevilFruit.getTierAdjustedBaseCooldown(skill, i);
-            double effCd = Math.max(1.0, baseCd * profile.getMasteryCooldownMultiplier());
+            double effCd = Math.max(0.8, baseCd * profile.getMasteryCooldownMultiplier());
             double staCost = DevilFruit.getTierAdjustedStamina(skill, i);
             player.sendMessage(Component.text("• Chiêu " + (i + 1) + " [" + tierLabel + "]: " + skill.getDisplayName() + " ", NamedTextColor.GOLD)
                     .append(Component.text("[", NamedTextColor.DARK_GRAY))

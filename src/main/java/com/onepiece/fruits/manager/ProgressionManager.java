@@ -87,10 +87,12 @@ public final class ProgressionManager {
 
         if (levelsGained > 0) {
             int newMastery = profile.getFruitMastery();
+            int dmgPct = (int) Math.round((profile.getMasteryDamageMultiplier() - 1.0) * 100.0);
+            int cdPct = (int) Math.round((1.0 - profile.getMasteryCooldownMultiplier()) * 100.0);
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.85f, 1.35f);
             player.sendActionBar(Component.text(
-                    String.format("Thông Thạo %s tăng lên Lv.%d! (+%d%% Sát thương chiêu)",
-                            fruit.getJapaneseName(), newMastery, Math.min(100, newMastery)),
+                    String.format("Thông Thạo %s Lv.%d! (+%d%% Sát thương | -%d%% Hồi chiêu)",
+                            fruit.getJapaneseName(), newMastery, dmgPct, cdPct),
                     NamedTextColor.GOLD
             ));
 

@@ -54,7 +54,7 @@ public final class SkillEffects {
         World world = caster.getWorld();
 
         if (skillIndex == 2) {
-            // ★ CHIÊU ĐẶC BIỆT I (Mở Lv.25): Kỹ năng đặc trưng theo hệ Trái Ác Quỷ
+            // ★ CHIÊU ĐẶC BIỆT I (Mở Lv.1): Kỹ năng đặc trưng theo hệ Trái Ác Quỷ
             switch (fruit.getType()) {
                 case LOGIA -> {
                     Particle elemParticle = fruit.getLogiaParticle();
@@ -112,7 +112,7 @@ public final class SkillEffects {
         }
 
         if (skillIndex == 3) {
-            // ★★ SIÊU KỸ NĂNG (Mở Lv.60): Xuyên giáp +25%, vòng hào quang 3D, làm chậm nặng & hút sinh lực
+            // ★★ SIÊU KỸ NĂNG (Mở Lv.2): Xuyên giáp +25%, vòng hào quang 3D, làm chậm nặng & hút sinh lực
             spawnRing(world, origin, 3.0, 22, Particle.ENCHANTED_HIT, null);
             spawnRing(world, origin, 6.0, 36, Particle.ENCHANTED_HIT, null);
             world.playSound(origin, Sound.ENTITY_EVOKER_CAST_SPELL, 0.9f, 0.85f);
@@ -134,7 +134,7 @@ public final class SkillEffects {
             return;
         }
 
-        // ★★★ TUYỆT KỸ THỨC TỈNH (Mở Lv.95): Chấn động áp đảo 8 block + Giáp Thức Tỉnh 4s
+        // ★★★ TUYỆT KỸ THỨC TỈNH (Mở Lv.3): Chấn động áp đảo 8 block + Giáp Thức Tỉnh 4s
         spawnRing(world, origin, 4.5, 28, Particle.TOTEM_OF_UNDYING, null);
         spawnRing(world, origin, 8.0, 44, Particle.TOTEM_OF_UNDYING, null);
         world.spawnParticle(Particle.EXPLOSION_EMITTER, origin, 1, 0, 0, 0, 0);

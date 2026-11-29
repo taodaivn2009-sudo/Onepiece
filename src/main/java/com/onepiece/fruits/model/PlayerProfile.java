@@ -156,12 +156,11 @@ public final class PlayerProfile {
     }
 
     public static int getRequiredMasteryForSkill(int skillIndex) {
-        return switch (skillIndex) {
-            case 0, 1 -> 0;
-            case 2 -> 25;
-            case 3 -> 60;
-            default -> 95;
-        };
+        if (skillIndex <= 1) {
+            return 0;
+        }
+        // Cứ lên 1 cấp Thông Thạo mở 1 kỹ năng mới: Lv.1 -> Chiêu 3, Lv.2 -> Chiêu 4, Lv.3 -> Chiêu 5
+        return skillIndex - 1;
     }
 
     public static String getSkillTierLabel(int skillIndex) {
@@ -206,11 +205,13 @@ public final class PlayerProfile {
     }
 
     public double getMasteryDamageMultiplier() {
-        return 1.0 + Math.min(1.0, fruitMastery * 0.01);
+        // Mỗi cấp tăng +8% sát thương kỹ năng (tối đa +160% ở Lv.20+)
+        return 1.0 + Math.min(1.60, fruitMastery * 0.08);
     }
 
     public double getMasteryCooldownMultiplier() {
-        return Math.max(0.65, 1.0 - (fruitMastery * 0.0035));
+        // Mỗi cấp giảm 5% thời gian hồi chiêu (tối đa giảm 50% ở Lv.10+)
+        return Math.max(0.50, 1.0 - (fruitMastery * 0.05));
     }
 
     public int getCharacterLevel() {

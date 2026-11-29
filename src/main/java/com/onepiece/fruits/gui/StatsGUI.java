@@ -157,7 +157,7 @@ public final class StatsGUI implements Listener {
                             Component.text("Ancient City, Trial Chambers, Boss hoặc Supply Drop!", NamedTextColor.YELLOW)
                     )));
         } else {
-            int dmgPct = Math.min(100, profile.getFruitMastery());
+            int dmgPct = (int) Math.round((profile.getMasteryDamageMultiplier() - 1.0) * 100.0);
             int cdPct = (int) Math.round((1.0 - profile.getMasteryCooldownMultiplier()) * 100.0);
             inv.setItem(6, makeIcon(fruit.getIconMaterial(),
                     Component.text("NHÓM B: " + fruit.getJapaneseName(), fruit.getType().getColor()),
@@ -179,6 +179,7 @@ public final class StatsGUI implements Listener {
                 String tierLabel = PlayerProfile.getSkillTierLabel(i);
                 String specialDesc = PlayerProfile.getSpecialAbilitySummary(fruit.getType(), i);
                 double adjCd = DevilFruit.getTierAdjustedBaseCooldown(sk, i);
+                double effCd = Math.max(0.8, adjCd * profile.getMasteryCooldownMultiplier());
                 double adjSta = DevilFruit.getTierAdjustedStamina(sk, i);
                 List<Component> lore = new ArrayList<>();
                 lore.add(Component.text("Phân bậc: " + tierLabel, i >= 2 ? NamedTextColor.GOLD : NamedTextColor.AQUA));
@@ -186,7 +187,7 @@ public final class StatsGUI implements Listener {
                 if (specialDesc != null) {
                     lore.add(Component.text(specialDesc, NamedTextColor.LIGHT_PURPLE));
                 }
-                lore.add(Component.text(String.format("Hồi chiêu: %.1fs | Stamina: %.0f", adjCd, adjSta), NamedTextColor.YELLOW));
+                lore.add(Component.text(String.format("Hồi chiêu: %.1fs (gốc %.1fs) | Stamina: %.0f", effCd, adjCd, adjSta), NamedTextColor.YELLOW));
                 if (unlocked) {
                     lore.add(Component.text(req == 0 ? "✔ MỞ SẴN MẶC ĐỊNH (Lv.0)" : "✔ ĐÃ MỞ KHÓA (Thông Thạo Lv." + req + ")", NamedTextColor.GREEN));
                 } else {

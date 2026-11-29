@@ -205,7 +205,7 @@ public final class SkillInteractListener implements Listener {
         if (executed) {
             profile.consumeStamina(staminaCost);
             double baseCd = DevilFruit.getTierAdjustedBaseCooldown(skill, Math.max(0, skillIndex));
-            double effectiveCd = Math.max(1.0, baseCd * profile.getMasteryCooldownMultiplier());
+            double effectiveCd = Math.max(0.8, baseCd * profile.getMasteryCooldownMultiplier());
             profile.setCooldownSeconds(skill.getId(), effectiveCd);
         }
     }
