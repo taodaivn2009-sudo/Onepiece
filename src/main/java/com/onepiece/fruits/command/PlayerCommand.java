@@ -140,7 +140,7 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(Component.text("⚠ Trạng thái: Đang bị bóng tối Yami vô hiệu hóa", NamedTextColor.DARK_PURPLE));
         }
 
-        sender.sendMessage(Component.text("Lệnh hữu ích: /stats (Bảng thuộc tính) · /bounty top · /shop · /skills · /syncitems · /codex", NamedTextColor.DARK_GRAY));
+        sender.sendMessage(Component.text("Lệnh hữu ích: /stats · /bounty top · /shop · /pack · /skills · /syncitems · /codex", NamedTextColor.DARK_GRAY));
         return true;
     }
 

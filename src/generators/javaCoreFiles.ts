@@ -109,6 +109,47 @@ jobs:
 
 ${workflowResolveBlock}
 
+      - name: Package Resource Packs & Embed Auto-Load Metadata into JAR
+        id: build_packs
+        shell: bash
+        run: |
+          PACK_DIR="\${RUNNER_TEMP}/onepiece-packs"
+          rm -rf "$PACK_DIR"
+          mkdir -p "$PACK_DIR" src/main/resources/bundled-packs
+
+          JAVA_PACK_NAME="onepiece-java-26.3-pack.zip"
+          JAVA_PACK_PATH="\${PACK_DIR}/\${JAVA_PACK_NAME}"
+          (cd resourcepack/java && zip -rq "$JAVA_PACK_PATH" .)
+
+          PE_PACK_NAME="onepiece-pe-bedrock-pack.mcpack"
+          PE_PACK_PATH="\${PACK_DIR}/\${PE_PACK_NAME}"
+          (cd resourcepack/bedrock && zip -rq "$PE_PACK_PATH" .)
+
+          GEYSER_MAP_PATH="\${PACK_DIR}/onepiece_mappings.json"
+          cp resourcepack/geyser/custom_mappings/onepiece_mappings.json "$GEYSER_MAP_PATH"
+
+          JAVA_PACK_SHA1=$(sha1sum "$JAVA_PACK_PATH" | awk '{print $1}')
+          PE_PACK_SHA1=$(sha1sum "$PE_PACK_PATH" | awk '{print $1}')
+          GEYSER_MAP_SHA1=$(sha1sum "$GEYSER_MAP_PATH" | awk '{print $1}')
+
+          cp "$PE_PACK_PATH" "src/main/resources/bundled-packs/\${PE_PACK_NAME}"
+          cp "$GEYSER_MAP_PATH" "src/main/resources/bundled-packs/onepiece_mappings.json"
+
+          JAVA_FIXED_URL="https://github.com/\${GITHUB_REPOSITORY}/releases/latest/download/\${JAVA_PACK_NAME}"
+          cat > src/main/resources/bundled-packs/pack-meta.properties <<EOF
+          java.pack.url=\${JAVA_FIXED_URL}
+          java.pack.sha1=\${JAVA_PACK_SHA1}
+          bedrock.pack.sha1=\${PE_PACK_SHA1}
+          geyser.mapping.sha1=\${GEYSER_MAP_SHA1}
+          EOF
+
+          echo "java_pack_path=$JAVA_PACK_PATH" >> "$GITHUB_OUTPUT"
+          echo "java_pack_name=$JAVA_PACK_NAME" >> "$GITHUB_OUTPUT"
+          echo "java_pack_sha1=$JAVA_PACK_SHA1" >> "$GITHUB_OUTPUT"
+          echo "pe_pack_path=$PE_PACK_PATH" >> "$GITHUB_OUTPUT"
+          echo "pe_pack_name=$PE_PACK_NAME" >> "$GITHUB_OUTPUT"
+          echo "geyser_map_path=$GEYSER_MAP_PATH" >> "$GITHUB_OUTPUT"
+
       - name: Build Paper plugin JAR with Maven
         run: mvn -B clean package -Dpaper.api.version="\${{ steps.paper_ver.outputs.version }}"
 
@@ -173,16 +214,11 @@ ${workflowResolveBlock}
           ASSET_PATH="\${TMP_DIR}/\${ASSET_NAME}"
           cp "$SRC_JAR" "$ASSET_PATH"
 
-          JAVA_PACK_NAME="\${SAFE_REPO}-java-26.3-pack-build-\${GITHUB_RUN_NUMBER}.zip"
-          JAVA_PACK_PATH="\${TMP_DIR}/\${JAVA_PACK_NAME}"
-          (cd resourcepack/java && zip -rq "$JAVA_PACK_PATH" .)
-
-          PE_PACK_NAME="\${SAFE_REPO}-pe-bedrock-pack-build-\${GITHUB_RUN_NUMBER}.mcpack"
-          PE_PACK_PATH="\${TMP_DIR}/\${PE_PACK_NAME}"
-          (cd resourcepack/bedrock && zip -rq "$PE_PACK_PATH" .)
-
-          GEYSER_MAP_PATH="\${TMP_DIR}/onepiece_mappings.json"
-          cp resourcepack/geyser/custom_mappings/onepiece_mappings.json "$GEYSER_MAP_PATH"
+          JAVA_PACK_PATH="\${{ steps.build_packs.outputs.java_pack_path }}"
+          JAVA_PACK_NAME="\${{ steps.build_packs.outputs.java_pack_name }}"
+          PE_PACK_PATH="\${{ steps.build_packs.outputs.pe_pack_path }}"
+          PE_PACK_NAME="\${{ steps.build_packs.outputs.pe_pack_name }}"
+          GEYSER_MAP_PATH="\${{ steps.build_packs.outputs.geyser_map_path }}"
 
           for f in "$ASSET_PATH" "$JAVA_PACK_PATH" "$PE_PACK_PATH" "$GEYSER_MAP_PATH"; do
             if [ ! -f "$f" ] || [ ! -s "$f" ]; then
@@ -222,6 +258,7 @@ ${workflowResolveBlock}
           ASSET_NAME="\${{ steps.prepare_asset.outputs.asset_name }}"
           JAVA_PACK_PATH="\${{ steps.prepare_asset.outputs.java_pack_path }}"
           JAVA_PACK_NAME="\${{ steps.prepare_asset.outputs.java_pack_name }}"
+          JAVA_PACK_SHA1="\${{ steps.build_packs.outputs.java_pack_sha1 }}"
           PE_PACK_PATH="\${{ steps.prepare_asset.outputs.pe_pack_path }}"
           PE_PACK_NAME="\${{ steps.prepare_asset.outputs.pe_pack_name }}"
           GEYSER_MAP_PATH="\${{ steps.prepare_asset.outputs.geyser_map_path }}"
@@ -229,12 +266,12 @@ ${workflowResolveBlock}
           TAG="paper-jar-build-\${GITHUB_RUN_NUMBER}-\${GITHUB_RUN_ATTEMPT}"
           TITLE="Plugin & Resource Packs Build #\${GITHUB_RUN_NUMBER}"
           NOTES=$(cat <<EOF
-          Automatically built PaperMC 26.3 plugin JAR + Java & Bedrock PE 16x16 Resource Packs (162 Pixel Art items: 32 Fruits, 123 Skills, Haki & RPG Items).
+          Automatically built PaperMC 26.3 plugin JAR + Auto-Load Java & Bedrock PE 16x16 Resource Packs (162 Pixel Art items).
 
-          - **Plugin JAR:** \`\${ASSET_NAME}\` -> \`plugins/\`
-          - **Java Edition Pack (PC 26.3):** \`\${JAVA_PACK_NAME}\` -> \`resourcepacks/\`
-          - **Bedrock / PE Pack (Geyser):** \`\${PE_PACK_NAME}\` -> \`plugins/Geyser-Spigot/packs/\`
-          - **Geyser v2 Mapping:** \`onepiece_mappings.json\` -> \`plugins/Geyser-Spigot/custom_mappings/\`
+          - **Plugin JAR (Zero-Setup PC & PE):** \`\${ASSET_NAME}\` -> \`plugins/\`
+          - **Java Edition Pack (PC 26.3):** \`\${JAVA_PACK_NAME}\` (SHA-1: \`\${JAVA_PACK_SHA1}\`)
+          - **Bedrock / PE Pack (Geyser Auto-Sync):** \`\${PE_PACK_NAME}\`
+          - **Geyser v2 Mapping:** \`onepiece_mappings.json\`
           EOF
           )
 
@@ -330,6 +367,16 @@ ${workflowResolveBlock}
             <resource>
                 <directory>src/main/resources</directory>
                 <filtering>true</filtering>
+                <excludes>
+                    <exclude>bundled-packs/**</exclude>
+                </excludes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <includes>
+                    <include>bundled-packs/**</include>
+                </includes>
             </resource>
         </resources>
         <plugins>
@@ -405,6 +452,7 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | \`/skills\` | \`/chieu\`, \`/opskills\` | Xem danh sách chiêu thức của trái hiện tại, trạng thái mở/khóa theo Thông Thạo, hồi chiêu thực tế và Stamina tiêu hao. |
 | \`/syncitems\` | \`/opitems\`, \`/getitems\` | Đồng bộ và cấp lại toàn bộ Item Chiêu, Item Haki đã mở khóa và Sách Bách Khoa vào túi đồ (hồi lệnh 5 giây). |
 | \`/codex\` | \`/bachkhoa\`, \`/opbook\` | Mở nhanh Sách Bách Khoa tra cứu 126 Trái Ác Quỷ theo hệ. |
+| \`/pack\` | \`/resourcepack\`, \`/oppack\`, \`/taigoi\` | Kích hoạt tải lại gói tài nguyên 16×16 ngay trong game (PC) hoặc kiểm tra trạng thái tự nạp Geyser (PE). |
 | \`/shop\` | \`/cuahang\`, \`/opshop\` | Mở Cửa Hàng Sinh Tồn 27 ô đổi Kim Cương lấy **Tinh Chất Đá Biển**. |
 | \`/bounty [player]\` | \`/truyna\`, \`/topbounty\` | Xem mức Tiền Truy Nã (Berry) của bản thân hoặc người chơi đang online. |
 | \`/bounty top\` | \`/truyna top\`, \`/topbounty top\` | Xem Bảng Xếp Hạng **Top 10 Hải Tặc** có Tiền Truy Nã cao nhất server. |
@@ -443,7 +491,8 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | \`/opadmin sync <player\\|all>\` | Đồng bộ lại vật phẩm plugin cho 1 người chơi hoặc toàn bộ người chơi đang online. |
 | \`/opadmin resetplayer <player>\` | Reset toàn bộ hồ sơ RPG One Piece của người chơi về trạng thái ban đầu. |
 | \`/opadmin stats\` | Xem thống kê server (tổng số trái kích hoạt, người chơi online phân bổ theo hệ Logia/Zoan/Paramecia). |
-| \`/opadmin reload\` | Tải lại \`config.yml\` và khởi động lại lịch thả Rương Sự Kiện. |
+| \`/opadmin pack <status\\|syncgeyser\\|push <player\\|all>>\` | Xem trạng thái tự nạp Resource Pack PC/PE, ép đồng bộ gói PE sang Geyser hoặc gửi lại pack cho PC online. |
+| \`/opadmin reload\` | Tải lại \`config.yml\`, metadata Resource Pack và khởi động lại lịch thả Rương Sự Kiện. |
 
 #### 2. Lệnh Admin mở rộng trên \`/fruit\` & \`/myprofile\`
 
@@ -459,20 +508,19 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 
 ## 4. Phân quyền (Permissions)
 
-- \`onepiece.use\` *(mặc định: tất cả người chơi)*: Sử dụng toàn bộ nhóm lệnh Mem (\`/stats\`, \`/bounty\`, \`/shop\`, \`/myprofile\`, \`/skills\`, \`/syncitems\`, \`/codex\`, \`/fruit\`, \`/haki\`).
+- \`onepiece.use\` *(mặc định: tất cả người chơi)*: Sử dụng toàn bộ nhóm lệnh Mem (\`/stats\`, \`/bounty\`, \`/shop\`, \`/pack\`, \`/myprofile\`, \`/skills\`, \`/syncitems\`, \`/codex\`, \`/fruit\`, \`/haki\`).
 - \`onepiece.profile.others\` *(mặc định: OP)*: Cho phép xem hồ sơ của người chơi khác bằng \`/myprofile <player>\`.
 - \`onepiece.admin\` *(mặc định: OP)*: Toàn quyền quản trị hệ thống \`/opadmin\` và các lệnh Admin mở rộng.
 
 ---
 
-## 5. Hướng dẫn cài đặt từ GitHub Releases
+## 5. Cài đặt siêu gọn (Tự động nạp Resource Pack cho PC & PE)
 
-Mỗi khi code được đẩy lên nhánh \`main\`, GitHub Actions tự động biên dịch và phát hành trọn bộ 4 tệp trong mục **Releases**:
+Người chơi **PC và PE KHÔNG cần tải hay cài thủ công bất kỳ gói tài nguyên nào** — chỉ cần vào server là tự động nạp đủ 162 hình ảnh 16×16:
 
-1. **Plugin JAR (\`*-build-*.jar\`):** Chép vào thư mục \`plugins/\` của máy chủ PaperMC 26.3 (chạy trên Java 25).
-2. **Resource Pack Java (\`*-java-26.3-pack-*.zip\`):** Chép vào \`resourcepacks/\` hoặc gắn link tải trong \`server.properties\`.
-3. **Resource Pack Bedrock / PE (\`*-pe-bedrock-pack-*.mcpack\`):** Chép vào \`plugins/Geyser-Spigot/packs/\`.
-4. **Geyser Mapping (\`onepiece_mappings.json\`):** Bật \`enable-custom-content: true\` trong cấu hình Geyser và chép file vào \`plugins/Geyser-Spigot/custom_mappings/\`.
+1. Tải duy nhất file **Plugin JAR (\`*-build-*.jar\`)** từ mục **GitHub Releases** và thả vào thư mục \`plugins/\` của máy chủ **PaperMC 26.3 (Java 25)**.
+2. **Với PC (Java Edition):** Plugin đã nhúng sẵn đường dẫn cố định và mã \`SHA-1\` từ bản phát hành mới nhất, tự động gửi gói tài nguyên chồng lên (không ghi đè pack cũ của server) khi người chơi vào game.
+3. **Với PE (Bedrock / Geyser):** Khi server khởi động, plugin tự động giải nén sẵn \`onepiece-pe-bedrock-pack.mcpack\` vào \`plugins/Geyser-Spigot/packs/\` và \`onepiece_mappings.json\` vào \`plugins/Geyser-Spigot/custom_mappings/\`. Chỉ cần bật \`enable-custom-content: true\` trong \`plugins/Geyser-Spigot/config.yml\` và khởi động lại 1 lần là Geyser tự đẩy pack xuống điện thoại mỗi khi người chơi PE vào server.
 `,
     },
     {
@@ -533,15 +581,20 @@ commands:
     aliases: [bachkhoa, opbook]
     usage: /codex
     permission: onepiece.use
+  pack:
+    description: Tải lại gói tài nguyên 16x16 của plugin (PC) hoặc kiểm tra trạng thái tự nạp Geyser (PE)
+    aliases: [resourcepack, oppack, taigoi]
+    usage: /pack
+    permission: onepiece.use
   opadmin:
-    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
+    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Pack, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
     aliases: [opa, onepieceadmin]
-    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|reload>
+    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|pack|reload>
     permission: onepiece.admin
 
 permissions:
   onepiece.use:
-    description: Cho phép người chơi sử dụng lệnh cơ bản (/stats, /bounty, /shop, /myprofile, /skills, /syncitems, /codex, /fruit, /haki)
+    description: Cho phép người chơi sử dụng lệnh cơ bản (/stats, /bounty, /shop, /pack, /myprofile, /skills, /syncitems, /codex, /fruit, /haki)
     default: true
   onepiece.profile.others:
     description: Cho phép xem hồ sơ của người chơi khác bằng /myprofile <player>
@@ -568,6 +621,20 @@ general:
   give-creative-remover-in-creative: ${config.giveCreativeRemoverInCreative}
   # Bật true nếu bạn đã cài Java 26.3 Resource Pack có định nghĩa assets/onepiece/items/*
   use-item-model-component: ${config.useItemModelComponent}
+
+# Tự động nạp gói tài nguyên cho cả PC (Java) & PE (Bedrock/Geyser) không cần người chơi tự cài
+resource-pack:
+  enabled: true
+  # false: Vẫn cho PC vào chơi nếu bấm từ chối (gõ /pack để tải lại). true: Bắt buộc tải pack mới cho vào chơi.
+  required: false
+  join-delay-ticks: 20
+  # Để trống để tự dùng link cố định + SHA-1 mới nhất từ GitHub Releases đã nhúng sẵn trong file .jar
+  java-url: ""
+  java-sha1: ""
+  prompt-message: "Tải gói tài nguyên OnePieceFruits (162 hình ảnh Trái Ác Quỷ, Chiêu & Haki 16x16)?"
+  kick-message: "Server yêu cầu bật gói tài nguyên OnePieceFruits! Hãy bật 'Server Resource Packs: Enabled' rồi vào lại."
+  # Tự động giải nén gói PE (.mcpack) và mapping vào plugins/Geyser-Spigot khi server khởi động
+  auto-sync-geyser: true
 
 starter-rarity-weights:
   common: 70
@@ -678,6 +745,7 @@ import com.onepiece.fruits.command.AdminCommand;
 import com.onepiece.fruits.command.BountyCommand;
 import com.onepiece.fruits.command.FruitCommand;
 import com.onepiece.fruits.command.HakiCommand;
+import com.onepiece.fruits.command.PackCommand;
 import com.onepiece.fruits.command.PlayerCommand;
 import com.onepiece.fruits.command.ShopCommand;
 import com.onepiece.fruits.command.StatsCommand;
@@ -693,6 +761,7 @@ import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.ResourcePackManager;
 import com.onepiece.fruits.manager.SupplyDropManager;
 import com.onepiece.fruits.storage.SQLiteStorage;
 import com.onepiece.fruits.task.PassiveTickTask;
@@ -715,6 +784,7 @@ public final class OnePiecePlugin extends JavaPlugin {
     private HakiManager hakiManager;
     private ProgressionManager progressionManager;
     private SupplyDropManager supplyDropManager;
+    private ResourcePackManager resourcePackManager;
     private EncyclopediaGUI encyclopediaGUI;
     private StatsGUI statsGUI;
     private SeaPrismConfirmGUI seaPrismConfirmGUI;
@@ -735,10 +805,14 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.hakiManager = new HakiManager(this, fruitManager);
         this.progressionManager = new ProgressionManager(this, fruitManager, hakiManager);
         this.supplyDropManager = new SupplyDropManager(this, fruitManager, itemFactory);
+        this.resourcePackManager = new ResourcePackManager(this);
         this.encyclopediaGUI = new EncyclopediaGUI(this, fruitManager);
         this.statsGUI = new StatsGUI(this, fruitManager, progressionManager);
         this.seaPrismConfirmGUI = new SeaPrismConfirmGUI(this, fruitManager, itemFactory);
         this.shopGUI = new ShopGUI(this, itemFactory);
+
+        // Tự động đồng bộ gói PE (.mcpack) & Geyser mapping nếu server có cài Geyser
+        this.resourcePackManager.syncGeyserPacks();
 
         registerListeners();
         registerCommands();
@@ -793,6 +867,7 @@ public final class OnePiecePlugin extends JavaPlugin {
         pm.registerEvents(new SkillInteractListener(this, fruitManager, hakiManager, itemFactory, encyclopediaGUI, seaPrismConfirmGUI, progressionManager), this);
         pm.registerEvents(new CombatListener(this, fruitManager, hakiManager, progressionManager), this);
         pm.registerEvents(new WorldLootListener(this, fruitManager, itemFactory, progressionManager), this);
+        pm.registerEvents(resourcePackManager, this);
         pm.registerEvents(encyclopediaGUI, this);
         pm.registerEvents(statsGUI, this);
         pm.registerEvents(seaPrismConfirmGUI, this);
@@ -813,6 +888,10 @@ public final class OnePiecePlugin extends JavaPlugin {
         PluginCommand shopCmd = getCommand("shop");
         if (shopCmd != null) {
             shopCmd.setExecutor(new ShopCommand(shopGUI));
+        }
+        PluginCommand packCmd = getCommand("pack");
+        if (packCmd != null) {
+            packCmd.setExecutor(new PackCommand(resourcePackManager));
         }
 
         PluginCommand fruitCmd = getCommand("fruit");
@@ -839,7 +918,7 @@ public final class OnePiecePlugin extends JavaPlugin {
 
         PluginCommand adminCmd = getCommand("opadmin");
         if (adminCmd != null) {
-            AdminCommand adminExecutor = new AdminCommand(this, fruitManager, hakiManager, itemFactory, supplyDropManager, progressionManager);
+            AdminCommand adminExecutor = new AdminCommand(this, fruitManager, hakiManager, itemFactory, supplyDropManager, progressionManager, resourcePackManager);
             adminCmd.setExecutor(adminExecutor);
             adminCmd.setTabCompleter(adminExecutor);
         }
@@ -872,6 +951,10 @@ public final class OnePiecePlugin extends JavaPlugin {
 
     public SupplyDropManager getSupplyDropManager() {
         return supplyDropManager;
+    }
+
+    public ResourcePackManager getResourcePackManager() {
+        return resourcePackManager;
     }
 
     public EncyclopediaGUI getEncyclopediaGUI() {

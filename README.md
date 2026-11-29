@@ -46,6 +46,7 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | `/skills` | `/chieu`, `/opskills` | Xem danh sách chiêu thức của trái hiện tại, trạng thái mở/khóa theo Thông Thạo, hồi chiêu thực tế và Stamina tiêu hao. |
 | `/syncitems` | `/opitems`, `/getitems` | Đồng bộ và cấp lại toàn bộ Item Chiêu, Item Haki đã mở khóa và Sách Bách Khoa vào túi đồ (hồi lệnh 5 giây). |
 | `/codex` | `/bachkhoa`, `/opbook` | Mở nhanh Sách Bách Khoa tra cứu 126 Trái Ác Quỷ theo hệ. |
+| `/pack` | `/resourcepack`, `/oppack`, `/taigoi` | Kích hoạt tải lại gói tài nguyên 16×16 ngay trong game (PC) hoặc kiểm tra trạng thái tự nạp Geyser (PE). |
 | `/shop` | `/cuahang`, `/opshop` | Mở Cửa Hàng Sinh Tồn 27 ô đổi Kim Cương lấy **Tinh Chất Đá Biển**. |
 | `/bounty [player]` | `/truyna`, `/topbounty` | Xem mức Tiền Truy Nã (Berry) của bản thân hoặc người chơi đang online. |
 | `/bounty top` | `/truyna top`, `/topbounty top` | Xem Bảng Xếp Hạng **Top 10 Hải Tặc** có Tiền Truy Nã cao nhất server. |
@@ -84,7 +85,8 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | `/opadmin sync <player\|all>` | Đồng bộ lại vật phẩm plugin cho 1 người chơi hoặc toàn bộ người chơi đang online. |
 | `/opadmin resetplayer <player>` | Reset toàn bộ hồ sơ RPG One Piece của người chơi về trạng thái ban đầu. |
 | `/opadmin stats` | Xem thống kê server (tổng số trái kích hoạt, người chơi online phân bổ theo hệ Logia/Zoan/Paramecia). |
-| `/opadmin reload` | Tải lại `config.yml` và khởi động lại lịch thả Rương Sự Kiện. |
+| `/opadmin pack <status\|syncgeyser\|push <player\|all>>` | Xem trạng thái tự nạp Resource Pack PC/PE, ép đồng bộ gói PE sang Geyser hoặc gửi lại pack cho PC online. |
+| `/opadmin reload` | Tải lại `config.yml`, metadata Resource Pack và khởi động lại lịch thả Rương Sự Kiện. |
 
 #### 2. Lệnh Admin mở rộng trên `/fruit` & `/myprofile`
 
@@ -100,17 +102,16 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 
 ## 4. Phân quyền (Permissions)
 
-- `onepiece.use` *(mặc định: tất cả người chơi)*: Sử dụng toàn bộ nhóm lệnh Mem (`/stats`, `/bounty`, `/shop`, `/myprofile`, `/skills`, `/syncitems`, `/codex`, `/fruit`, `/haki`).
+- `onepiece.use` *(mặc định: tất cả người chơi)*: Sử dụng toàn bộ nhóm lệnh Mem (`/stats`, `/bounty`, `/shop`, `/pack`, `/myprofile`, `/skills`, `/syncitems`, `/codex`, `/fruit`, `/haki`).
 - `onepiece.profile.others` *(mặc định: OP)*: Cho phép xem hồ sơ của người chơi khác bằng `/myprofile <player>`.
 - `onepiece.admin` *(mặc định: OP)*: Toàn quyền quản trị hệ thống `/opadmin` và các lệnh Admin mở rộng.
 
 ---
 
-## 5. Hướng dẫn cài đặt từ GitHub Releases
+## 5. Cài đặt siêu gọn (Tự động nạp Resource Pack cho PC & PE)
 
-Mỗi khi code được đẩy lên nhánh `main`, GitHub Actions tự động biên dịch và phát hành trọn bộ 4 tệp trong mục **Releases**:
+Người chơi **PC và PE KHÔNG cần tải hay cài thủ công bất kỳ gói tài nguyên nào** — chỉ cần vào server là tự động nạp đủ 162 hình ảnh 16×16:
 
-1. **Plugin JAR (`*-build-*.jar`):** Chép vào thư mục `plugins/` của máy chủ PaperMC 26.3 (chạy trên Java 25).
-2. **Resource Pack Java (`*-java-26.3-pack-*.zip`):** Chép vào `resourcepacks/` hoặc gắn link tải trong `server.properties`.
-3. **Resource Pack Bedrock / PE (`*-pe-bedrock-pack-*.mcpack`):** Chép vào `plugins/Geyser-Spigot/packs/`.
-4. **Geyser Mapping (`onepiece_mappings.json`):** Bật `enable-custom-content: true` trong cấu hình Geyser và chép file vào `plugins/Geyser-Spigot/custom_mappings/`.
+1. Tải duy nhất file **Plugin JAR (`*-build-*.jar`)** từ mục **GitHub Releases** và thả vào thư mục `plugins/` của máy chủ **PaperMC 26.3 (Java 25)**.
+2. **Với PC (Java Edition):** Plugin đã nhúng sẵn đường dẫn cố định và mã `SHA-1` từ bản phát hành mới nhất, tự động gửi gói tài nguyên chồng lên (không ghi đè pack cũ của server) khi người chơi vào game.
+3. **Với PE (Bedrock / Geyser):** Khi server khởi động, plugin tự động giải nén sẵn `onepiece-pe-bedrock-pack.mcpack` vào `plugins/Geyser-Spigot/packs/` và `onepiece_mappings.json` vào `plugins/Geyser-Spigot/custom_mappings/`. Chỉ cần bật `enable-custom-content: true` trong `plugins/Geyser-Spigot/config.yml` và khởi động lại 1 lần là Geyser tự đẩy pack xuống điện thoại mỗi khi người chơi PE vào server.

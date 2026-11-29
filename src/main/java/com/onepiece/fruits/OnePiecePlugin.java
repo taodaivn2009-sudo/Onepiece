@@ -5,6 +5,7 @@ import com.onepiece.fruits.command.AdminCommand;
 import com.onepiece.fruits.command.BountyCommand;
 import com.onepiece.fruits.command.FruitCommand;
 import com.onepiece.fruits.command.HakiCommand;
+import com.onepiece.fruits.command.PackCommand;
 import com.onepiece.fruits.command.PlayerCommand;
 import com.onepiece.fruits.command.ShopCommand;
 import com.onepiece.fruits.command.StatsCommand;
@@ -20,6 +21,7 @@ import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.ResourcePackManager;
 import com.onepiece.fruits.manager.SupplyDropManager;
 import com.onepiece.fruits.storage.SQLiteStorage;
 import com.onepiece.fruits.task.PassiveTickTask;
@@ -42,6 +44,7 @@ public final class OnePiecePlugin extends JavaPlugin {
     private HakiManager hakiManager;
     private ProgressionManager progressionManager;
     private SupplyDropManager supplyDropManager;
+    private ResourcePackManager resourcePackManager;
     private EncyclopediaGUI encyclopediaGUI;
     private StatsGUI statsGUI;
     private SeaPrismConfirmGUI seaPrismConfirmGUI;
@@ -62,10 +65,14 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.hakiManager = new HakiManager(this, fruitManager);
         this.progressionManager = new ProgressionManager(this, fruitManager, hakiManager);
         this.supplyDropManager = new SupplyDropManager(this, fruitManager, itemFactory);
+        this.resourcePackManager = new ResourcePackManager(this);
         this.encyclopediaGUI = new EncyclopediaGUI(this, fruitManager);
         this.statsGUI = new StatsGUI(this, fruitManager, progressionManager);
         this.seaPrismConfirmGUI = new SeaPrismConfirmGUI(this, fruitManager, itemFactory);
         this.shopGUI = new ShopGUI(this, itemFactory);
+
+        // Tự động đồng bộ gói PE (.mcpack) & Geyser mapping nếu server có cài Geyser
+        this.resourcePackManager.syncGeyserPacks();
 
         registerListeners();
         registerCommands();
@@ -120,6 +127,7 @@ public final class OnePiecePlugin extends JavaPlugin {
         pm.registerEvents(new SkillInteractListener(this, fruitManager, hakiManager, itemFactory, encyclopediaGUI, seaPrismConfirmGUI, progressionManager), this);
         pm.registerEvents(new CombatListener(this, fruitManager, hakiManager, progressionManager), this);
         pm.registerEvents(new WorldLootListener(this, fruitManager, itemFactory, progressionManager), this);
+        pm.registerEvents(resourcePackManager, this);
         pm.registerEvents(encyclopediaGUI, this);
         pm.registerEvents(statsGUI, this);
         pm.registerEvents(seaPrismConfirmGUI, this);
@@ -140,6 +148,10 @@ public final class OnePiecePlugin extends JavaPlugin {
         PluginCommand shopCmd = getCommand("shop");
         if (shopCmd != null) {
             shopCmd.setExecutor(new ShopCommand(shopGUI));
+        }
+        PluginCommand packCmd = getCommand("pack");
+        if (packCmd != null) {
+            packCmd.setExecutor(new PackCommand(resourcePackManager));
         }
 
         PluginCommand fruitCmd = getCommand("fruit");
@@ -166,7 +178,7 @@ public final class OnePiecePlugin extends JavaPlugin {
 
         PluginCommand adminCmd = getCommand("opadmin");
         if (adminCmd != null) {
-            AdminCommand adminExecutor = new AdminCommand(this, fruitManager, hakiManager, itemFactory, supplyDropManager, progressionManager);
+            AdminCommand adminExecutor = new AdminCommand(this, fruitManager, hakiManager, itemFactory, supplyDropManager, progressionManager, resourcePackManager);
             adminCmd.setExecutor(adminExecutor);
             adminCmd.setTabCompleter(adminExecutor);
         }
@@ -199,6 +211,10 @@ public final class OnePiecePlugin extends JavaPlugin {
 
     public SupplyDropManager getSupplyDropManager() {
         return supplyDropManager;
+    }
+
+    public ResourcePackManager getResourcePackManager() {
+        return resourcePackManager;
     }
 
     public EncyclopediaGUI getEncyclopediaGUI() {

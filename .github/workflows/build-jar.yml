@@ -57,6 +57,52 @@ jobs:
           echo "Falling back to pom.xml default Paper version"
           echo "version=26.3.build.265-stable" >> "$GITHUB_OUTPUT"
 
+      - name: Package Resource Packs & Embed Auto-Load Metadata into JAR
+        id: build_packs
+        shell: bash
+        run: |
+          PACK_DIR="${RUNNER_TEMP}/onepiece-packs"
+          rm -rf "$PACK_DIR"
+          mkdir -p "$PACK_DIR" src/main/resources/bundled-packs
+
+          JAVA_PACK_NAME="onepiece-java-26.3-pack.zip"
+          JAVA_PACK_PATH="${PACK_DIR}/${JAVA_PACK_NAME}"
+          (cd resourcepack/java && zip -rq "$JAVA_PACK_PATH" .)
+
+          PE_PACK_NAME="onepiece-pe-bedrock-pack.mcpack"
+          PE_PACK_PATH="${PACK_DIR}/${PE_PACK_NAME}"
+          (cd resourcepack/bedrock && zip -rq "$PE_PACK_PATH" .)
+
+          GEYSER_MAP_PATH="${PACK_DIR}/onepiece_mappings.json"
+          cp resourcepack/geyser/custom_mappings/onepiece_mappings.json "$GEYSER_MAP_PATH"
+
+          JAVA_PACK_SHA1=$(sha1sum "$JAVA_PACK_PATH" | awk '{print $1}')
+          PE_PACK_SHA1=$(sha1sum "$PE_PACK_PATH" | awk '{print $1}')
+          GEYSER_MAP_SHA1=$(sha1sum "$GEYSER_MAP_PATH" | awk '{print $1}')
+
+          # Nhúng trực tiếp gói PE (.mcpack) + Geyser mapping + URL/SHA-1 bản Java vào bên trong .jar
+          cp "$PE_PACK_PATH" "src/main/resources/bundled-packs/${PE_PACK_NAME}"
+          cp "$GEYSER_MAP_PATH" "src/main/resources/bundled-packs/onepiece_mappings.json"
+
+          JAVA_FIXED_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/${JAVA_PACK_NAME}"
+          cat > src/main/resources/bundled-packs/pack-meta.properties <<EOF
+          java.pack.url=${JAVA_FIXED_URL}
+          java.pack.sha1=${JAVA_PACK_SHA1}
+          bedrock.pack.sha1=${PE_PACK_SHA1}
+          geyser.mapping.sha1=${GEYSER_MAP_SHA1}
+          EOF
+
+          echo "Java Pack URL : ${JAVA_FIXED_URL}"
+          echo "Java Pack SHA1: ${JAVA_PACK_SHA1}"
+          echo "PE Pack SHA1  : ${PE_PACK_SHA1}"
+
+          echo "java_pack_path=$JAVA_PACK_PATH" >> "$GITHUB_OUTPUT"
+          echo "java_pack_name=$JAVA_PACK_NAME" >> "$GITHUB_OUTPUT"
+          echo "java_pack_sha1=$JAVA_PACK_SHA1" >> "$GITHUB_OUTPUT"
+          echo "pe_pack_path=$PE_PACK_PATH" >> "$GITHUB_OUTPUT"
+          echo "pe_pack_name=$PE_PACK_NAME" >> "$GITHUB_OUTPUT"
+          echo "geyser_map_path=$GEYSER_MAP_PATH" >> "$GITHUB_OUTPUT"
+
       - name: Build plugin JAR with Maven
         run: mvn clean package -B -Dpaper.api.version="${{ steps.paper_ver.outputs.version }}"
 
@@ -117,16 +163,11 @@ jobs:
           ASSET_PATH="${TMP_DIR}/${ASSET_NAME}"
           cp "$SRC_JAR" "$ASSET_PATH"
 
-          JAVA_PACK_NAME="${SAFE_REPO}-java-26.3-pack-build-${GITHUB_RUN_NUMBER}.zip"
-          JAVA_PACK_PATH="${TMP_DIR}/${JAVA_PACK_NAME}"
-          (cd resourcepack/java && zip -rq "$JAVA_PACK_PATH" .)
-
-          PE_PACK_NAME="${SAFE_REPO}-pe-bedrock-pack-build-${GITHUB_RUN_NUMBER}.mcpack"
-          PE_PACK_PATH="${TMP_DIR}/${PE_PACK_NAME}"
-          (cd resourcepack/bedrock && zip -rq "$PE_PACK_PATH" .)
-
-          GEYSER_MAP_PATH="${TMP_DIR}/onepiece_mappings.json"
-          cp resourcepack/geyser/custom_mappings/onepiece_mappings.json "$GEYSER_MAP_PATH"
+          JAVA_PACK_PATH="${{ steps.build_packs.outputs.java_pack_path }}"
+          JAVA_PACK_NAME="${{ steps.build_packs.outputs.java_pack_name }}"
+          PE_PACK_PATH="${{ steps.build_packs.outputs.pe_pack_path }}"
+          PE_PACK_NAME="${{ steps.build_packs.outputs.pe_pack_name }}"
+          GEYSER_MAP_PATH="${{ steps.build_packs.outputs.geyser_map_path }}"
 
           for f in "$ASSET_PATH" "$JAVA_PACK_PATH" "$PE_PACK_PATH" "$GEYSER_MAP_PATH"; do
             if [ ! -f "$f" ] || [ ! -s "$f" ]; then
@@ -166,17 +207,24 @@ jobs:
           ASSET_NAME="${{ steps.prepare_asset.outputs.asset_name }}"
           JAVA_PACK_PATH="${{ steps.prepare_asset.outputs.java_pack_path }}"
           JAVA_PACK_NAME="${{ steps.prepare_asset.outputs.java_pack_name }}"
+          JAVA_PACK_SHA1="${{ steps.build_packs.outputs.java_pack_sha1 }}"
           PE_PACK_PATH="${{ steps.prepare_asset.outputs.pe_pack_path }}"
           PE_PACK_NAME="${{ steps.prepare_asset.outputs.pe_pack_name }}"
           GEYSER_MAP_PATH="${{ steps.prepare_asset.outputs.geyser_map_path }}"
 
           NOTES=$(cat <<EOF
-          Automatically built PaperMC 26.3 plugin JAR + Java & Bedrock PE 16×16 Resource Packs (162 Pixel Art items: 32 Fruits, 123 Skills, Haki & RPG Items).
+          Automatically built PaperMC 26.3 plugin JAR + Auto-Load Java & Bedrock PE 16×16 Resource Packs (162 Pixel Art items).
 
-          - **Plugin JAR:** \`${ASSET_NAME}\` → \`plugins/\`
-          - **Java Edition Pack (PC 26.3):** \`${JAVA_PACK_NAME}\` → \`resourcepacks/\` or \`server.properties\`
-          - **Bedrock / PE Pack (Geyser):** \`${PE_PACK_NAME}\` → \`plugins/Geyser-Spigot/packs/\`
-          - **Geyser v2 Mapping:** \`onepiece_mappings.json\` → \`plugins/Geyser-Spigot/custom_mappings/\`
+          ### Cài đặt nhanh (Tự động nạp cho cả PC & PE)
+          - **Chỉ cần thả duy nhất file \`${ASSET_NAME}\` vào thư mục \`plugins/\`!**
+          - **PC (Java):** Plugin tự đẩy gói \`${JAVA_PACK_NAME}\` (SHA-1: \`${JAVA_PACK_SHA1}\`) ngay khi người chơi vào server.
+          - **PE (Bedrock / Geyser):** Plugin tự động giải nén \`${PE_PACK_NAME}\` và \`onepiece_mappings.json\` vào thư mục Geyser khi server khởi động (bật \`enable-custom-content: true\` trong Geyser rồi restart 1 lần).
+
+          ### Tệp đính kèm (tên cố định cho auto-load)
+          - **Plugin JAR:** \`${ASSET_NAME}\`
+          - **Java Edition Pack (PC 26.3):** \`${JAVA_PACK_NAME}\`
+          - **Bedrock / PE Pack (Geyser):** \`${PE_PACK_NAME}\`
+          - **Geyser v2 Mapping:** \`onepiece_mappings.json\`
           EOF
           )
 
@@ -209,12 +257,12 @@ jobs:
             PE_PACK_NAME="${{ steps.prepare_asset.outputs.pe_pack_name }}"
             RELEASE_URL=$(gh release view "$TAG" --json url --jq '.url')
             {
-              echo "### PaperMC Plugin & Resource Packs Release Succeeded"
+              echo "### PaperMC Plugin & Auto-Load Resource Packs Release Succeeded"
               echo "- **Release URL:** ${RELEASE_URL}"
               echo "- **Plugin JAR:** \`${ASSET_NAME}\`"
-              echo "- **Java Pack (.zip):** \`${JAVA_PACK_NAME}\`"
-              echo "- **PE Bedrock Pack (.mcpack):** \`${PE_PACK_NAME}\`"
-              echo "- **Geyser Mapping:** \`onepiece_mappings.json\`"
+              echo "- **Java Pack (.zip):** \`${JAVA_PACK_NAME}\` (SHA-1 embedded)"
+              echo "- **PE Bedrock Pack (.mcpack):** \`${PE_PACK_NAME}\` (bundled in JAR for Geyser auto-sync)"
+              echo "- **Geyser Mapping:** \`onepiece_mappings.json\` (bundled in JAR)"
             } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::Release publishing failed. All files remain available in the Actions Artifacts section."

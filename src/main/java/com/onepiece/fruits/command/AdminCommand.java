@@ -6,6 +6,7 @@ import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.ResourcePackManager;
 import com.onepiece.fruits.manager.SupplyDropManager;
 import com.onepiece.fruits.model.FruitType;
 import com.onepiece.fruits.model.PlayerProfile;
@@ -30,7 +31,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             "giveessence", "givescroll", "supplydrop",
             "setmastery", "addpoints", "setbounty",
             "sethaki", "setstamina", "heal", "resetcd", "sync",
-            "giveremover", "resetplayer", "stats", "reload"
+            "giveremover", "resetplayer", "stats", "pack", "reload"
     );
 
     private final OnePiecePlugin plugin;
@@ -39,15 +40,18 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     private final ItemFactory itemFactory;
     private final SupplyDropManager supplyDropManager;
     private final ProgressionManager progressionManager;
+    private final ResourcePackManager resourcePackManager;
 
     public AdminCommand(OnePiecePlugin plugin, FruitManager fruitManager, HakiManager hakiManager,
-                        ItemFactory itemFactory, SupplyDropManager supplyDropManager, ProgressionManager progressionManager) {
+                        ItemFactory itemFactory, SupplyDropManager supplyDropManager,
+                        ProgressionManager progressionManager, ResourcePackManager resourcePackManager) {
         this.plugin = plugin;
         this.fruitManager = fruitManager;
         this.hakiManager = hakiManager;
         this.itemFactory = itemFactory;
         this.supplyDropManager = supplyDropManager;
         this.progressionManager = progressionManager;
+        this.resourcePackManager = resourcePackManager;
     }
 
     @Override
@@ -84,6 +88,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             case "giveremover" -> handleGiveRemover(sender, args);
             case "resetplayer" -> handleResetPlayer(sender, args);
             case "stats" -> handleStats(sender);
+            case "pack" -> handlePack(sender, args);
             case "reload" -> handleReload(sender);
             default -> sendHelp(sender);
         }
@@ -486,10 +491,64 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         ));
     }
 
+    private void handlePack(CommandSender sender, String[] args) {
+        String action = args.length >= 2 ? args[1].toLowerCase() : "status";
+        switch (action) {
+            case "syncgeyser" -> {
+                ResourcePackManager.GeyserSyncResult res = resourcePackManager.syncGeyserPacks();
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text(res.summary(), res.geyserFound() ? NamedTextColor.GREEN : NamedTextColor.YELLOW)
+                ));
+            }
+            case "push" -> {
+                if (args.length < 3) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin pack push <player|all>", NamedTextColor.YELLOW)));
+                    return;
+                }
+                if (args[2].equalsIgnoreCase("all")) {
+                    int sent = 0;
+                    for (Player p : Bukkit.getOnlinePlayers()) {
+                        if (!resourcePackManager.isBedrockPlayer(p)) {
+                            resourcePackManager.sendPackToPlayer(p, false);
+                            sent++;
+                        }
+                    }
+                    sender.sendMessage(plugin.prefix().append(
+                            Component.text("Đã gửi yêu cầu nạp Resource Pack tới " + sent + " người chơi PC online.", NamedTextColor.GREEN)
+                    ));
+                } else {
+                    Player target = requireOnlinePlayer(sender, args, 2, "/opadmin pack push <player|all>");
+                    if (target == null) return;
+                    resourcePackManager.sendPackToPlayer(target, true);
+                    sender.sendMessage(plugin.prefix().append(
+                            Component.text("Đã gửi yêu cầu nạp Resource Pack cho " + target.getName() + ".", NamedTextColor.GREEN)
+                    ));
+                }
+            }
+            default -> {
+                String url = resourcePackManager.getEffectiveJavaUrl();
+                String sha1 = resourcePackManager.getEffectiveJavaSha1();
+                ResourcePackManager.GeyserSyncResult g = resourcePackManager.getLastGeyserSync();
+                sender.sendMessage(Component.text("====== TRẠNG THÁI AUTO RESOURCE PACK ======", NamedTextColor.GOLD));
+                sender.sendMessage(Component.text("• Tự động nạp PC: ", NamedTextColor.GRAY)
+                        .append(Component.text(resourcePackManager.isAutoEnabled() ? "BẬT" : "TẮT", resourcePackManager.isAutoEnabled() ? NamedTextColor.GREEN : NamedTextColor.RED))
+                        .append(Component.text(" | Bắt buộc: " + (resourcePackManager.isRequired() ? "CÓ" : "KHÔNG"), NamedTextColor.YELLOW)));
+                sender.sendMessage(Component.text("• URL Java Pack: ", NamedTextColor.GRAY)
+                        .append(Component.text(url.isEmpty() ? "(Chưa có — build bằng GitHub Actions hoặc đặt trong config.yml)" : url, NamedTextColor.AQUA)));
+                sender.sendMessage(Component.text("• SHA-1 Java Pack: ", NamedTextColor.GRAY)
+                        .append(Component.text(sha1.isEmpty() ? "(Tự tính khi gửi)" : sha1, NamedTextColor.WHITE)));
+                sender.sendMessage(Component.text("• Geyser PE Auto-Sync: ", NamedTextColor.GRAY)
+                        .append(Component.text(g.summary(), g.geyserFound() ? NamedTextColor.GREEN : NamedTextColor.YELLOW)));
+            }
+        }
+    }
+
     private void handleReload(CommandSender sender) {
         plugin.reloadConfig();
+        resourcePackManager.reloadMeta();
+        resourcePackManager.syncGeyserPacks();
         supplyDropManager.startScheduler();
-        sender.sendMessage(plugin.prefix().append(Component.text("Đã tải lại config.yml & lịch Supply Drop thành công!", NamedTextColor.GREEN)));
+        sender.sendMessage(plugin.prefix().append(Component.text("Đã tải lại config.yml, Resource Pack & lịch Supply Drop thành công!", NamedTextColor.GREEN)));
     }
 
     private Player requireOnlinePlayer(CommandSender sender, String[] args, int index, String usage) {
@@ -521,6 +580,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text("  /opadmin supplydrop - Thả ngay Rương Sự Kiện tại thế giới hiện tại", NamedTextColor.GOLD));
         sender.sendMessage(Component.text("  /opadmin setmastery <player> <0-200> | addpoints <player> <n> | setbounty <player> <berry>", NamedTextColor.GREEN));
         sender.sendMessage(Component.text("  /opadmin sethaki <player> <type|all> <1-10> | setstamina | heal | resetcd", NamedTextColor.AQUA));
+        sender.sendMessage(Component.text("  /opadmin pack <status|syncgeyser|push <player|all>> - Quản lý tự nạp Resource Pack PC & PE", NamedTextColor.GOLD));
         sender.sendMessage(Component.text("  /opadmin randomfruit|clearfruit|giveremover|sync|resetplayer|stats|reload", NamedTextColor.GRAY));
     }
 
@@ -546,9 +606,19 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                 out.addAll(matchOnlinePlayers(args[1]));
                 return out;
             }
+            if ("pack".equals(sub)) {
+                String p = args[1].toLowerCase();
+                return List.of("status", "syncgeyser", "push").stream().filter(s -> s.startsWith(p)).toList();
+            }
         }
         if (args.length == 3) {
             String p = args[2].toLowerCase();
+            if ("pack".equals(sub) && "push".equalsIgnoreCase(args[1])) {
+                List<String> out = new ArrayList<>();
+                if ("all".startsWith(p)) out.add("all");
+                out.addAll(matchOnlinePlayers(args[2]));
+                return out;
+            }
             if ("givefruit".equals(sub) || "givefruititem".equals(sub)) {
                 return fruitManager.getAllFruitIds().stream().filter(id -> id.startsWith(p)).toList();
             }

@@ -51,15 +51,20 @@ commands:
     aliases: [bachkhoa, opbook]
     usage: /codex
     permission: onepiece.use
+  pack:
+    description: Tải lại gói tài nguyên 16x16 của plugin (PC) hoặc kiểm tra trạng thái tự nạp Geyser (PE)
+    aliases: [resourcepack, oppack, taigoi]
+    usage: /pack
+    permission: onepiece.use
   opadmin:
-    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
+    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Pack, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
     aliases: [opa, onepieceadmin]
-    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|reload>
+    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|pack|reload>
     permission: onepiece.admin
 
 permissions:
   onepiece.use:
-    description: Cho phép người chơi sử dụng lệnh cơ bản (/stats, /bounty, /shop, /myprofile, /skills, /syncitems, /codex, /fruit, /haki)
+    description: Cho phép người chơi sử dụng lệnh cơ bản (/stats, /bounty, /shop, /pack, /myprofile, /skills, /syncitems, /codex, /fruit, /haki)
     default: true
   onepiece.profile.others:
     description: Cho phép xem hồ sơ của người chơi khác bằng /myprofile <player>

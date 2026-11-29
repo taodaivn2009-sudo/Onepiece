@@ -11,6 +11,20 @@ general:
   # Bật true nếu bạn đã cài Java 26.3 Resource Pack có định nghĩa assets/onepiece/items/*
   use-item-model-component: false
 
+# Tự động nạp gói tài nguyên cho cả PC (Java) & PE (Bedrock/Geyser) không cần người chơi tự cài
+resource-pack:
+  enabled: true
+  # false: Vẫn cho PC vào chơi nếu bấm từ chối (gõ /pack để tải lại). true: Bắt buộc tải pack mới cho vào chơi.
+  required: false
+  join-delay-ticks: 20
+  # Để trống để tự dùng link cố định + SHA-1 mới nhất từ GitHub Releases đã nhúng sẵn trong file .jar
+  java-url: ""
+  java-sha1: ""
+  prompt-message: "Tải gói tài nguyên OnePieceFruits (162 hình ảnh Trái Ác Quỷ, Chiêu & Haki 16x16)?"
+  kick-message: "Server yêu cầu bật gói tài nguyên OnePieceFruits! Hãy bật 'Server Resource Packs: Enabled' rồi vào lại."
+  # Tự động giải nén gói PE (.mcpack) và mapping vào plugins/Geyser-Spigot khi server khởi động
+  auto-sync-geyser: true
+
 starter-rarity-weights:
   common: 70
   rare: 25
