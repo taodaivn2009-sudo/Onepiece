@@ -19,20 +19,47 @@ interface HotbarSlotInfo {
   detail: string;
 }
 
-const COMMAND_LIST = [
-  { cmd: '/fruit info', role: 'Người chơi', desc: 'Xem Trái Ác Quỷ hiện tại, nội tại, danh sách chiêu & cấp Haki/Stamina.' },
-  { cmd: '/fruit book', role: 'Người chơi', desc: 'Mở Sách Bách Khoa 126 Trái Ác Quỷ (GUI 54 ô thân thiện cảm ứng PE).' },
-  { cmd: '/fruit list', role: 'Người chơi', desc: 'Liệt kê toàn bộ 32 mã fruit_id đang kích hoạt trên máy chủ.' },
-  { cmd: '/fruit give <player> <fruit_id>', role: 'Admin (OP)', desc: 'Cấp hoặc đổi ngay Trái Ác Quỷ + đồng bộ Item Chiêu cho người chơi.' },
-  { cmd: '/fruit random <player>', role: 'Admin (OP)', desc: 'Random lại một Trái Ác Quỷ mới trong danh sách 32 trái.' },
-  { cmd: '/fruit reload', role: 'Admin (OP)', desc: 'Nạp lại file config.yml mà không cần khởi động lại server.' },
-  { cmd: '/haki <armament|observation|conqueror>', role: 'Người chơi', desc: 'Bật/tắt Haki Vũ Trang, Quan Sát hoặc bùng phát Haki Bá Vương.' },
+interface CommandDoc {
+  cmd: string;
+  group: 'player' | 'admin';
+  role: string;
+  desc: string;
+}
+
+const COMMAND_LIST: CommandDoc[] = [
+  // Lệnh Người chơi
+  { cmd: '/myprofile [player]', group: 'player', role: 'Người chơi (/profile, /hoso)', desc: 'Xem toàn bộ hồ sơ hải tặc: Trái Ác Quỷ, Nội tại, thanh Stamina, 3 cấp Haki & trạng thái hồi chiêu.' },
+  { cmd: '/skills', group: 'player', role: 'Người chơi (/chieu)', desc: 'Liệt kê chi tiết các chiêu thức của Trái Ác Quỷ hiện tại kèm thời gian hồi chiêu và tiêu hao Stamina.' },
+  { cmd: '/syncitems', group: 'player', role: 'Người chơi (/getitems)', desc: 'Đồng bộ và cấp lại toàn bộ Item Chiêu, 3 Item Haki & Sách Bách Khoa lên Hotbar (chống mất đồ).' },
+  { cmd: '/codex', group: 'player', role: 'Người chơi (/bachkhoa)', desc: 'Mở nhanh Sách Bách Khoa 126 Trái Ác Quỷ (GUI 54 ô thân thiện cảm ứng PE).' },
+  { cmd: '/fruit info | book | list', group: 'player', role: 'Người chơi', desc: 'Tra cứu nhanh thông tin trái, mở sách hoặc xem danh sách 32 mã fruit_id.' },
+  { cmd: '/fruit remover | clear', group: 'player', role: 'Sáng tạo / Admin', desc: 'Nhận Đá Hải Lâu Tẩy Trái hoặc xóa ngay Trái Ác Quỷ trong chế độ Creative.' },
+  { cmd: '/haki <armament|observation|conqueror>', group: 'player', role: 'Người chơi', desc: 'Bật/tắt Haki Vũ Trang, Quan Sát hoặc kích hoạt Haki Bá Vương.' },
+  // Lệnh Quản trị viên
+  { cmd: '/opadmin inspect <player>', group: 'admin', role: 'Admin (/opa)', desc: 'Soi toàn bộ hồ sơ người chơi: UUID, GameMode, Trái, Stamina, 3 cấp Haki và trạng thái chiến đấu.' },
+  { cmd: '/opadmin givefruit <player> <fruit_id>', group: 'admin', role: 'Admin (OP)', desc: 'Cấp hoặc đổi ngay 1 trong 32 Trái Ác Quỷ + đồng bộ lại Item Chiêu.' },
+  { cmd: '/opadmin randomfruit <player>', group: 'admin', role: 'Admin (OP)', desc: 'Random lại một Trái Ác Quỷ ngẫu nhiên cho người chơi.' },
+  { cmd: '/opadmin clearfruit <player>', group: 'admin', role: 'Admin (OP)', desc: 'Xóa sạch Trái Ác Quỷ của người chơi về trạng thái không trái.' },
+  { cmd: '/opadmin sethaki <player> <armament|observation|conqueror|all> <1-10>', group: 'admin', role: 'Admin (OP)', desc: 'Chỉnh cấp độ từng loại Haki hoặc cả 3 loại (Lv.1–10) và lưu SQLite.' },
+  { cmd: '/opadmin setstamina <player> <current> [max]', group: 'admin', role: 'Admin (OP)', desc: 'Đặt Stamina hiện tại và tùy chọn mở rộng Stamina tối đa (20–10000).' },
+  { cmd: '/opadmin heal <player>', group: 'admin', role: 'Admin (OP)', desc: 'Hồi đầy Stamina, nạp đủ lượt né Quan Sát và xóa sạch hồi chiêu.' },
+  { cmd: '/opadmin resetcd <player>', group: 'admin', role: 'Admin (OP)', desc: 'Làm mới toàn bộ thời gian hồi chiêu chiêu thức, Haki Bá Vương và Yomi.' },
+  { cmd: '/opadmin sync <player|all>', group: 'admin', role: 'Admin (OP)', desc: 'Đồng bộ lại toàn bộ vật phẩm plugin cho 1 người chơi hoặc cả máy chủ.' },
+  { cmd: '/opadmin giveremover <player>', group: 'admin', role: 'Admin (OP)', desc: 'Cấp trực tiếp Đá Hải Lâu Tẩy Trái cho người chơi chỉ định.' },
+  { cmd: '/opadmin resetplayer <player>', group: 'admin', role: 'Admin (OP)', desc: 'Đặt lại toàn bộ hồ sơ người chơi (xóa trái, Haki Lv.1, Stamina mặc định).' },
+  { cmd: '/opadmin stats | reload', group: 'admin', role: 'Admin (OP)', desc: 'Xem thống kê phân bổ Logia/Zoan/Paramecia toàn server hoặc nạp lại config.yml.' },
 ];
 
 export function DeployGuideView({ config, onNotify }: DeployGuideViewProps) {
   const [selectedFruitId, setSelectedFruitId] = useState<string>('mera_mera');
   const [selectedSlotIdx, setSelectedSlotIdx] = useState<number>(0);
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
+  const [cmdFilter, setCmdFilter] = useState<'all' | 'player' | 'admin'>('all');
+
+  const visibleCommands = useMemo(
+    () => (cmdFilter === 'all' ? COMMAND_LIST : COMMAND_LIST.filter((c) => c.group === cmdFilter)),
+    [cmdFilter]
+  );
 
   const selectedFruit = useMemo(
     () => PLAYABLE_FRUITS.find((f) => f.playable?.fruitId === selectedFruitId) ?? PLAYABLE_FRUITS[0],
@@ -250,11 +277,27 @@ git push -u origin main`;
         {/* Left: Commands & Core Rules */}
         <div className="space-y-6">
           <section className="rounded-lg border border-slate-800 bg-[#111827] overflow-hidden">
-            <div className="border-b border-slate-800 px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-slate-100">Danh sách Lệnh Người chơi &amp; Admin</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-3.5">
+              <h2 className="text-sm font-semibold text-slate-100">
+                Hệ thống Lệnh Người chơi &amp; Admin ({visibleCommands.length})
+              </h2>
+              <div className="flex items-center rounded-md border border-slate-800 bg-[#0B1120] p-0.5 text-[11px]">
+                {(['all', 'player', 'admin'] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setCmdFilter(g)}
+                    className={`cursor-pointer rounded px-2 py-1 font-medium whitespace-nowrap ${
+                      cmdFilter === g ? 'bg-slate-800 text-amber-400' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {g === 'all' ? 'Tất cả' : g === 'player' ? 'Người chơi' : 'Admin (/opadmin)'}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="divide-y divide-slate-800/70">
-              {COMMAND_LIST.map((item) => (
+            <div className="max-h-[540px] divide-y divide-slate-800/70 overflow-y-auto">
+              {visibleCommands.map((item) => (
                 <div key={item.cmd} className="flex items-start justify-between gap-3 px-5 py-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">

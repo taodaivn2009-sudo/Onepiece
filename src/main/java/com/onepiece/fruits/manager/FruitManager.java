@@ -247,6 +247,28 @@ public final class FruitManager {
         }
     }
 
+    public void saveProfileAsync(PlayerProfile profile) {
+        if (profile != null) {
+            storage.saveProfileAsync(profile);
+        }
+    }
+
+    public PlayerProfile resetPlayerProfile(Player target) {
+        double maxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
+        int maxDodges = plugin.getConfig().getInt("haki.observation.max-dodges", 3);
+        PlayerProfile fresh = new PlayerProfile(
+                target.getUniqueId(),
+                NO_FRUIT_ID,
+                1, 1, 1,
+                maxStamina, maxStamina,
+                maxDodges
+        );
+        profiles.put(target.getUniqueId(), fresh);
+        storage.saveProfileAsync(fresh);
+        syncPlayerPluginItems(target, fresh);
+        return fresh;
+    }
+
     public void unloadAndSavePlayer(UUID uuid) {
         PlayerProfile profile = profiles.remove(uuid);
         if (profile != null) {

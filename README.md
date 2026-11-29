@@ -16,15 +16,22 @@ Plugin Minecraft **PaperMC 26.3 (Java 25)** hỗ trợ đa nền tảng **Java +
 3. Khi build xong, tải file `.jar` ở mục **Artifacts** và thả vào thư mục `plugins/` của server Paper 26.3.
 
 ## 2. Lệnh trong game
-- `/fruit info` — Xem Trái Ác Quỷ hiện tại, nội tại và chỉ số Haki/Stamina.
-- `/fruit book` — Mở Sách Tra Cứu Bách Khoa 126 Trái Ác Quỷ (tương thích cảm ứng PE).
-- `/fruit list` — Xem danh sách 32 `fruit_id` đang kích hoạt trên máy chủ.
-- `/fruit give <player> <fruit_id>` — (Admin) Cấp hoặc đổi Trái Ác Quỷ cho người chơi.
-- `/fruit random <player>` — (Admin) Random lại một Trái Ác Quỷ ngẫu nhiên.
-- `/fruit clear [player]` — (Creative / Admin) Xóa Trái Ác Quỷ hiện tại (không bị phạt nước sâu).
-- `/fruit remover` — (Creative / Admin) Nhận nhanh vật phẩm **Đá Hải Lâu Tẩy Trái** để xóa trái bằng 1 chạm.
-- `/fruit reload` — (Admin) Nạp lại cấu hình `config.yml`.
-- `/haki <armament|observation|conqueror>` — Bật/tắt hoặc kích hoạt nhanh Haki.
+### Lệnh Người chơi (`onepiece.use`)
+- `/myprofile [player]` (bí danh: `/profile`, `/hoso`) — Xem hồ sơ hải tặc chi tiết (Trái Ác Quỷ, Nội tại, Stamina, 3 cấp Haki & trạng thái hồi chiêu).
+- `/skills` (bí danh: `/chieu`) — Xem danh sách chiêu thức, sát thương, Stamina và hồi chiêu của trái hiện tại.
+- `/syncitems` (bí danh: `/getitems`) — Cấp lại toàn bộ Item Chiêu, 3 Haki & Sách Bách Khoa lên Hotbar.
+- `/codex` (bí danh: `/bachkhoa`) — Mở nhanh Sách Bách Khoa 126 Trái Ác Quỷ.
+- `/fruit info | book | list | remover | clear` — Tra cứu trái, mở sách hoặc xóa trái trong chế độ Sáng tạo.
+- `/haki <armament|observation|conqueror>` — Bật/tắt hoặc kích hoạt nhanh 3 loại Haki.
+
+### Lệnh Quản trị viên (`onepiece.admin`)
+- `/opadmin help` (bí danh: `/opa`) — Xem toàn bộ hướng dẫn lệnh Admin.
+- `/opadmin inspect <player>` — Soi hồ sơ chi tiết, UUID, Stamina, cấp Haki và trạng thái chiến đấu.
+- `/opadmin givefruit <player> <fruit_id>` / `randomfruit <player>` / `clearfruit <player>` — Cấp, random hoặc xóa Trái Ác Quỷ.
+- `/opadmin sethaki <player> <armament|observation|conqueror|all> <1-10>` — Chỉnh cấp độ Haki.
+- `/opadmin setstamina <player> <current> [max]` / `heal <player>` / `resetcd <player>` — Chỉnh Stamina, hồi đầy chỉ số và xóa hồi chiêu.
+- `/opadmin sync <player|all>` / `giveremover <player>` / `resetplayer <player>` — Đồng bộ vật phẩm, cấp Đá Hải Lâu hoặc reset hồ sơ.
+- `/opadmin stats` / `reload` — Xem thống kê phân bổ Trái Ác Quỷ toàn server và tải lại `config.yml`.
 
 ## 3. Ghép Resource Pack Java (26.3) & Bedrock PE (Geyser)
 - **Java Edition (26.3):** Tải trực tiếp file `*-java-26.3-pack-*.zip` từ mục **Releases** (hoặc nén thư mục `resourcepack/java/`) và đưa vào `resourcepacks/` hoặc `server.properties`.

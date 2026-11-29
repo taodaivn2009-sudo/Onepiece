@@ -16,11 +16,39 @@ commands:
     description: Bật/tắt và kích hoạt nhanh Haki
     usage: /haki <armament|observation|conqueror>
     permission: onepiece.use
+  myprofile:
+    description: Xem hồ sơ Trái Ác Quỷ, Stamina và 3 loại Haki của bản thân
+    aliases: [profile, opprofile, hoso]
+    usage: /myprofile [player]
+    permission: onepiece.use
+  skills:
+    description: Xem danh sách chiêu thức của Trái Ác Quỷ hiện tại
+    aliases: [chieu, opskills]
+    usage: /skills
+    permission: onepiece.use
+  syncitems:
+    description: Đồng bộ và cấp lại toàn bộ Item Chiêu, Haki & Sách lên túi đồ
+    aliases: [opitems, getitems]
+    usage: /syncitems
+    permission: onepiece.use
+  codex:
+    description: Mở nhanh Sách Bách Khoa 126 Trái Ác Quỷ
+    aliases: [bachkhoa, opbook]
+    usage: /codex
+    permission: onepiece.use
+  opadmin:
+    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Haki, Stamina, Reset, Stats)
+    aliases: [opa, onepieceadmin]
+    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|reload>
+    permission: onepiece.admin
 
 permissions:
   onepiece.use:
-    description: Cho phép người chơi sử dụng lệnh cơ bản và năng lực Trái Ác Quỷ
+    description: Cho phép người chơi sử dụng lệnh cơ bản (/myprofile, /skills, /syncitems, /codex, /fruit, /haki)
     default: true
+  onepiece.profile.others:
+    description: Cho phép xem hồ sơ Trái Ác Quỷ của người chơi khác bằng /myprofile <player>
+    default: op
   onepiece.admin:
-    description: Cho phép Admin cấp, random lại Trái Ác Quỷ và reload cấu hình
+    description: Cho phép Admin sử dụng toàn bộ hệ thống /opadmin và quản trị Trái Ác Quỷ, Haki, Stamina
     default: op

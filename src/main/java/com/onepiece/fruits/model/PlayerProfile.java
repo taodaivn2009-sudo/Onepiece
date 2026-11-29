@@ -58,7 +58,7 @@ public final class PlayerProfile {
     }
 
     public void setArmamentLevel(int armamentLevel) {
-        this.armamentLevel = Math.max(1, armamentLevel);
+        this.armamentLevel = Math.max(1, Math.min(10, armamentLevel));
     }
 
     public int getObservationLevel() {
@@ -66,7 +66,7 @@ public final class PlayerProfile {
     }
 
     public void setObservationLevel(int observationLevel) {
-        this.observationLevel = Math.max(1, observationLevel);
+        this.observationLevel = Math.max(1, Math.min(10, observationLevel));
     }
 
     public int getConquerorLevel() {
@@ -74,11 +74,15 @@ public final class PlayerProfile {
     }
 
     public void setConquerorLevel(int conquerorLevel) {
-        this.conquerorLevel = Math.max(1, conquerorLevel);
+        this.conquerorLevel = Math.max(1, Math.min(10, conquerorLevel));
     }
 
     public double getStamina() {
         return stamina;
+    }
+
+    public void setStamina(double stamina) {
+        this.stamina = Math.max(0.0, Math.min(this.maxStamina, stamina));
     }
 
     public double getMaxStamina() {
@@ -166,6 +170,11 @@ public final class PlayerProfile {
         return System.currentTimeMillis() >= yomiReviveCooldownUntilMs;
     }
 
+    public double getRemainingYomiReviveSeconds() {
+        long diff = yomiReviveCooldownUntilMs - System.currentTimeMillis();
+        return diff <= 0 ? 0.0 : diff / 1000.0;
+    }
+
     public void markYomiReviveUsed(int cooldownSeconds) {
         this.yomiReviveCooldownUntilMs = System.currentTimeMillis() + (cooldownSeconds * 1000L);
     }
@@ -179,5 +188,11 @@ public final class PlayerProfile {
 
     public void setCooldownSeconds(String key, double seconds) {
         skillCooldowns.put(key, System.currentTimeMillis() + (long) (seconds * 1000.0));
+    }
+
+    public void clearAllCooldowns() {
+        this.skillCooldowns.clear();
+        this.yomiReviveCooldownUntilMs = 0L;
+        this.fruitNullifiedUntilMs = 0L;
     }
 }

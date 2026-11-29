@@ -1,8 +1,10 @@
 package com.onepiece.fruits;
 
 import com.onepiece.fruits.book.EncyclopediaGUI;
+import com.onepiece.fruits.command.AdminCommand;
 import com.onepiece.fruits.command.FruitCommand;
 import com.onepiece.fruits.command.HakiCommand;
+import com.onepiece.fruits.command.PlayerCommand;
 import com.onepiece.fruits.listener.CombatListener;
 import com.onepiece.fruits.listener.ItemProtectionListener;
 import com.onepiece.fruits.listener.PlayerLifecycleListener;
@@ -107,6 +109,22 @@ public final class OnePiecePlugin extends JavaPlugin {
             HakiCommand executor = new HakiCommand(this, fruitManager, hakiManager);
             hakiCmd.setExecutor(executor);
             hakiCmd.setTabCompleter(executor);
+        }
+
+        PlayerCommand playerExecutor = new PlayerCommand(this, fruitManager, encyclopediaGUI);
+        for (String name : new String[]{"myprofile", "skills", "syncitems", "codex"}) {
+            PluginCommand cmd = getCommand(name);
+            if (cmd != null) {
+                cmd.setExecutor(playerExecutor);
+                cmd.setTabCompleter(playerExecutor);
+            }
+        }
+
+        PluginCommand adminCmd = getCommand("opadmin");
+        if (adminCmd != null) {
+            AdminCommand adminExecutor = new AdminCommand(this, fruitManager, hakiManager);
+            adminCmd.setExecutor(adminExecutor);
+            adminCmd.setTabCompleter(adminExecutor);
         }
     }
 

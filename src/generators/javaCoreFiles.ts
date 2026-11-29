@@ -375,15 +375,22 @@ Plugin Minecraft **PaperMC 26.3 (Java 25)** hỗ trợ đa nền tảng **Java +
 3. Khi build xong, tải file \`.jar\` ở mục **Artifacts** và thả vào thư mục \`plugins/\` của server Paper 26.3.
 
 ## 2. Lệnh trong game
-- \`/fruit info\` — Xem Trái Ác Quỷ hiện tại, nội tại và chỉ số Haki/Stamina.
-- \`/fruit book\` — Mở Sách Tra Cứu Bách Khoa 126 Trái Ác Quỷ (tương thích cảm ứng PE).
-- \`/fruit list\` — Xem danh sách 32 \`fruit_id\` đang kích hoạt trên máy chủ.
-- \`/fruit give <player> <fruit_id>\` — (Admin) Cấp hoặc đổi Trái Ác Quỷ cho người chơi.
-- \`/fruit random <player>\` — (Admin) Random lại một Trái Ác Quỷ ngẫu nhiên.
-- \`/fruit clear [player]\` — (Creative / Admin) Xóa Trái Ác Quỷ hiện tại (không bị phạt nước sâu).
-- \`/fruit remover\` — (Creative / Admin) Nhận nhanh vật phẩm **Đá Hải Lâu Tẩy Trái** để xóa trái bằng 1 chạm.
-- \`/fruit reload\` — (Admin) Nạp lại cấu hình \`config.yml\`.
-- \`/haki <armament|observation|conqueror>\` — Bật/tắt hoặc kích hoạt nhanh Haki.
+### Lệnh Người chơi (\`onepiece.use\`)
+- \`/myprofile [player]\` (bí danh: \`/profile\`, \`/hoso\`) — Xem hồ sơ hải tặc chi tiết (Trái Ác Quỷ, Nội tại, Stamina, 3 cấp Haki & trạng thái hồi chiêu).
+- \`/skills\` (bí danh: \`/chieu\`) — Xem danh sách chiêu thức, sát thương, Stamina và hồi chiêu của trái hiện tại.
+- \`/syncitems\` (bí danh: \`/getitems\`) — Cấp lại toàn bộ Item Chiêu, 3 Haki & Sách Bách Khoa lên Hotbar.
+- \`/codex\` (bí danh: \`/bachkhoa\`) — Mở nhanh Sách Bách Khoa 126 Trái Ác Quỷ.
+- \`/fruit info | book | list | remover | clear\` — Tra cứu trái, mở sách hoặc xóa trái trong chế độ Sáng tạo.
+- \`/haki <armament|observation|conqueror>\` — Bật/tắt hoặc kích hoạt nhanh 3 loại Haki.
+
+### Lệnh Quản trị viên (\`onepiece.admin\`)
+- \`/opadmin help\` (bí danh: \`/opa\`) — Xem toàn bộ hướng dẫn lệnh Admin.
+- \`/opadmin inspect <player>\` — Soi hồ sơ chi tiết, UUID, Stamina, cấp Haki và trạng thái chiến đấu.
+- \`/opadmin givefruit <player> <fruit_id>\` / \`randomfruit <player>\` / \`clearfruit <player>\` — Cấp, random hoặc xóa Trái Ác Quỷ.
+- \`/opadmin sethaki <player> <armament|observation|conqueror|all> <1-10>\` — Chỉnh cấp độ Haki.
+- \`/opadmin setstamina <player> <current> [max]\` / \`heal <player>\` / \`resetcd <player>\` — Chỉnh Stamina, hồi đầy chỉ số và xóa hồi chiêu.
+- \`/opadmin sync <player|all>\` / \`giveremover <player>\` / \`resetplayer <player>\` — Đồng bộ vật phẩm, cấp Đá Hải Lâu hoặc reset hồ sơ.
+- \`/opadmin stats\` / \`reload\` — Xem thống kê phân bổ Trái Ác Quỷ toàn server và tải lại \`config.yml\`.
 
 ## 3. Ghép Resource Pack Java (26.3) & Bedrock PE (Geyser)
 - **Java Edition (26.3):** Tải trực tiếp file \`*-java-26.3-pack-*.zip\` từ mục **Releases** (hoặc nén thư mục \`resourcepack/java/\`) và đưa vào \`resourcepacks/\` hoặc \`server.properties\`.
@@ -416,13 +423,41 @@ commands:
     description: Bật/tắt và kích hoạt nhanh Haki
     usage: /haki <armament|observation|conqueror>
     permission: onepiece.use
+  myprofile:
+    description: Xem hồ sơ Trái Ác Quỷ, Stamina và 3 loại Haki của bản thân
+    aliases: [profile, opprofile, hoso]
+    usage: /myprofile [player]
+    permission: onepiece.use
+  skills:
+    description: Xem danh sách chiêu thức của Trái Ác Quỷ hiện tại
+    aliases: [chieu, opskills]
+    usage: /skills
+    permission: onepiece.use
+  syncitems:
+    description: Đồng bộ và cấp lại toàn bộ Item Chiêu, Haki & Sách lên túi đồ
+    aliases: [opitems, getitems]
+    usage: /syncitems
+    permission: onepiece.use
+  codex:
+    description: Mở nhanh Sách Bách Khoa 126 Trái Ác Quỷ
+    aliases: [bachkhoa, opbook]
+    usage: /codex
+    permission: onepiece.use
+  opadmin:
+    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Haki, Stamina, Reset, Stats)
+    aliases: [opa, onepieceadmin]
+    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|reload>
+    permission: onepiece.admin
 
 permissions:
   onepiece.use:
-    description: Cho phép người chơi sử dụng lệnh cơ bản và năng lực Trái Ác Quỷ
+    description: Cho phép người chơi sử dụng lệnh cơ bản (/myprofile, /skills, /syncitems, /codex, /fruit, /haki)
     default: true
+  onepiece.profile.others:
+    description: Cho phép xem hồ sơ Trái Ác Quỷ của người chơi khác bằng /myprofile <player>
+    default: op
   onepiece.admin:
-    description: Cho phép Admin cấp, random lại Trái Ác Quỷ và reload cấu hình
+    description: Cho phép Admin sử dụng toàn bộ hệ thống /opadmin và quản trị Trái Ác Quỷ, Haki, Stamina
     default: op
 `,
     },
@@ -491,8 +526,10 @@ ${skillCmdYaml}
       content: `package com.onepiece.fruits;
 
 import com.onepiece.fruits.book.EncyclopediaGUI;
+import com.onepiece.fruits.command.AdminCommand;
 import com.onepiece.fruits.command.FruitCommand;
 import com.onepiece.fruits.command.HakiCommand;
+import com.onepiece.fruits.command.PlayerCommand;
 import com.onepiece.fruits.listener.CombatListener;
 import com.onepiece.fruits.listener.ItemProtectionListener;
 import com.onepiece.fruits.listener.PlayerLifecycleListener;
@@ -597,6 +634,22 @@ public final class OnePiecePlugin extends JavaPlugin {
             HakiCommand executor = new HakiCommand(this, fruitManager, hakiManager);
             hakiCmd.setExecutor(executor);
             hakiCmd.setTabCompleter(executor);
+        }
+
+        PlayerCommand playerExecutor = new PlayerCommand(this, fruitManager, encyclopediaGUI);
+        for (String name : new String[]{"myprofile", "skills", "syncitems", "codex"}) {
+            PluginCommand cmd = getCommand(name);
+            if (cmd != null) {
+                cmd.setExecutor(playerExecutor);
+                cmd.setTabCompleter(playerExecutor);
+            }
+        }
+
+        PluginCommand adminCmd = getCommand("opadmin");
+        if (adminCmd != null) {
+            AdminCommand adminExecutor = new AdminCommand(this, fruitManager, hakiManager);
+            adminCmd.setExecutor(adminExecutor);
+            adminCmd.setTabCompleter(adminExecutor);
         }
     }
 
@@ -780,7 +833,7 @@ public final class PlayerProfile {
     }
 
     public void setArmamentLevel(int armamentLevel) {
-        this.armamentLevel = Math.max(1, armamentLevel);
+        this.armamentLevel = Math.max(1, Math.min(10, armamentLevel));
     }
 
     public int getObservationLevel() {
@@ -788,7 +841,7 @@ public final class PlayerProfile {
     }
 
     public void setObservationLevel(int observationLevel) {
-        this.observationLevel = Math.max(1, observationLevel);
+        this.observationLevel = Math.max(1, Math.min(10, observationLevel));
     }
 
     public int getConquerorLevel() {
@@ -796,11 +849,15 @@ public final class PlayerProfile {
     }
 
     public void setConquerorLevel(int conquerorLevel) {
-        this.conquerorLevel = Math.max(1, conquerorLevel);
+        this.conquerorLevel = Math.max(1, Math.min(10, conquerorLevel));
     }
 
     public double getStamina() {
         return stamina;
+    }
+
+    public void setStamina(double stamina) {
+        this.stamina = Math.max(0.0, Math.min(this.maxStamina, stamina));
     }
 
     public double getMaxStamina() {
@@ -888,6 +945,11 @@ public final class PlayerProfile {
         return System.currentTimeMillis() >= yomiReviveCooldownUntilMs;
     }
 
+    public double getRemainingYomiReviveSeconds() {
+        long diff = yomiReviveCooldownUntilMs - System.currentTimeMillis();
+        return diff <= 0 ? 0.0 : diff / 1000.0;
+    }
+
     public void markYomiReviveUsed(int cooldownSeconds) {
         this.yomiReviveCooldownUntilMs = System.currentTimeMillis() + (cooldownSeconds * 1000L);
     }
@@ -901,6 +963,12 @@ public final class PlayerProfile {
 
     public void setCooldownSeconds(String key, double seconds) {
         skillCooldowns.put(key, System.currentTimeMillis() + (long) (seconds * 1000.0));
+    }
+
+    public void clearAllCooldowns() {
+        this.skillCooldowns.clear();
+        this.yomiReviveCooldownUntilMs = 0L;
+        this.fruitNullifiedUntilMs = 0L;
     }
 }
 `,
