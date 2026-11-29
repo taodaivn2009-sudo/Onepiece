@@ -1,0 +1,74 @@
+import { PLAYABLE_FRUITS } from './pdfFruitsCatalog';
+
+export interface PluginConfig {
+  pluginName: string;
+  pluginVersion: string;
+  paperApiVersion: string;
+  autoResolvePaper263: boolean;
+  chatPrefix: string;
+  maxStamina: number;
+  staminaRegenPerSec: number;
+  armamentDrainPerSec: number;
+  armamentDamageMultiplier: number;
+  armamentDamageReduction: number;
+  observationMaxDodges: number;
+  observationRadarRange: number;
+  conquerorCooldownSec: number;
+  conquerorRadius: number;
+  conquerorStaminaCost: number;
+  waterSinkStrength: number;
+  giveEncyclopediaBookOnJoin: boolean;
+  giveHakiToggleItemsOnJoin: boolean;
+  useItemModelComponent: boolean;
+  hakiCmds: {
+    armament: number;
+    observation: number;
+    conqueror: number;
+    book: number;
+  };
+  fruitCmds: Record<string, number>;
+  skillCmds: Record<string, number>;
+}
+
+export function buildDefaultPluginConfig(): PluginConfig {
+  const fruitCmds: Record<string, number> = {};
+  const skillCmds: Record<string, number> = {};
+
+  for (const entry of PLAYABLE_FRUITS) {
+    if (!entry.playable) continue;
+    fruitCmds[entry.playable.fruitId] = entry.playable.defaultFruitCmd;
+    for (const sk of entry.playable.skills) {
+      skillCmds[sk.id] = sk.defaultCmd;
+    }
+  }
+
+  return {
+    pluginName: 'OnePieceFruits',
+    pluginVersion: '1.0.0',
+    paperApiVersion: '26.3.build.220-stable',
+    autoResolvePaper263: true,
+    chatPrefix: '[OnePiece]',
+    maxStamina: 100,
+    staminaRegenPerSec: 8,
+    armamentDrainPerSec: 5,
+    armamentDamageMultiplier: 1.35,
+    armamentDamageReduction: 0.25,
+    observationMaxDodges: 3,
+    observationRadarRange: 32,
+    conquerorCooldownSec: 45,
+    conquerorRadius: 12,
+    conquerorStaminaCost: 45,
+    waterSinkStrength: 0.14,
+    giveEncyclopediaBookOnJoin: true,
+    giveHakiToggleItemsOnJoin: true,
+    useItemModelComponent: false,
+    hakiCmds: {
+      armament: 3001,
+      observation: 3002,
+      conqueror: 3003,
+      book: 3100,
+    },
+    fruitCmds,
+    skillCmds,
+  };
+}

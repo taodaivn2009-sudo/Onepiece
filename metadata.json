@@ -1,0 +1,6 @@
+{
+  "name": "Grand Line Forge — PaperMC 26.3 One Piece Plugin Studio",
+  "description": "Studio mã nguồn hoàn chỉnh cho plugin Minecraft PaperMC 26.3 chủ đề One Piece (32 Trái Ác Quỷ, Haki 3 loại, Sách Tra Cứu Bách Khoa 100+ trái, SQLite bất đồng bộ, cross-play Geyser/Floodgate và mẫu Resource Pack).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
