@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Temurin Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '25'
@@ -45,20 +45,17 @@ jobs:
           fi
           META_URL="https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml"
           META_XML=$(curl -fsSL "$META_URL" || true)
-          LATEST_26_3=$(echo "$META_XML" | grep -oE '<version>26\.3[^<]*</version>' | sed -E 's#</?version>##g' | tail -n 1 || true)
+          LATEST_26_3=$(echo "$META_XML" | grep -oE '<version>26\.3\.build\.[0-9]+-stable</version>' | sed -E 's#</?version>##g' | tail -n 1 || true)
+          if [ -z "$LATEST_26_3" ]; then
+            LATEST_26_3=$(echo "$META_XML" | grep -oE '<version>26\.3[^<]*-stable</version>' | sed -E 's#</?version>##g' | tail -n 1 || true)
+          fi
           if [ -n "$LATEST_26_3" ]; then
-            echo "Resolved Paper 26.3 version: $LATEST_26_3"
+            echo "Resolved Paper 26.3 stable version: $LATEST_26_3"
             echo "version=$LATEST_26_3" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          LATEST_26=$(echo "$META_XML" | grep -oE '<version>26\.[^<]*</version>' | sed -E 's#</?version>##g' | tail -n 1 || true)
-          if [ -n "$LATEST_26" ]; then
-            echo "Resolved latest Paper 26.x version: $LATEST_26"
-            echo "version=$LATEST_26" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           echo "Falling back to pom.xml default Paper version"
-          echo "version=26.3.build.220-stable" >> "$GITHUB_OUTPUT"
+          echo "version=26.3.build.265-stable" >> "$GITHUB_OUTPUT"
 
       - name: Build plugin JAR with Maven
         run: mvn clean package -B -Dpaper.api.version="${{ steps.paper_ver.outputs.version }}"

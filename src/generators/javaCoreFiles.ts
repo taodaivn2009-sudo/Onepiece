@@ -31,9 +31,13 @@ export function generateCoreFiles(config: PluginConfig): ProjectFile[] {
             exit 0
           fi
           META_URL="https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml"
-          LATEST_26_3=$(curl -fsSL "$META_URL" | grep -oE '<version>26\\.3[^<]*</version>' | sed -E 's#</?version>##g' | tail -n 1 || true)
+          META_XML=$(curl -fsSL "$META_URL" || true)
+          LATEST_26_3=$(echo "$META_XML" | grep -oE '<version>26\\.3\\.build\\.[0-9]+-stable</version>' | sed -E 's#</?version>##g' | tail -n 1 || true)
+          if [ -z "$LATEST_26_3" ]; then
+            LATEST_26_3=$(echo "$META_XML" | grep -oE '<version>26\\.3[^<]*-stable</version>' | sed -E 's#</?version>##g' | tail -n 1 || true)
+          fi
           if [ -n "$LATEST_26_3" ]; then
-            echo "Resolved Paper 26.3 version: $LATEST_26_3"
+            echo "Resolved Paper 26.3 stable version: $LATEST_26_3"
             echo "version=$LATEST_26_3" >> "$GITHUB_OUTPUT"
           else
             echo "Using pinned fallback version: ${config.paperApiVersion}"
@@ -80,7 +84,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup JDK 25 (PaperMC 26.3 requirement)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '25'
@@ -307,7 +311,7 @@ ${workflowResolveBlock}
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.14.0</version>
+                <version>3.14.1</version>
                 <configuration>
                     <release>\${java.version}</release>
                     <encoding>UTF-8</encoding>

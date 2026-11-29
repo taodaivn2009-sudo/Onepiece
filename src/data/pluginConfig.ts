@@ -45,7 +45,7 @@ export function buildDefaultPluginConfig(): PluginConfig {
   return {
     pluginName: 'OnePieceFruits',
     pluginVersion: '1.0.0',
-    paperApiVersion: '26.3.build.220-stable',
+    paperApiVersion: '26.3.build.265-stable',
     autoResolvePaper263: true,
     chatPrefix: '[OnePiece]',
     maxStamina: 100,

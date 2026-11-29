@@ -639,8 +639,8 @@ public final class EncyclopediaGUI implements Listener {
         ItemStack book = new ItemStack(Material.WRITTEN_BOOK);
         BookMeta meta = (BookMeta) book.getItemMeta();
         if (meta != null) {
-            meta.title(Component.text(entry.japaneseName()));
-            meta.author(Component.text("Bách Khoa One Piece"));
+            meta = meta.title(Component.text(entry.japaneseName()));
+            meta = meta.author(Component.text("Bách Khoa One Piece"));
 
             StringBuilder page1 = new StringBuilder();
             page1.append(entry.japaneseName()).append("\\n")
@@ -676,8 +676,8 @@ public final class EncyclopediaGUI implements Listener {
         ItemStack book = new ItemStack(Material.WRITTEN_BOOK);
         BookMeta meta = (BookMeta) book.getItemMeta();
         if (meta != null) {
-            meta.title(Component.text("Cẩm Nang Đại Hải Trình"));
-            meta.author(Component.text("Grand Line Forge"));
+            meta = meta.title(Component.text("Cẩm Nang Đại Hải Trình"));
+            meta = meta.author(Component.text("Grand Line Forge"));
             meta.addPages(
                     Component.text("BÁCH KHOA TRÁI ÁC QUỶ\\n\\nTổng hợp 126 Trái Ác Quỷ One Piece theo 3 hệ: Logia, Zoan (Thường, Cổ Đại, Thần Thoại) và Paramecia.\\n\\nHiện có 32 trái chơi được trực tiếp trên máy chủ."),
                     Component.text("QUY TẮC CHIẾN ĐẤU\\n\\n1. Chạm nước sâu > 1 block bị chậm, yếu, khóa chiêu và chìm nhẹ.\\n2. Hệ Logia miễn sát thương vật lý nếu kẻ địch không bật Haki Vũ Trang.\\n3. Dùng /haki hoặc Item Haki để bật Vũ Trang, Quan Sát và Bá Vương.")
