@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { PluginConfig } from '../data/pluginConfig';
-import { ProjectFile } from './javaCoreFiles';
+import type { ProjectFile } from './javaCoreFiles';
 import { generateAllTextureAssets, renderPackIcon64PNG, TextureAssetItem } from './pixelArtEngine';
 
 export interface PackEntry {

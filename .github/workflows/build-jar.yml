@@ -29,6 +29,11 @@ jobs:
           java-version: '25'
           cache: 'maven'
 
+      - name: Set up Node.js 22 (for Resource Pack generation)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Verify Java environment
         shell: bash
         run: |
@@ -71,9 +76,15 @@ jobs:
           PE_PACK_PATH="${PACK_DIR}/${PE_PACK_NAME}"
           GEYSER_MAP_PATH="${PACK_DIR}/onepiece_mappings.json"
 
-          cp "packs/${JAVA_PACK_NAME}" "$JAVA_PACK_PATH"
-          cp "src/main/resources/bundled-packs/${PE_PACK_NAME}" "$PE_PACK_PATH"
-          cp "src/main/resources/bundled-packs/onepiece_mappings.json" "$GEYSER_MAP_PATH"
+          if [ -f "packs/${JAVA_PACK_NAME}" ] && [ -f "src/main/resources/bundled-packs/${PE_PACK_NAME}" ] && [ -f "src/main/resources/bundled-packs/onepiece_mappings.json" ]; then
+            cp "packs/${JAVA_PACK_NAME}" "$JAVA_PACK_PATH"
+            cp "src/main/resources/bundled-packs/${PE_PACK_NAME}" "$PE_PACK_PATH"
+            cp "src/main/resources/bundled-packs/onepiece_mappings.json" "$GEYSER_MAP_PATH"
+          else
+            echo "Generating fresh Java 26.3 & Bedrock PE resource packs from TypeScript sources..."
+            npm install --no-audit --no-fund
+            npx tsx scripts/generate-packs.ts --out-dir "$PACK_DIR" --bundle-dir "src/main/resources/bundled-packs"
+          fi
 
           JAVA_PACK_SHA1=$(sha1sum "$JAVA_PACK_PATH" | awk '{print $1}')
           PE_PACK_SHA1=$(sha1sum "$PE_PACK_PATH" | awk '{print $1}')
@@ -208,7 +219,7 @@ jobs:
           GEYSER_MAP_PATH="${{ steps.prepare_asset.outputs.geyser_map_path }}"
 
           NOTES=$(cat <<EOF
-          Automatically built PaperMC 26.3 plugin JAR + Auto-Load Java & Bedrock PE 16×16 Resource Packs (162 Pixel Art items).
+          Automatically built PaperMC 26.3 plugin JAR + Auto-Load Java & Bedrock PE 16×16 Resource Packs (216 Pixel Art items).
 
           ### Cài đặt nhanh (Tự động nạp cho cả PC & PE)
           - **Chỉ cần thả duy nhất file \`${ASSET_NAME}\` vào thư mục \`plugins/\`!**

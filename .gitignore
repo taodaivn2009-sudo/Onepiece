@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+target/
+packs/
+src/main/resources/bundled-packs/*.mcpack
+src/main/resources/bundled-packs/onepiece_mappings.json
+.aistudio/
+
