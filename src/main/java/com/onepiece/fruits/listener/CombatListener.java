@@ -5,9 +5,11 @@ import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.WeaponManager;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
@@ -19,8 +21,11 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.projectiles.ProjectileSource;
 
 public final class CombatListener implements Listener {
@@ -29,6 +34,7 @@ public final class CombatListener implements Listener {
     private final FruitManager fruitManager;
     private final HakiManager hakiManager;
     private final ProgressionManager progressionManager;
+    private final NamespacedKey keyNpcRole;
 
     public CombatListener(OnePiecePlugin plugin, FruitManager fruitManager,
                           HakiManager hakiManager, ProgressionManager progressionManager) {
@@ -36,10 +42,26 @@ public final class CombatListener implements Listener {
         this.fruitManager = fruitManager;
         this.hakiManager = hakiManager;
         this.progressionManager = progressionManager;
+        this.keyNpcRole = new NamespacedKey(plugin, "op_npc_role");
+    }
+
+    /**
+     * Ngăn NPC Cướp Biển & Hải Quân bị cháy dưới ánh nắng ban ngày.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onNpcCombust(EntityCombustEvent event) {
+        if (event.getEntity().getPersistentDataContainer().has(keyNpcRole, PersistentDataType.STRING)) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
+        // Sát thương từ đạn súng đã xử lý sẵn Haki Vũ Trang, Né Quan Sát & Miễn nhiễm Logia bên WeaponManager
+        if (WeaponManager.isProcessingBulletDamage()) {
+            return;
+        }
+
         Player attacker = resolvePlayerAttacker(event.getDamager());
         PlayerProfile attackerProfile = attacker != null ? fruitManager.getCachedProfile(attacker.getUniqueId()) : null;
 
@@ -47,8 +69,14 @@ public final class CombatListener implements Listener {
                 && (event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK
                 || event.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK);
 
-        // Cộng sát thương Thuộc Tính Cận Chiến (Melee) & Haki Vũ Trang
+        // Cộng sát thương Dao Hải Tặc, Thuộc Tính Cận Chiến (Melee) & Haki Vũ Trang
         if (attackerProfile != null) {
+            if (directMelee && plugin.getItemFactory() != null) {
+                ItemStack hand = attacker.getInventory().getItemInMainHand();
+                if ("PIRATE_DAGGER".equalsIgnoreCase(plugin.getItemFactory().getWeaponType(hand))) {
+                    event.setDamage(event.getDamage() + 1.5);
+                }
+            }
             if (directMelee && attackerProfile.getMeleeStat() > 0) {
                 event.setDamage(event.getDamage() + (attackerProfile.getMeleeStat() * 0.8));
             }

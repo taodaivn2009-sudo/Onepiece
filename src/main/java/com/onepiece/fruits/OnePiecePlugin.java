@@ -7,6 +7,7 @@ import com.onepiece.fruits.command.FruitCommand;
 import com.onepiece.fruits.command.HakiCommand;
 import com.onepiece.fruits.command.PackCommand;
 import com.onepiece.fruits.command.PlayerCommand;
+import com.onepiece.fruits.command.BoardCommand;
 import com.onepiece.fruits.command.ShopCommand;
 import com.onepiece.fruits.command.StatsCommand;
 import com.onepiece.fruits.gui.SeaPrismConfirmGUI;
@@ -22,7 +23,10 @@ import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.manager.ResourcePackManager;
+import com.onepiece.fruits.manager.ScoreboardManager;
+import com.onepiece.fruits.manager.StructureManager;
 import com.onepiece.fruits.manager.SupplyDropManager;
+import com.onepiece.fruits.manager.WeaponManager;
 import com.onepiece.fruits.storage.SQLiteStorage;
 import com.onepiece.fruits.task.PassiveTickTask;
 import net.kyori.adventure.text.Component;
@@ -45,6 +49,9 @@ public final class OnePiecePlugin extends JavaPlugin {
     private ProgressionManager progressionManager;
     private SupplyDropManager supplyDropManager;
     private ResourcePackManager resourcePackManager;
+    private ScoreboardManager scoreboardManager;
+    private WeaponManager weaponManager;
+    private StructureManager structureManager;
     private EncyclopediaGUI encyclopediaGUI;
     private StatsGUI statsGUI;
     private SeaPrismConfirmGUI seaPrismConfirmGUI;
@@ -66,6 +73,9 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.progressionManager = new ProgressionManager(this, fruitManager, hakiManager);
         this.supplyDropManager = new SupplyDropManager(this, fruitManager, itemFactory);
         this.resourcePackManager = new ResourcePackManager(this);
+        this.scoreboardManager = new ScoreboardManager(this, fruitManager);
+        this.weaponManager = new WeaponManager(this, fruitManager, hakiManager, itemFactory);
+        this.structureManager = new StructureManager(this, fruitManager, itemFactory);
         this.encyclopediaGUI = new EncyclopediaGUI(this, fruitManager);
         this.statsGUI = new StatsGUI(this, fruitManager, progressionManager);
         this.seaPrismConfirmGUI = new SeaPrismConfirmGUI(this, fruitManager, itemFactory);
@@ -85,8 +95,10 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.autosaveTask = Bukkit.getScheduler().runTaskTimer(this, () ->
                 fruitManager.saveAllOnlineProfilesAsync(), 20L * 180L, 20L * 180L);
 
-        // Khởi chạy lịch thả Rương Sự Kiện (Supply Drop)
+        // Khởi chạy lịch thả Rương Sự Kiện, hàng đợi dựng Công Trình & AI bắn súng cho Cướp Biển/Hải Quân
         this.supplyDropManager.startScheduler();
+        this.structureManager.startBuildQueue();
+        this.weaponManager.startNpcGunnerAi();
 
         // Nạp lại dữ liệu cho người chơi đang online (hỗ trợ reload an toàn)
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -108,8 +120,17 @@ public final class OnePiecePlugin extends JavaPlugin {
         if (supplyDropManager != null) {
             supplyDropManager.stopScheduler();
         }
+        if (weaponManager != null) {
+            weaponManager.stopNpcGunnerAi();
+        }
+        if (structureManager != null) {
+            structureManager.stopBuildQueue();
+        }
         if (hakiManager != null) {
             hakiManager.cleanupAllBossBars();
+        }
+        if (scoreboardManager != null) {
+            scoreboardManager.cleanupAll();
         }
         if (fruitManager != null) {
             fruitManager.saveAllOnlineProfilesBlocking();
@@ -127,6 +148,7 @@ public final class OnePiecePlugin extends JavaPlugin {
         pm.registerEvents(new SkillInteractListener(this, fruitManager, hakiManager, itemFactory, encyclopediaGUI, seaPrismConfirmGUI, progressionManager), this);
         pm.registerEvents(new CombatListener(this, fruitManager, hakiManager, progressionManager), this);
         pm.registerEvents(new WorldLootListener(this, fruitManager, itemFactory, progressionManager), this);
+        pm.registerEvents(structureManager, this);
         pm.registerEvents(resourcePackManager, this);
         pm.registerEvents(encyclopediaGUI, this);
         pm.registerEvents(statsGUI, this);
@@ -152,6 +174,10 @@ public final class OnePiecePlugin extends JavaPlugin {
         PluginCommand packCmd = getCommand("pack");
         if (packCmd != null) {
             packCmd.setExecutor(new PackCommand(resourcePackManager));
+        }
+        PluginCommand boardCmd = getCommand("board");
+        if (boardCmd != null) {
+            boardCmd.setExecutor(new BoardCommand(this, scoreboardManager));
         }
 
         PluginCommand fruitCmd = getCommand("fruit");
@@ -215,6 +241,18 @@ public final class OnePiecePlugin extends JavaPlugin {
 
     public ResourcePackManager getResourcePackManager() {
         return resourcePackManager;
+    }
+
+    public ScoreboardManager getScoreboardManager() {
+        return scoreboardManager;
+    }
+
+    public WeaponManager getWeaponManager() {
+        return weaponManager;
+    }
+
+    public StructureManager getStructureManager() {
+        return structureManager;
     }
 
     public EncyclopediaGUI getEncyclopediaGUI() {

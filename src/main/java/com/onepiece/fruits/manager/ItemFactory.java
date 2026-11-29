@@ -25,6 +25,7 @@ public final class ItemFactory {
     private final NamespacedKey keyHakiType;
     private final NamespacedKey keyItemRole;
     private final NamespacedKey keyLootRole;
+    private final NamespacedKey keyWeaponType;
 
     public ItemFactory(OnePiecePlugin plugin) {
         this.plugin = plugin;
@@ -33,6 +34,7 @@ public final class ItemFactory {
         this.keyHakiType = new NamespacedKey(plugin, "haki_type");
         this.keyItemRole = new NamespacedKey(plugin, "item_role");
         this.keyLootRole = new NamespacedKey(plugin, "loot_role");
+        this.keyWeaponType = new NamespacedKey(plugin, "weapon_type");
     }
 
     @SuppressWarnings("deprecation")
@@ -267,6 +269,121 @@ public final class ItemFactory {
             item.setItemMeta(meta);
         }
         return item;
+    }
+
+    /**
+     * Dao Hải Tặc (Vũ khí cận chiến nhanh của Cướp Biển).
+     */
+    public ItemStack createPirateDaggerItem() {
+        ItemStack item = new ItemStack(Material.IRON_SWORD);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Dao Hải Tặc", NamedTextColor.GOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Đoản đao sắc bén của Cướp Biển (+1.5 sát thương cận chiến).", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Có thể kết hợp với Haki Vũ Trang để đánh xuyên Logia.", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            int cmd = plugin.getConfig().getInt("custom-model-data.weapons.pirate_dagger", 3201);
+            applyResourcePackModel(meta, cmd, "pirate_dagger");
+            meta.getPersistentDataContainer().set(keyWeaponType, PersistentDataType.STRING, "PIRATE_DAGGER");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Súng Lục Hỏa Mai Hải Tặc (Cực hiếm — rơi từ Xạ Thủ Cướp Biển / Thuyền Trưởng / Rương tàu).
+     */
+    public ItemStack createFlintlockPistolItem() {
+        ItemStack item = new ItemStack(Material.CARROT_ON_A_STICK);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Súng Lục Hỏa Mai Hải Tặc", NamedTextColor.RED, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Vũ khí CỰC HIẾM của Xạ Thủ & Thuyền Trưởng Hải Tặc.", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Tầm bắn: 30 block | Hồi nạp: 1.4s | Tốn 1 Đạn Chì/phát.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("★ Bật Haki Vũ Trang để bắn Đạn Haki xuyên hệ Logia!", NamedTextColor.LIGHT_PURPLE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để khai hỏa]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.setUnbreakable(true);
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
+            int cmd = plugin.getConfig().getInt("custom-model-data.weapons.flintlock_pistol", 3202);
+            applyResourcePackModel(meta, cmd, "flintlock_pistol");
+            meta.getPersistentDataContainer().set(keyWeaponType, PersistentDataType.STRING, "FLINTLOCK_PISTOL");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Súng Trường Hải Quân (Cực hiếm — rơi từ Lính/Đại Tá Hải Quân & Rương Chiến Hạm).
+     */
+    public ItemStack createMarineMusketItem() {
+        ItemStack item = new ItemStack(Material.WARPED_FUNGUS_ON_A_STICK);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Súng Trường Hải Quân", NamedTextColor.AQUA, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Súng trường tầm xa CỰC HIẾM của lực lượng Hải Quân.", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Tầm bắn: 44 block | Hồi nạp: 2.2s | Tốn 1 Đạn Chì/phát.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("★ Bật Haki Vũ Trang để bắn Đạn Haki xuyên hệ Logia!", NamedTextColor.LIGHT_PURPLE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để khai hỏa]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.setUnbreakable(true);
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
+            int cmd = plugin.getConfig().getInt("custom-model-data.weapons.marine_musket", 3203);
+            applyResourcePackModel(meta, cmd, "marine_musket");
+            meta.getPersistentDataContainer().set(keyWeaponType, PersistentDataType.STRING, "MARINE_MUSKET");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Đạn Chì (Cực hiếm — tiêu thụ 1 viên mỗi phát bắn súng).
+     */
+    public ItemStack createLeadBulletItem(int amount) {
+        ItemStack item = new ItemStack(Material.IRON_NUGGET, Math.max(1, Math.min(64, amount)));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Đạn Chì", NamedTextColor.GRAY, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Đạn CỰC HIẾM dùng cho Súng Lục Hỏa Mai & Súng Trường Hải Quân.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Chỉ cần để trong túi đồ, súng sẽ tự động nạp khi bắn.", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            int cmd = plugin.getConfig().getInt("custom-model-data.weapons.lead_bullet", 3204);
+            applyResourcePackModel(meta, cmd, "lead_bullet");
+            meta.getPersistentDataContainer().set(keyWeaponType, PersistentDataType.STRING, "LEAD_BULLET");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getWeaponType(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) {
+            return null;
+        }
+        return item.getItemMeta().getPersistentDataContainer().get(keyWeaponType, PersistentDataType.STRING);
+    }
+
+    public boolean isLeadBullet(ItemStack item) {
+        return "LEAD_BULLET".equalsIgnoreCase(getWeaponType(item));
     }
 
     public boolean isPluginProtectedItem(ItemStack item) {

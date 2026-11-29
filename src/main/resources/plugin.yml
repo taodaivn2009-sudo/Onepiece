@@ -57,10 +57,15 @@ commands:
     aliases: [resourcepack, oppack, taigoi]
     usage: /pack
     permission: onepiece.use
+  board:
+    description: Bật hoặc tắt bảng chỉ số & đếm ngược hồi chiêu ở cạnh phải màn hình
+    aliases: [hud, sidebar]
+    usage: /board
+    permission: onepiece.use
   opadmin:
-    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Pack, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
+    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Công trình, Vũ khí, Pack, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
     aliases: [opa, onepieceadmin]
-    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|pack|reload>
+    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|giveweapon|structure|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|pack|reload>
     permission: onepiece.admin
 
 permissions:

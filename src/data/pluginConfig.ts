@@ -30,6 +30,12 @@ export interface PluginConfig {
     seaprismEssence: number;
     conquerorScroll: number;
   };
+  weaponCmds: {
+    pirateDagger: number;
+    flintlockPistol: number;
+    marineMusket: number;
+    leadBullet: number;
+  };
   fruitCmds: Record<string, number>;
   skillCmds: Record<string, number>;
 }
@@ -75,6 +81,12 @@ export function buildDefaultPluginConfig(): PluginConfig {
       fruitRemover: 3101,
       seaprismEssence: 3102,
       conquerorScroll: 3103,
+    },
+    weaponCmds: {
+      pirateDagger: 3201,
+      flintlockPistol: 3202,
+      marineMusket: 3203,
+      leadBullet: 3204,
     },
     fruitCmds,
     skillCmds,

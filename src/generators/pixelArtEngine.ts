@@ -954,6 +954,131 @@ function renderConquerorScrollPNG(): Uint8Array {
   return g.toPNG();
 }
 
+function renderPirateDaggerPNG(): Uint8Array {
+  const g = new PixelGrid(16);
+  const mask = [
+    '............OOO.',
+    '...........OHHHO',
+    '..........OHSSHO',
+    '.........OHSSDO.',
+    '........OHSSDO..',
+    '.......OHSSDO...',
+    '......OHSSDO....',
+    '.....OHSSDO.....',
+    '...OOGGSSO......',
+    '..OGGGGBO.......',
+    '...OORRO........',
+    '..ORRBRO........',
+    '.ORRBO..........',
+    '.OGGO...........',
+    '..OO............',
+    '................',
+  ];
+  g.fillFromMask(mask, {
+    O: [22, 20, 28, 255],
+    H: [236, 244, 252, 255],
+    S: [176, 188, 202, 255],
+    D: [108, 118, 134, 255],
+    G: [236, 184, 48, 255],
+    R: [196, 34, 44, 255],
+    B: [110, 42, 26, 255],
+  });
+  return g.toPNG();
+}
+
+function renderFlintlockPistolPNG(): Uint8Array {
+  const g = new PixelGrid(16);
+  const mask = [
+    '................',
+    '................',
+    '................',
+    '.....OOOOOOOOOO.',
+    '....OHSSSSSSSSSO',
+    '....OODDDDDDDGGO',
+    '...OGGWWWWWWOOO.',
+    '..OWWBBWWWWBBO..',
+    '..OWBBO.OOGGO...',
+    '.OWBBO...OO.....',
+    '.OWBO...........',
+    '.OGGO...........',
+    '..OO............',
+    '................',
+    '................',
+    '................',
+  ];
+  g.fillFromMask(mask, {
+    O: [24, 18, 16, 255],
+    H: [206, 214, 224, 255],
+    S: [132, 140, 152, 255],
+    D: [74, 80, 92, 255],
+    G: [232, 180, 46, 255],
+    W: [148, 86, 44, 255],
+    B: [96, 52, 24, 255],
+  });
+  return g.toPNG();
+}
+
+function renderMarineMusketPNG(): Uint8Array {
+  const g = new PixelGrid(16);
+  const mask = [
+    '.............OO.',
+    '............OHHO',
+    '...........OHSDO',
+    '..........OHSDO.',
+    '.........OHSDO..',
+    '........OHSDO...',
+    '.......OBBDO....',
+    '......OWBBO.....',
+    '.....OWWWBO.....',
+    '....OWWGBO......',
+    '...OWWWBO.......',
+    '..OWWWBO........',
+    '.OWWWBO.........',
+    '.OOBBO..........',
+    '..OOO...........',
+    '................',
+  ];
+  g.fillFromMask(mask, {
+    O: [18, 22, 32, 255],
+    H: [232, 240, 250, 255],
+    S: [154, 166, 182, 255],
+    D: [82, 92, 110, 255],
+    B: [36, 114, 212, 255],
+    W: [164, 102, 54, 255],
+    G: [240, 194, 56, 255],
+  });
+  return g.toPNG();
+}
+
+function renderLeadBulletPNG(): Uint8Array {
+  const g = new PixelGrid(16);
+  const mask = [
+    '................',
+    '................',
+    '.....OOOO.......',
+    '....OHHSSO......',
+    '...OHHSSSDDO....',
+    '...OHSSSDDDO....',
+    '....OSSDDDO.OOO.',
+    '.....OOOO..OHHSO',
+    '..OOOO....OHSSDO',
+    '.OHHSSOO..OSSDDO',
+    'OHHSSSDDO..OOOO.',
+    'OHSSSDDDO.......',
+    '.OSSDDDDO.......',
+    '..OODDDDO.......',
+    '....OOOO........',
+    '................',
+  ];
+  g.fillFromMask(mask, {
+    O: [20, 22, 28, 255],
+    H: [212, 220, 232, 255],
+    S: [134, 144, 158, 255],
+    D: [72, 78, 92, 255],
+  });
+  return g.toPNG();
+}
+
 export function renderPackIcon64PNG(): Uint8Array {
   const g = new PixelGrid(64);
   // Deep ocean navy background with golden border
@@ -1082,6 +1207,50 @@ export function generateAllTextureAssets(config: PluginConfig): TextureAssetItem
       javaModelPath: 'onepiece:item/conqueror_scroll',
       bedrockIdentifier: 'onepiece:conqueror_scroll',
       pngBytes: renderConquerorScrollPNG(),
+    },
+    {
+      key: 'pirate_dagger',
+      label: 'Dao Hải Tặc',
+      subtitle: 'Vũ khí cận chiến nhanh của Cướp Biển',
+      group: 'utility',
+      material: 'IRON_SWORD',
+      customModelData: config.weaponCmds?.pirateDagger ?? 3201,
+      javaModelPath: 'onepiece:item/pirate_dagger',
+      bedrockIdentifier: 'onepiece:pirate_dagger',
+      pngBytes: renderPirateDaggerPNG(),
+    },
+    {
+      key: 'flintlock_pistol',
+      label: 'Súng Lục Hỏa Mai Hải Tặc',
+      subtitle: 'Súng cực hiếm rơi từ Xạ Thủ Cướp Biển & Tàu Hải Tặc — bắn bằng Đạn Chì',
+      group: 'utility',
+      material: 'CARROT_ON_A_STICK',
+      customModelData: config.weaponCmds?.flintlockPistol ?? 3202,
+      javaModelPath: 'onepiece:item/flintlock_pistol',
+      bedrockIdentifier: 'onepiece:flintlock_pistol',
+      pngBytes: renderFlintlockPistolPNG(),
+    },
+    {
+      key: 'marine_musket',
+      label: 'Súng Trường Hải Quân',
+      subtitle: 'Súng tầm xa cực hiếm rơi từ Hải Quân & Chiến Hạm — bắn bằng Đạn Chì',
+      group: 'utility',
+      material: 'WARPED_FUNGUS_ON_A_STICK',
+      customModelData: config.weaponCmds?.marineMusket ?? 3203,
+      javaModelPath: 'onepiece:item/marine_musket',
+      bedrockIdentifier: 'onepiece:marine_musket',
+      pngBytes: renderMarineMusketPNG(),
+    },
+    {
+      key: 'lead_bullet',
+      label: 'Đạn Chì',
+      subtitle: 'Đạn cực hiếm dùng cho Súng Hỏa Mai & Súng Trường Hải Quân',
+      group: 'utility',
+      material: 'IRON_NUGGET',
+      customModelData: config.weaponCmds?.leadBullet ?? 3204,
+      javaModelPath: 'onepiece:item/lead_bullet',
+      bedrockIdentifier: 'onepiece:lead_bullet',
+      pngBytes: renderLeadBulletPNG(),
     }
   );
 

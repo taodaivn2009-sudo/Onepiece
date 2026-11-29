@@ -12,7 +12,8 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
   - **Chết không mất đồ:** Giữ nguyên Trái Ác Quỷ, Haki và tự động cấp lại đầy đủ vật phẩm khi hồi sinh.
   - **Nhược điểm nước sâu:** Người ăn Trái Ác Quỷ khi chạm nước sâu hơn 1 block sẽ bị làm chậm, yếu, khóa toàn bộ kỹ năng và bị kéo chìm.
 - **Lưu trữ SQLite bất đồng bộ:** Tự động lưu hồ sơ RPG, chỉ số, Thông Thạo, Haki và Tiền Truy Nã không gây tụt TPS.
-- **Trọn bộ Resource Pack 16×16 Pixel Art (162 vật phẩm):** Có sẵn bản **Java (`.zip`)**, **Bedrock/PE (`.mcpack`)** và file ánh xạ **Geyser v2 (`onepiece_mappings.json`)** được đóng gói tự động trên GitHub Releases.
+- **Công trình thế giới, Tàu ngoài khơi & Hệ thống Vũ Khí One Piece:** Tự sinh cân bằng **Nhà Gỗ Cướp Biển, Làng Bỏ Hoang, Tháp Canh Hải Quân** trên đất liền và **Chiến Thuyền Hải Tặc, Chiến Hạm Hải Quân** ngoài đại dương; Cướp Biển dùng **Dao Hải Tặc** & một số cầm **Súng Hỏa Mai**, Hải Quân cầm **Súng Trường Hải Quân**; rương kho báu chứa lương thực, nguyên liệu, Trái Ác Quỷ, **Tinh Chất Đá Biển** cùng tỷ lệ cực hiếm loot được **Súng & Đạn Chì** (hỗ trợ bắn Đạn Phủ Haki Vũ Trang xuyên Logia!).
+- **Trọn bộ Resource Pack 16×16 Pixel Art (166 vật phẩm):** Có sẵn bản **Java (`.zip`)**, **Bedrock/PE (`.mcpack`)** và file ánh xạ **Geyser v2 (`onepiece_mappings.json`)** được đóng gói tự động trên GitHub Releases.
 
 ---
 
@@ -47,6 +48,7 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | `/syncitems` | `/opitems`, `/getitems` | Đồng bộ và cấp lại toàn bộ Item Chiêu, Item Haki đã mở khóa và Sách Bách Khoa vào túi đồ (hồi lệnh 5 giây). |
 | `/codex` | `/bachkhoa`, `/opbook` | Mở nhanh Sách Bách Khoa tra cứu 126 Trái Ác Quỷ theo hệ. |
 | `/pack` | `/resourcepack`, `/oppack`, `/taigoi` | Kích hoạt tải lại gói tài nguyên 16×16 ngay trong game (PC) hoặc kiểm tra trạng thái tự nạp Geyser (PE). |
+| `/board` | `/hud`, `/sidebar` | Bật/tắt bảng chỉ số & đếm ngược hồi chiêu chiêu thức ở cạnh phải màn hình (tối ưu cho PC & PE). |
 | `/shop` | `/cuahang`, `/opshop` | Mở Cửa Hàng Sinh Tồn 27 ô đổi Kim Cương lấy **Tinh Chất Đá Biển**. |
 | `/bounty [player]` | `/truyna`, `/topbounty` | Xem mức Tiền Truy Nã (Berry) của bản thân hoặc người chơi đang online. |
 | `/bounty top` | `/truyna top`, `/topbounty top` | Xem Bảng Xếp Hạng **Top 10 Hải Tặc** có Tiền Truy Nã cao nhất server. |
@@ -85,6 +87,8 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | `/opadmin sync <player\|all>` | Đồng bộ lại vật phẩm plugin cho 1 người chơi hoặc toàn bộ người chơi đang online. |
 | `/opadmin resetplayer <player>` | Reset toàn bộ hồ sơ RPG One Piece của người chơi về trạng thái ban đầu. |
 | `/opadmin stats` | Xem thống kê server (tổng số trái kích hoạt, người chơi online phân bổ theo hệ Logia/Zoan/Paramecia). |
+| `/opadmin structure <spawn <loại>\|list\|toggle>` | Triệu hồi ngay Nhà Cướp Biển, Làng Bỏ Hoang, Tháp Canh Hải Quân, Tàu Hải Tặc hoặc Chiến Hạm Hải Quân, xem thống kê hoặc bật/tắt tự sinh. |
+| `/opadmin giveweapon <player> <dagger\|pistol\|musket\|bullet> [số_lượng]` | Trao Dao Hải Tặc, Súng Lục Hỏa Mai, Súng Trường Hải Quân hoặc Đạn Chì cho người chơi. |
 | `/opadmin pack <status\|syncgeyser\|push <player\|all>>` | Xem trạng thái tự nạp Resource Pack PC/PE, ép đồng bộ gói PE sang Geyser hoặc gửi lại pack cho PC online. |
 | `/opadmin reload` | Tải lại `config.yml`, metadata Resource Pack và khởi động lại lịch thả Rương Sự Kiện. |
 

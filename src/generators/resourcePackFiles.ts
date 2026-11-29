@@ -138,16 +138,16 @@ export function buildResourcePackBundle(config: PluginConfig): FullResourcePackB
         format_version: 2,
         header: {
           name: `${config.pluginName} PE Pack`,
-          description: `One Piece Resource Pack 16x16 Vanilla (${assets.length} vật phẩm: ${assets.filter((a) => a.group === 'fruit').length} Trái, ${assets.filter((a) => a.group === 'skill').length} Chiêu, Haki, Sách, Tinh Chất Đá Biển & Cuộn Haki) cho GeyserMC`,
+          description: `One Piece Resource Pack 16x16 Vanilla (${assets.length} vật phẩm: ${assets.filter((a) => a.group === 'fruit').length} Trái, ${assets.filter((a) => a.group === 'skill').length} Chiêu, Haki, Vũ Khí Hải Tặc/Hải Quân, Sách & Đá Biển) cho GeyserMC`,
           uuid: '8b2c4e10-7a11-4d8e-9b52-202626300001',
-          version: [1, 2, 0],
+          version: [1, 3, 0],
           min_engine_version: [1, 20, 0],
         },
         modules: [
           {
             type: 'resources',
             uuid: '8b2c4e10-7a11-4d8e-9b52-202626300002',
-            version: [1, 2, 0],
+            version: [1, 3, 0],
           },
         ],
       },

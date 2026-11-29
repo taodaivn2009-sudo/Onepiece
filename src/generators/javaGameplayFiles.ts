@@ -1020,6 +1020,7 @@ import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.model.PlayerProfile;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -1032,6 +1033,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.world.LootGenerateEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -1046,6 +1048,7 @@ public final class WorldLootListener implements Listener {
     private final NamespacedKey keyFromSpawner;
     private final NamespacedKey keyLastSkillCaster;
     private final NamespacedKey keyLastSkillTime;
+    private final NamespacedKey keyNpcRole;
 
     public WorldLootListener(OnePiecePlugin plugin, FruitManager fruitManager,
                              ItemFactory itemFactory, ProgressionManager progressionManager) {
@@ -1056,6 +1059,7 @@ public final class WorldLootListener implements Listener {
         this.keyFromSpawner = new NamespacedKey(plugin, "from_spawner");
         this.keyLastSkillCaster = new NamespacedKey(plugin, "last_skill_caster");
         this.keyLastSkillTime = new NamespacedKey(plugin, "last_skill_time");
+        this.keyNpcRole = new NamespacedKey(plugin, "op_npc_role");
     }
 
     /**
@@ -1100,6 +1104,14 @@ public final class WorldLootListener implements Listener {
             progressionManager.addFruitMasteryXp(killer, profile, masteryXp, fromSpawner);
         }
 
+        // 2b. Xử lý NPC Cướp Biển & Hải Quân (Thưởng Bounty + Rơi Dao, Súng & Đạn CỰC HIẾM)
+        String npcRole = pdc.get(keyNpcRole, PersistentDataType.STRING);
+        if (npcRole != null) {
+            event.getDrops().clear();
+            handleOnePieceNpcDrops(event, killer, profile, npcRole, rng);
+            return;
+        }
+
         // 3. Rơi Trái Ác Quỷ, Cuộn Haki Bá Vương, Tinh Chất Đá Biển & Tiền Truy Nã từ Boss / Quái Biển / PvP
         if (type == EntityType.WITHER) {
             if (rng.nextDouble() < plugin.getConfig().getDouble("world-loot.boss-drops.wither-fruit-chance", 0.35)) {
@@ -1140,6 +1152,98 @@ public final class WorldLootListener implements Listener {
             PlayerProfile victimProfile = fruitManager.getCachedProfile(defeatedPlayer.getUniqueId());
             long bonus = victimProfile != null ? Math.min(50_000_000L, victimProfile.getBounty() / 10L) : 0L;
             progressionManager.awardBounty(killer, profile, basePvp + bonus, "Chiến thắng PvP trước " + defeatedPlayer.getName());
+        }
+    }
+
+    private void handleOnePieceNpcDrops(EntityDeathEvent event, Player killer, PlayerProfile profile,
+                                        String role, ThreadLocalRandom rng) {
+        // Nguyên liệu & lương thực cơ bản từ chiến đấu
+        if (rng.nextDouble() < 0.45) {
+            event.getDrops().add(new ItemStack(rng.nextBoolean() ? Material.BREAD : Material.COOKED_COD, rng.nextInt(1, 3)));
+        }
+        if (rng.nextDouble() < 0.35) {
+            event.getDrops().add(new ItemStack(rng.nextBoolean() ? Material.IRON_NUGGET : Material.GOLD_NUGGET, rng.nextInt(2, 6)));
+        }
+
+        double daggerChance = plugin.getConfig().getDouble("weapons.loot.npc-pirate-dagger-chance", 0.14);
+        double bulletChance = plugin.getConfig().getDouble("weapons.loot.npc-bullet-chance", 0.08);
+        double capBulletChance = plugin.getConfig().getDouble("weapons.loot.npc-captain-bullet-chance", 0.15);
+
+        switch (role) {
+            case "pirate_dagger" -> {
+                progressionManager.awardBounty(killer, profile, 1_500_000L, "Hạ gục Cướp Biển");
+                if (rng.nextDouble() < daggerChance) {
+                    event.getDrops().add(itemFactory.createPirateDaggerItem());
+                }
+            }
+            case "pirate_gunner" -> {
+                progressionManager.awardBounty(killer, profile, 2_500_000L, "Hạ gục Xạ Thủ Cướp Biển");
+                if (rng.nextDouble() < plugin.getConfig().getDouble("weapons.loot.npc-gunner-pistol-chance", 0.02)) {
+                    event.getDrops().add(itemFactory.createFlintlockPistolItem());
+                }
+                if (rng.nextDouble() < bulletChance) {
+                    event.getDrops().add(itemFactory.createLeadBulletItem(rng.nextInt(1, 3)));
+                }
+            }
+            case "pirate_captain" -> {
+                progressionManager.awardBounty(killer, profile, 18_000_000L, "Hạ gục Thuyền Trưởng Hải Tặc");
+                event.getDrops().add(new ItemStack(Material.GOLD_INGOT, rng.nextInt(3, 8)));
+                if (rng.nextDouble() < 0.30) {
+                    event.getDrops().add(itemFactory.createPirateDaggerItem());
+                }
+                if (rng.nextDouble() < plugin.getConfig().getDouble("weapons.loot.npc-captain-pistol-chance", 0.055)) {
+                    event.getDrops().add(itemFactory.createFlintlockPistolItem());
+                }
+                if (rng.nextDouble() < capBulletChance) {
+                    event.getDrops().add(itemFactory.createLeadBulletItem(rng.nextInt(2, 5)));
+                }
+                if (rng.nextDouble() < 0.18) {
+                    event.getDrops().add(itemFactory.createPhysicalFruitItem(fruitManager.getWeightedRandomFruit()));
+                }
+                if (rng.nextDouble() < 0.20) {
+                    event.getDrops().add(itemFactory.createSeaPrismEssenceItem());
+                }
+            }
+            case "marine_rifleman" -> {
+                progressionManager.awardBounty(killer, profile, 2_500_000L, "Hạ gục Lính Hải Quân");
+                if (rng.nextDouble() < plugin.getConfig().getDouble("weapons.loot.npc-marine-musket-chance", 0.02)) {
+                    event.getDrops().add(itemFactory.createMarineMusketItem());
+                }
+                if (rng.nextDouble() < bulletChance) {
+                    event.getDrops().add(itemFactory.createLeadBulletItem(rng.nextInt(1, 3)));
+                }
+            }
+            case "marine_officer" -> {
+                progressionManager.awardBounty(killer, profile, 6_000_000L, "Hạ gục Sĩ Quan Hải Quân");
+                event.getDrops().add(new ItemStack(Material.IRON_INGOT, rng.nextInt(2, 5)));
+                if (rng.nextDouble() < plugin.getConfig().getDouble("weapons.loot.npc-officer-musket-chance", 0.035)) {
+                    event.getDrops().add(itemFactory.createMarineMusketItem());
+                }
+                if (rng.nextDouble() < bulletChance * 1.4) {
+                    event.getDrops().add(itemFactory.createLeadBulletItem(rng.nextInt(1, 4)));
+                }
+                if (rng.nextDouble() < 0.12) {
+                    event.getDrops().add(itemFactory.createSeaPrismEssenceItem());
+                }
+            }
+            case "marine_captain" -> {
+                progressionManager.awardBounty(killer, profile, 22_000_000L, "Hạ gục Đại Tá Hải Quân");
+                event.getDrops().add(new ItemStack(Material.DIAMOND, rng.nextInt(1, 4)));
+                if (rng.nextDouble() < plugin.getConfig().getDouble("weapons.loot.npc-marine-captain-musket-chance", 0.06)) {
+                    event.getDrops().add(itemFactory.createMarineMusketItem());
+                }
+                if (rng.nextDouble() < capBulletChance) {
+                    event.getDrops().add(itemFactory.createLeadBulletItem(rng.nextInt(2, 6)));
+                }
+                if (rng.nextDouble() < 0.32) {
+                    event.getDrops().add(itemFactory.createSeaPrismEssenceItem());
+                }
+                if (rng.nextDouble() < 0.15) {
+                    event.getDrops().add(itemFactory.createPhysicalFruitItem(fruitManager.getWeightedRandomFruit()));
+                }
+            }
+            default -> {
+            }
         }
     }
 
@@ -1833,6 +1937,352 @@ public final class PackCommand implements CommandExecutor {
 }
 `,
     },
+    {
+      path: 'src/main/java/com/onepiece/fruits/manager/ScoreboardManager.java',
+      language: 'java',
+      category: 'java',
+      description: 'Bảng chỉ số cạnh phải màn hình (Sidebar Scoreboard) chống nhấp nháy bằng Team prefix cho PC & PE, hiển thị đầy đủ chỉ số, Haki, Truy Nã và đếm ngược hồi chiêu trực tiếp.',
+      content: `package com.onepiece.fruits.manager;
+
+import com.onepiece.fruits.OnePiecePlugin;
+import com.onepiece.fruits.fruit.DevilFruit;
+import com.onepiece.fruits.fruit.Skill;
+import com.onepiece.fruits.model.PlayerProfile;
+import io.papermc.paper.scoreboard.numbers.NumberFormat;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.scoreboard.Criteria;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class ScoreboardManager {
+
+    private static final String OBJECTIVE_NAME = "op_sidebar";
+    private static final String[] LINE_ENTRIES = {
+            "\u00a70\u00a7r", "\u00a71\u00a7r", "\u00a72\u00a7r", "\u00a73\u00a7r", "\u00a74\u00a7r",
+            "\u00a75\u00a7r", "\u00a76\u00a7r", "\u00a77\u00a7r", "\u00a78\u00a7r", "\u00a79\u00a7r",
+            "\u00a7a\u00a7r", "\u00a7b\u00a7r", "\u00a7c\u00a7r", "\u00a7d\u00a7r", "\u00a7e\u00a7r"
+    };
+
+    private final OnePiecePlugin plugin;
+    private final FruitManager fruitManager;
+    private final Map<UUID, Scoreboard> playerBoards = new ConcurrentHashMap<>();
+    private final Set<UUID> hiddenPlayers = ConcurrentHashMap.newKeySet();
+
+    public ScoreboardManager(OnePiecePlugin plugin, FruitManager fruitManager) {
+        this.plugin = plugin;
+        this.fruitManager = fruitManager;
+    }
+
+    public boolean isEnabledGlobally() {
+        return plugin.getConfig().getBoolean("sidebar.enabled", true);
+    }
+
+    public boolean isHidden(UUID uuid) {
+        return hiddenPlayers.contains(uuid);
+    }
+
+    public boolean toggleBoard(Player player) {
+        UUID id = player.getUniqueId();
+        if (hiddenPlayers.contains(id)) {
+            hiddenPlayers.remove(id);
+            PlayerProfile profile = fruitManager.getCachedProfile(id);
+            if (profile != null) {
+                updatePlayer(player, profile);
+            }
+            return true;
+        } else {
+            hiddenPlayers.add(id);
+            removePlayerBoardOnly(player);
+            return false;
+        }
+    }
+
+    public void updatePlayer(Player player, PlayerProfile profile) {
+        if (player == null || !player.isOnline() || profile == null) {
+            return;
+        }
+        if (!isEnabledGlobally() || hiddenPlayers.contains(player.getUniqueId())) {
+            if (playerBoards.containsKey(player.getUniqueId())) {
+                removePlayerBoardOnly(player);
+            }
+            return;
+        }
+
+        org.bukkit.scoreboard.ScoreboardManager bukkitMgr = Bukkit.getScoreboardManager();
+        if (bukkitMgr == null) {
+            return;
+        }
+
+        Scoreboard board = playerBoards.computeIfAbsent(player.getUniqueId(), uuid -> createBoard(bukkitMgr));
+        Objective obj = board.getObjective(OBJECTIVE_NAME);
+        if (obj == null) {
+            board = createBoard(bukkitMgr);
+            playerBoards.put(player.getUniqueId(), board);
+            obj = board.getObjective(OBJECTIVE_NAME);
+            if (obj == null) return;
+        }
+
+        if (player.getScoreboard() != board) {
+            player.setScoreboard(board);
+        }
+
+        List<Component> lines = buildLines(profile);
+        int maxLines = Math.min(lines.size(), LINE_ENTRIES.length);
+
+        for (int i = 0; i < LINE_ENTRIES.length; i++) {
+            String entry = LINE_ENTRIES[i];
+            Team team = board.getTeam("op_ln_" + i);
+            if (i < maxLines) {
+                if (team == null) {
+                    team = board.registerNewTeam("op_ln_" + i);
+                    team.addEntry(entry);
+                }
+                team.prefix(lines.get(i));
+                obj.getScore(entry).setScore(maxLines - i);
+            } else {
+                board.resetScores(entry);
+            }
+        }
+    }
+
+    private Scoreboard createBoard(org.bukkit.scoreboard.ScoreboardManager bukkitMgr) {
+        Scoreboard board = bukkitMgr.getNewScoreboard();
+        Component title = Component.text("\u2620 ONE PIECE RPG \u2620", NamedTextColor.GOLD, TextDecoration.BOLD);
+        Objective obj = board.registerNewObjective(OBJECTIVE_NAME, Criteria.DUMMY, title);
+        obj.setDisplaySlot(DisplaySlot.SIDEBAR);
+        obj.numberFormat(NumberFormat.blank());
+        for (int i = 0; i < LINE_ENTRIES.length; i++) {
+            Team team = board.registerNewTeam("op_ln_" + i);
+            team.addEntry(LINE_ENTRIES[i]);
+        }
+        return board;
+    }
+
+    private List<Component> buildLines(PlayerProfile profile) {
+        List<Component> lines = new ArrayList<>(15);
+
+        // 1. Cấp nhân vật + Điểm tiềm năng
+        Component levelLine = Component.text("C\u1ea5p: ", NamedTextColor.GRAY)
+                .append(Component.text("Lv." + profile.getCharacterLevel(), NamedTextColor.GREEN, TextDecoration.BOLD));
+        if (profile.getStatPoints() > 0) {
+            levelLine = levelLine.append(Component.text(" (+" + profile.getStatPoints() + "\u0111)", NamedTextColor.YELLOW));
+        }
+        lines.add(levelLine);
+
+        // 2. Trái Ác Quỷ & Thông Thạo
+        DevilFruit fruit = fruitManager.getFruit(profile.getFruitId());
+        if (fruit != null) {
+            lines.add(Component.text("Tr\u00e1i: ", NamedTextColor.GRAY)
+                    .append(Component.text(trimText(fruit.getJapaneseName(), 16), fruit.getType().getColor(), TextDecoration.BOLD)));
+            int dmgPct = (int) Math.round((profile.getMasteryDamageMultiplier() - 1.0) * 100.0);
+            int cdPct = (int) Math.round((1.0 - profile.getMasteryCooldownMultiplier()) * 100.0);
+            lines.add(Component.text("TT: ", NamedTextColor.GRAY)
+                    .append(Component.text("Lv." + profile.getFruitMastery(), NamedTextColor.GOLD))
+                    .append(Component.text(" +" + dmgPct + "%", NamedTextColor.GREEN))
+                    .append(Component.text(" -" + cdPct + "%CD", NamedTextColor.AQUA)));
+        } else {
+            lines.add(Component.text("Tr\u00e1i: ", NamedTextColor.GRAY)
+                    .append(Component.text("Ch\u01b0a c\u00f3 tr\u00e1i", NamedTextColor.WHITE)));
+        }
+
+        // 3. Thuộc tính Thể Lực
+        lines.add(Component.text("Ch\u1ec9 s\u1ed1: ", NamedTextColor.GRAY)
+                .append(Component.text("V:" + profile.getVitality(), NamedTextColor.RED))
+                .append(Component.text(" S:" + profile.getStaminaStat(), NamedTextColor.AQUA))
+                .append(Component.text(" M:" + profile.getMeleeStat(), NamedTextColor.YELLOW)));
+
+        // 4. Stamina
+        double curSta = profile.getStamina();
+        double maxSta = Math.max(1.0, profile.getMaxStamina());
+        double ratio = curSta / maxSta;
+        NamedTextColor staColor = ratio >= 0.5 ? NamedTextColor.AQUA : (ratio >= 0.25 ? NamedTextColor.YELLOW : NamedTextColor.RED);
+        lines.add(Component.text("Stamina: ", NamedTextColor.GRAY)
+                .append(Component.text((int) Math.round(curSta) + "/" + (int) Math.round(maxSta), staColor)));
+
+        // 5. Trạng thái Haki gọn 1 dòng
+        Component hakiLine = Component.text("Haki: ", NamedTextColor.GRAY)
+                .append(hakiTag("VT", profile.isArmamentUnlocked(), profile.isArmamentActive(), NamedTextColor.RED))
+                .append(Component.text(" "))
+                .append(hakiTag("QS", profile.isObservationUnlocked(), profile.isObservationActive(), NamedTextColor.AQUA))
+                .append(Component.text(" "))
+                .append(hakiTag("BV", profile.isConquerorUnlocked(), false, NamedTextColor.GOLD));
+        lines.add(hakiLine);
+
+        // 6. Tiền Truy Nã
+        lines.add(Component.text("Truy N\u00e3: ", NamedTextColor.GRAY)
+                .append(Component.text(formatCompactBounty(profile.getBounty()) + " Berry", NamedTextColor.GOLD)));
+
+        // 7. Khu vực Đếm Ngược Hồi Chiêu
+        if (profile.isSubmergedInDeepWater()) {
+            lines.add(Component.text("\u26a0 D\u01af\u1edaI N\u01af\u1edaC: KH\u00d3A CHI\u00caU!", NamedTextColor.RED, TextDecoration.BOLD));
+        } else {
+            lines.add(Component.text("\u25be H\u1ed3i Chi\u00eau:", NamedTextColor.YELLOW, TextDecoration.BOLD));
+        }
+
+        if (fruit != null) {
+            List<Skill> skills = fruit.getSkills();
+            for (int i = 0; i < skills.size(); i++) {
+                if (!profile.isSkillUnlocked(i)) {
+                    continue;
+                }
+                Skill sk = skills.get(i);
+                double rem = profile.getRemainingCooldownSeconds(sk.getId());
+                String shortName = trimText(shortSkillName(sk.getDisplayName()), 11);
+                if (rem > 0.05) {
+                    lines.add(Component.text("\u23f3 C" + (i + 1) + " " + shortName + ": ", NamedTextColor.RED)
+                            .append(Component.text(String.format(Locale.US, "%.1fs", rem), NamedTextColor.YELLOW, TextDecoration.BOLD)));
+                } else {
+                    lines.add(Component.text("\u2714 C" + (i + 1) + " " + shortName + ": ", NamedTextColor.GREEN)
+                            .append(Component.text("OK", NamedTextColor.GREEN, TextDecoration.BOLD)));
+                }
+            }
+        } else {
+            lines.add(Component.text("  Ch\u01b0a c\u00f3 chi\u00eau th\u1ee9c", NamedTextColor.DARK_GRAY));
+        }
+
+        // Đếm ngược Haki Bá Vương nếu đã mở và đang hồi chiêu
+        if (profile.isConquerorUnlocked()) {
+            double conqRem = profile.getRemainingCooldownSeconds("haki_conqueror");
+            if (conqRem > 0.05 && lines.size() < LINE_ENTRIES.length) {
+                lines.add(Component.text("\u23f3 B\u00e1 V\u01b0\u01a1ng: ", NamedTextColor.GOLD)
+                        .append(Component.text(String.format(Locale.US, "%.1fs", conqRem), NamedTextColor.RED, TextDecoration.BOLD)));
+            }
+        }
+
+        return lines;
+    }
+
+    private Component hakiTag(String label, boolean unlocked, boolean active, NamedTextColor activeColor) {
+        if (!unlocked) {
+            return Component.text("[" + label + "]", NamedTextColor.DARK_GRAY);
+        }
+        if (active) {
+            return Component.text("[" + label + "\u2605]", activeColor, TextDecoration.BOLD);
+        }
+        return Component.text("[" + label + "]", NamedTextColor.GREEN);
+    }
+
+    private String shortSkillName(String displayName) {
+        if (displayName == null) return "";
+        int paren = displayName.indexOf('(');
+        String base = paren > 0 ? displayName.substring(0, paren).trim() : displayName.trim();
+        return base.isEmpty() ? displayName.trim() : base;
+    }
+
+    private String trimText(String text, int maxLen) {
+        if (text == null) return "";
+        if (text.length() <= maxLen) return text;
+        return text.substring(0, Math.max(1, maxLen - 1)) + "..";
+    }
+
+    private String formatCompactBounty(long bounty) {
+        if (bounty >= 1_000_000_000L) {
+            return String.format(Locale.US, "%.2fB", bounty / 1_000_000_000.0);
+        }
+        if (bounty >= 1_000_000L) {
+            return String.format(Locale.US, "%.1fM", bounty / 1_000_000.0);
+        }
+        if (bounty >= 1_000L) {
+            return String.format(Locale.US, "%.1fK", bounty / 1_000.0);
+        }
+        return String.valueOf(Math.max(0L, bounty));
+    }
+
+    private void removePlayerBoardOnly(Player player) {
+        playerBoards.remove(player.getUniqueId());
+        org.bukkit.scoreboard.ScoreboardManager bukkitMgr = Bukkit.getScoreboardManager();
+        if (bukkitMgr != null && player.isOnline()) {
+            player.setScoreboard(bukkitMgr.getMainScoreboard());
+        }
+    }
+
+    public void removePlayer(Player player) {
+        if (player == null) return;
+        hiddenPlayers.remove(player.getUniqueId());
+        removePlayerBoardOnly(player);
+    }
+
+    public void cleanupAll() {
+        org.bukkit.scoreboard.ScoreboardManager bukkitMgr = Bukkit.getScoreboardManager();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (bukkitMgr != null && playerBoards.containsKey(player.getUniqueId())) {
+                player.setScoreboard(bukkitMgr.getMainScoreboard());
+            }
+        }
+        playerBoards.clear();
+        hiddenPlayers.clear();
+    }
+}
+`,
+    },
+    {
+      path: 'src/main/java/com/onepiece/fruits/command/BoardCommand.java',
+      language: 'java',
+      category: 'java',
+      description: 'Lệnh /board (/hud, /sidebar) giúp người chơi PC & PE bật hoặc tắt bảng chỉ số & đếm ngược hồi chiêu ở cạnh màn hình.',
+      content: `package com.onepiece.fruits.command;
+
+import com.onepiece.fruits.OnePiecePlugin;
+import com.onepiece.fruits.manager.ScoreboardManager;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+
+public final class BoardCommand implements CommandExecutor {
+
+    private final OnePiecePlugin plugin;
+    private final ScoreboardManager scoreboardManager;
+
+    public BoardCommand(OnePiecePlugin plugin, ScoreboardManager scoreboardManager) {
+        this.plugin = plugin;
+        this.scoreboardManager = scoreboardManager;
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("Chỉ người chơi mới có thể dùng lệnh /board.");
+            return true;
+        }
+        if (!scoreboardManager.isEnabledGlobally()) {
+            player.sendMessage(plugin.prefix().append(
+                    Component.text("Bảng chỉ số cạnh màn hình đang bị tắt trong cấu hình server.", NamedTextColor.YELLOW)
+            ));
+            return true;
+        }
+        boolean visible = scoreboardManager.toggleBoard(player);
+        if (visible) {
+            player.sendMessage(plugin.prefix().append(
+                    Component.text("Đã BẬT bảng chỉ số & đếm ngược hồi chiêu ở cạnh màn hình!", NamedTextColor.GREEN)
+            ));
+        } else {
+            player.sendMessage(plugin.prefix().append(
+                    Component.text("Đã TẮT bảng chỉ số cạnh màn hình. Gõ /board hoặc /hud để bật lại.", NamedTextColor.YELLOW)
+            ));
+        }
+        return true;
+    }
+}
+`,
+    },
   ];
 }
+
 

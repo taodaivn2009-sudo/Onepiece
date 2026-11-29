@@ -6,6 +6,7 @@ import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.model.PlayerProfile;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -18,6 +19,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.world.LootGenerateEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -32,6 +34,7 @@ public final class WorldLootListener implements Listener {
     private final NamespacedKey keyFromSpawner;
     private final NamespacedKey keyLastSkillCaster;
     private final NamespacedKey keyLastSkillTime;
+    private final NamespacedKey keyNpcRole;
 
     public WorldLootListener(OnePiecePlugin plugin, FruitManager fruitManager,
                              ItemFactory itemFactory, ProgressionManager progressionManager) {
@@ -42,6 +45,7 @@ public final class WorldLootListener implements Listener {
         this.keyFromSpawner = new NamespacedKey(plugin, "from_spawner");
         this.keyLastSkillCaster = new NamespacedKey(plugin, "last_skill_caster");
         this.keyLastSkillTime = new NamespacedKey(plugin, "last_skill_time");
+        this.keyNpcRole = new NamespacedKey(plugin, "op_npc_role");
     }
 
     /**
@@ -86,6 +90,14 @@ public final class WorldLootListener implements Listener {
             progressionManager.addFruitMasteryXp(killer, profile, masteryXp, fromSpawner);
         }
 
+        // 2b. Xử lý NPC Cướp Biển & Hải Quân (Thưởng Bounty + Rơi Dao, Súng & Đạn CỰC HIẾM)
+        String npcRole = pdc.get(keyNpcRole, PersistentDataType.STRING);
+        if (npcRole != null) {
+            event.getDrops().clear();
+            handleOnePieceNpcDrops(event, killer, profile, npcRole, rng);
+            return;
+        }
+
         // 3. Rơi Trái Ác Quỷ, Cuộn Haki Bá Vương, Tinh Chất Đá Biển & Tiền Truy Nã từ Boss / Quái Biển / PvP
         if (type == EntityType.WITHER) {
             if (rng.nextDouble() < plugin.getConfig().getDouble("world-loot.boss-drops.wither-fruit-chance", 0.35)) {
@@ -126,6 +138,98 @@ public final class WorldLootListener implements Listener {
             PlayerProfile victimProfile = fruitManager.getCachedProfile(defeatedPlayer.getUniqueId());
             long bonus = victimProfile != null ? Math.min(50_000_000L, victimProfile.getBounty() / 10L) : 0L;
             progressionManager.awardBounty(killer, profile, basePvp + bonus, "Chiến thắng PvP trước " + defeatedPlayer.getName());
+        }
+    }
+
+    private void handleOnePieceNpcDrops(EntityDeathEvent event, Player killer, PlayerProfile profile,
+                                        String role, ThreadLocalRandom rng) {
+        // Nguyên liệu & lương thực cơ bản từ chiến đấu
+        if (rng.nextDouble() < 0.45) {
+            event.getDrops().add(new ItemStack(rng.nextBoolean() ? Material.BREAD : Material.COOKED_COD, rng.nextInt(1, 3)));
+        }
+        if (rng.nextDouble() < 0.35) {
+            event.getDrops().add(new ItemStack(rng.nextBoolean() ? Material.IRON_NUGGET : Material.GOLD_NUGGET, rng.nextInt(2, 6)));
+        }
+
+        double daggerChance = plugin.getConfig().getDouble("weapons.loot.npc-pirate-dagger-chance", 0.14);
+        double bulletChance = plugin.getConfig().getDouble("weapons.loot.npc-bullet-chance", 0.08);
+        double capBulletChance = plugin.getConfig().getDouble("weapons.loot.npc-captain-bullet-chance", 0.15);
+
+        switch (role) {
+            case "pirate_dagger" -> {
+                progressionManager.awardBounty(killer, profile, 1_500_000L, "Hạ gục Cướp Biển");
+                if (rng.nextDouble() < daggerChance) {
+                    event.getDrops().add(itemFactory.createPirateDaggerItem());
+                }
+            }
+            case "pirate_gunner" -> {
+                progressionManager.awardBounty(killer, profile, 2_500_000L, "Hạ gục Xạ Thủ Cướp Biển");
+                if (rng.nextDouble() < plugin.getConfig().getDouble("weapons.loot.npc-gunner-pistol-chance", 0.02)) {
+                    event.getDrops().add(itemFactory.createFlintlockPistolItem());
+                }
+                if (rng.nextDouble() < bulletChance) {
+                    event.getDrops().add(itemFactory.createLeadBulletItem(rng.nextInt(1, 3)));
+                }
+            }
+            case "pirate_captain" -> {
+                progressionManager.awardBounty(killer, profile, 18_000_000L, "Hạ gục Thuyền Trưởng Hải Tặc");
+                event.getDrops().add(new ItemStack(Material.GOLD_INGOT, rng.nextInt(3, 8)));
+                if (rng.nextDouble() < 0.30) {
+                    event.getDrops().add(itemFactory.createPirateDaggerItem());
+                }
+                if (rng.nextDouble() < plugin.getConfig().getDouble("weapons.loot.npc-captain-pistol-chance", 0.055)) {
+                    event.getDrops().add(itemFactory.createFlintlockPistolItem());
+                }
+                if (rng.nextDouble() < capBulletChance) {
+                    event.getDrops().add(itemFactory.createLeadBulletItem(rng.nextInt(2, 5)));
+                }
+                if (rng.nextDouble() < 0.18) {
+                    event.getDrops().add(itemFactory.createPhysicalFruitItem(fruitManager.getWeightedRandomFruit()));
+                }
+                if (rng.nextDouble() < 0.20) {
+                    event.getDrops().add(itemFactory.createSeaPrismEssenceItem());
+                }
+            }
+            case "marine_rifleman" -> {
+                progressionManager.awardBounty(killer, profile, 2_500_000L, "Hạ gục Lính Hải Quân");
+                if (rng.nextDouble() < plugin.getConfig().getDouble("weapons.loot.npc-marine-musket-chance", 0.02)) {
+                    event.getDrops().add(itemFactory.createMarineMusketItem());
+                }
+                if (rng.nextDouble() < bulletChance) {
+                    event.getDrops().add(itemFactory.createLeadBulletItem(rng.nextInt(1, 3)));
+                }
+            }
+            case "marine_officer" -> {
+                progressionManager.awardBounty(killer, profile, 6_000_000L, "Hạ gục Sĩ Quan Hải Quân");
+                event.getDrops().add(new ItemStack(Material.IRON_INGOT, rng.nextInt(2, 5)));
+                if (rng.nextDouble() < plugin.getConfig().getDouble("weapons.loot.npc-officer-musket-chance", 0.035)) {
+                    event.getDrops().add(itemFactory.createMarineMusketItem());
+                }
+                if (rng.nextDouble() < bulletChance * 1.4) {
+                    event.getDrops().add(itemFactory.createLeadBulletItem(rng.nextInt(1, 4)));
+                }
+                if (rng.nextDouble() < 0.12) {
+                    event.getDrops().add(itemFactory.createSeaPrismEssenceItem());
+                }
+            }
+            case "marine_captain" -> {
+                progressionManager.awardBounty(killer, profile, 22_000_000L, "Hạ gục Đại Tá Hải Quân");
+                event.getDrops().add(new ItemStack(Material.DIAMOND, rng.nextInt(1, 4)));
+                if (rng.nextDouble() < plugin.getConfig().getDouble("weapons.loot.npc-marine-captain-musket-chance", 0.06)) {
+                    event.getDrops().add(itemFactory.createMarineMusketItem());
+                }
+                if (rng.nextDouble() < capBulletChance) {
+                    event.getDrops().add(itemFactory.createLeadBulletItem(rng.nextInt(2, 6)));
+                }
+                if (rng.nextDouble() < 0.32) {
+                    event.getDrops().add(itemFactory.createSeaPrismEssenceItem());
+                }
+                if (rng.nextDouble() < 0.15) {
+                    event.getDrops().add(itemFactory.createPhysicalFruitItem(fruitManager.getWeightedRandomFruit()));
+                }
+            }
+            default -> {
+            }
         }
     }
 

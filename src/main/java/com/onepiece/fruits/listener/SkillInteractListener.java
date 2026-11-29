@@ -98,6 +98,16 @@ public final class SkillInteractListener implements Listener {
             return;
         }
 
+        // 1b. Xử lý Vũ Khí Súng (Súng Lục Hỏa Mai Hải Tặc / Súng Trường Hải Quân)
+        String weaponType = itemFactory.getWeaponType(item);
+        if ("FLINTLOCK_PISTOL".equalsIgnoreCase(weaponType) || "MARINE_MUSKET".equalsIgnoreCase(weaponType)) {
+            event.setCancelled(true);
+            if (plugin.getWeaponManager() != null) {
+                plugin.getWeaponManager().handlePlayerFire(player, item, weaponType);
+            }
+            return;
+        }
+
         // 2. Xử lý vật phẩm soulbound (Chiêu, Haki, Sách, Đá Hải Lâu Creative)
         if (!itemFactory.isPluginProtectedItem(item)) {
             return;
@@ -207,6 +217,9 @@ public final class SkillInteractListener implements Listener {
             double baseCd = DevilFruit.getTierAdjustedBaseCooldown(skill, Math.max(0, skillIndex));
             double effectiveCd = Math.max(0.8, baseCd * profile.getMasteryCooldownMultiplier());
             profile.setCooldownSeconds(skill.getId(), effectiveCd);
+            if (plugin.getScoreboardManager() != null) {
+                plugin.getScoreboardManager().updatePlayer(player, profile);
+            }
         }
     }
 }

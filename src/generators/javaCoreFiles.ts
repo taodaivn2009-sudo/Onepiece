@@ -422,7 +422,8 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
   - **Chết không mất đồ:** Giữ nguyên Trái Ác Quỷ, Haki và tự động cấp lại đầy đủ vật phẩm khi hồi sinh.
   - **Nhược điểm nước sâu:** Người ăn Trái Ác Quỷ khi chạm nước sâu hơn 1 block sẽ bị làm chậm, yếu, khóa toàn bộ kỹ năng và bị kéo chìm.
 - **Lưu trữ SQLite bất đồng bộ:** Tự động lưu hồ sơ RPG, chỉ số, Thông Thạo, Haki và Tiền Truy Nã không gây tụt TPS.
-- **Trọn bộ Resource Pack 16×16 Pixel Art (162 vật phẩm):** Có sẵn bản **Java (\`.zip\`)**, **Bedrock/PE (\`.mcpack\`)** và file ánh xạ **Geyser v2 (\`onepiece_mappings.json\`)** được đóng gói tự động trên GitHub Releases.
+- **Công trình thế giới, Tàu ngoài khơi & Hệ thống Vũ Khí One Piece:** Tự sinh cân bằng **Nhà Gỗ Cướp Biển, Làng Bỏ Hoang, Tháp Canh Hải Quân** trên đất liền và **Chiến Thuyền Hải Tặc, Chiến Hạm Hải Quân** ngoài đại dương; Cướp Biển dùng **Dao Hải Tặc** & một số cầm **Súng Hỏa Mai**, Hải Quân cầm **Súng Trường Hải Quân**; rương kho báu chứa lương thực, nguyên liệu, Trái Ác Quỷ, **Tinh Chất Đá Biển** cùng tỷ lệ cực hiếm loot được **Súng & Đạn Chì** (hỗ trợ bắn Đạn Phủ Haki Vũ Trang xuyên Logia!).
+- **Trọn bộ Resource Pack 16×16 Pixel Art (166 vật phẩm):** Có sẵn bản **Java (\`.zip\`)**, **Bedrock/PE (\`.mcpack\`)** và file ánh xạ **Geyser v2 (\`onepiece_mappings.json\`)** được đóng gói tự động trên GitHub Releases.
 
 ---
 
@@ -457,6 +458,7 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | \`/syncitems\` | \`/opitems\`, \`/getitems\` | Đồng bộ và cấp lại toàn bộ Item Chiêu, Item Haki đã mở khóa và Sách Bách Khoa vào túi đồ (hồi lệnh 5 giây). |
 | \`/codex\` | \`/bachkhoa\`, \`/opbook\` | Mở nhanh Sách Bách Khoa tra cứu 126 Trái Ác Quỷ theo hệ. |
 | \`/pack\` | \`/resourcepack\`, \`/oppack\`, \`/taigoi\` | Kích hoạt tải lại gói tài nguyên 16×16 ngay trong game (PC) hoặc kiểm tra trạng thái tự nạp Geyser (PE). |
+| \`/board\` | \`/hud\`, \`/sidebar\` | Bật/tắt bảng chỉ số & đếm ngược hồi chiêu chiêu thức ở cạnh phải màn hình (tối ưu cho PC & PE). |
 | \`/shop\` | \`/cuahang\`, \`/opshop\` | Mở Cửa Hàng Sinh Tồn 27 ô đổi Kim Cương lấy **Tinh Chất Đá Biển**. |
 | \`/bounty [player]\` | \`/truyna\`, \`/topbounty\` | Xem mức Tiền Truy Nã (Berry) của bản thân hoặc người chơi đang online. |
 | \`/bounty top\` | \`/truyna top\`, \`/topbounty top\` | Xem Bảng Xếp Hạng **Top 10 Hải Tặc** có Tiền Truy Nã cao nhất server. |
@@ -495,6 +497,8 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | \`/opadmin sync <player\\|all>\` | Đồng bộ lại vật phẩm plugin cho 1 người chơi hoặc toàn bộ người chơi đang online. |
 | \`/opadmin resetplayer <player>\` | Reset toàn bộ hồ sơ RPG One Piece của người chơi về trạng thái ban đầu. |
 | \`/opadmin stats\` | Xem thống kê server (tổng số trái kích hoạt, người chơi online phân bổ theo hệ Logia/Zoan/Paramecia). |
+| \`/opadmin structure <spawn <loại>\\|list\\|toggle>\` | Triệu hồi ngay Nhà Cướp Biển, Làng Bỏ Hoang, Tháp Canh Hải Quân, Tàu Hải Tặc hoặc Chiến Hạm Hải Quân, xem thống kê hoặc bật/tắt tự sinh. |
+| \`/opadmin giveweapon <player> <dagger\\|pistol\\|musket\\|bullet> [số_lượng]\` | Trao Dao Hải Tặc, Súng Lục Hỏa Mai, Súng Trường Hải Quân hoặc Đạn Chì cho người chơi. |
 | \`/opadmin pack <status\\|syncgeyser\\|push <player\\|all>>\` | Xem trạng thái tự nạp Resource Pack PC/PE, ép đồng bộ gói PE sang Geyser hoặc gửi lại pack cho PC online. |
 | \`/opadmin reload\` | Tải lại \`config.yml\`, metadata Resource Pack và khởi động lại lịch thả Rương Sự Kiện. |
 
@@ -591,10 +595,15 @@ commands:
     aliases: [resourcepack, oppack, taigoi]
     usage: /pack
     permission: onepiece.use
+  board:
+    description: Bật hoặc tắt bảng chỉ số & đếm ngược hồi chiêu ở cạnh phải màn hình
+    aliases: [hud, sidebar]
+    usage: /board
+    permission: onepiece.use
   opadmin:
-    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Pack, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
+    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Công trình, Vũ khí, Pack, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
     aliases: [opa, onepieceadmin]
-    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|pack|reload>
+    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|giveweapon|structure|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|pack|reload>
     permission: onepiece.admin
 
 permissions:
@@ -640,6 +649,10 @@ resource-pack:
   kick-message: "Server yêu cầu bật gói tài nguyên OnePieceFruits! Hãy bật 'Server Resource Packs: Enabled' rồi vào lại."
   # Tự động giải nén gói PE (.mcpack) và mapping vào plugins/Geyser-Spigot khi server khởi động
   auto-sync-geyser: true
+
+# Bảng chỉ số & đếm ngược hồi chiêu ở cạnh phải màn hình (Sidebar Scoreboard cho PC & PE)
+sidebar:
+  enabled: true
 
 starter-rarity-weights:
   common: 70
@@ -721,6 +734,64 @@ shop:
   seaprism-essence-diamond-cost: 16
 
 # =============================================================
+# Hệ thống Công trình Thế giới (Đất liền & Tàu Ngoài Khơi)
+# =============================================================
+structures:
+  enabled: true
+  min-spawn-distance: 160
+  # Khoảng cách lưới phân vùng (tính theo chunk): cân bằng, dễ gặp và không gây lag
+  land-region-chunks: 14
+  ocean-region-chunks: 12
+  land-spawn-chance: 0.55
+  ocean-spawn-chance: 0.58
+  loot:
+    house-fruit-chance: 0.10
+    village-fruit-chance: 0.16
+    outpost-fruit-chance: 0.15
+    pirate-ship-fruit-chance: 0.30
+    marine-ship-fruit-chance: 0.24
+    house-seaprism-chance: 0.12
+    village-seaprism-chance: 0.22
+    outpost-seaprism-chance: 0.28
+    pirate-ship-seaprism-chance: 0.30
+    marine-ship-seaprism-chance: 0.42
+
+# =============================================================
+# Hệ thống Vũ Khí Hải Tặc & Hải Quân (Dao, Súng Hỏa Mai, Súng Trường & Đạn Cực Hiếm)
+# =============================================================
+weapons:
+  npc-guns-enabled: true
+  pistol:
+    damage: 8.0
+    cooldown-seconds: 1.4
+    range: 30.0
+  musket:
+    damage: 11.5
+    cooldown-seconds: 2.2
+    range: 44.0
+  loot:
+    # Tỷ lệ rơi CỰC HIẾM từ NPC cầm súng
+    npc-pirate-dagger-chance: 0.14
+    npc-gunner-pistol-chance: 0.02
+    npc-captain-pistol-chance: 0.055
+    npc-marine-musket-chance: 0.02
+    npc-officer-musket-chance: 0.035
+    npc-marine-captain-musket-chance: 0.06
+    npc-bullet-chance: 0.08
+    npc-captain-bullet-chance: 0.15
+    # Tỷ lệ xuất hiện CỰC HIẾM trong rương công trình
+    chest-house-gun-chance: 0.008
+    chest-village-gun-chance: 0.018
+    chest-outpost-gun-chance: 0.022
+    chest-pirate-ship-gun-chance: 0.035
+    chest-marine-ship-gun-chance: 0.042
+    chest-house-bullet-chance: 0.03
+    chest-village-bullet-chance: 0.06
+    chest-outpost-bullet-chance: 0.08
+    chest-pirate-ship-bullet-chance: 0.10
+    chest-marine-ship-bullet-chance: 0.12
+
+# =============================================================
 # Bảng ánh xạ CustomModelData cho Java (.zip) & Geyser (.mcpack)
 # =============================================================
 custom-model-data:
@@ -732,6 +803,11 @@ custom-model-data:
     fruit_remover: ${config.hakiCmds.fruitRemover}
     seaprism_essence: ${config.hakiCmds.seaprismEssence}
     conqueror_scroll: ${config.hakiCmds.conquerorScroll}
+  weapons:
+    pirate_dagger: ${config.weaponCmds?.pirateDagger ?? 3201}
+    flintlock_pistol: ${config.weaponCmds?.flintlockPistol ?? 3202}
+    marine_musket: ${config.weaponCmds?.marineMusket ?? 3203}
+    lead_bullet: ${config.weaponCmds?.leadBullet ?? 3204}
   fruits:
 ${fruitCmdYaml}
   skills:
@@ -752,6 +828,7 @@ import com.onepiece.fruits.command.FruitCommand;
 import com.onepiece.fruits.command.HakiCommand;
 import com.onepiece.fruits.command.PackCommand;
 import com.onepiece.fruits.command.PlayerCommand;
+import com.onepiece.fruits.command.BoardCommand;
 import com.onepiece.fruits.command.ShopCommand;
 import com.onepiece.fruits.command.StatsCommand;
 import com.onepiece.fruits.gui.SeaPrismConfirmGUI;
@@ -767,7 +844,10 @@ import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.manager.ResourcePackManager;
+import com.onepiece.fruits.manager.ScoreboardManager;
+import com.onepiece.fruits.manager.StructureManager;
 import com.onepiece.fruits.manager.SupplyDropManager;
+import com.onepiece.fruits.manager.WeaponManager;
 import com.onepiece.fruits.storage.SQLiteStorage;
 import com.onepiece.fruits.task.PassiveTickTask;
 import net.kyori.adventure.text.Component;
@@ -790,6 +870,9 @@ public final class OnePiecePlugin extends JavaPlugin {
     private ProgressionManager progressionManager;
     private SupplyDropManager supplyDropManager;
     private ResourcePackManager resourcePackManager;
+    private ScoreboardManager scoreboardManager;
+    private WeaponManager weaponManager;
+    private StructureManager structureManager;
     private EncyclopediaGUI encyclopediaGUI;
     private StatsGUI statsGUI;
     private SeaPrismConfirmGUI seaPrismConfirmGUI;
@@ -811,6 +894,9 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.progressionManager = new ProgressionManager(this, fruitManager, hakiManager);
         this.supplyDropManager = new SupplyDropManager(this, fruitManager, itemFactory);
         this.resourcePackManager = new ResourcePackManager(this);
+        this.scoreboardManager = new ScoreboardManager(this, fruitManager);
+        this.weaponManager = new WeaponManager(this, fruitManager, hakiManager, itemFactory);
+        this.structureManager = new StructureManager(this, fruitManager, itemFactory);
         this.encyclopediaGUI = new EncyclopediaGUI(this, fruitManager);
         this.statsGUI = new StatsGUI(this, fruitManager, progressionManager);
         this.seaPrismConfirmGUI = new SeaPrismConfirmGUI(this, fruitManager, itemFactory);
@@ -830,8 +916,10 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.autosaveTask = Bukkit.getScheduler().runTaskTimer(this, () ->
                 fruitManager.saveAllOnlineProfilesAsync(), 20L * 180L, 20L * 180L);
 
-        // Khởi chạy lịch thả Rương Sự Kiện (Supply Drop)
+        // Khởi chạy lịch thả Rương Sự Kiện, hàng đợi dựng Công Trình & AI bắn súng cho Cướp Biển/Hải Quân
         this.supplyDropManager.startScheduler();
+        this.structureManager.startBuildQueue();
+        this.weaponManager.startNpcGunnerAi();
 
         // Nạp lại dữ liệu cho người chơi đang online (hỗ trợ reload an toàn)
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -853,8 +941,17 @@ public final class OnePiecePlugin extends JavaPlugin {
         if (supplyDropManager != null) {
             supplyDropManager.stopScheduler();
         }
+        if (weaponManager != null) {
+            weaponManager.stopNpcGunnerAi();
+        }
+        if (structureManager != null) {
+            structureManager.stopBuildQueue();
+        }
         if (hakiManager != null) {
             hakiManager.cleanupAllBossBars();
+        }
+        if (scoreboardManager != null) {
+            scoreboardManager.cleanupAll();
         }
         if (fruitManager != null) {
             fruitManager.saveAllOnlineProfilesBlocking();
@@ -872,6 +969,7 @@ public final class OnePiecePlugin extends JavaPlugin {
         pm.registerEvents(new SkillInteractListener(this, fruitManager, hakiManager, itemFactory, encyclopediaGUI, seaPrismConfirmGUI, progressionManager), this);
         pm.registerEvents(new CombatListener(this, fruitManager, hakiManager, progressionManager), this);
         pm.registerEvents(new WorldLootListener(this, fruitManager, itemFactory, progressionManager), this);
+        pm.registerEvents(structureManager, this);
         pm.registerEvents(resourcePackManager, this);
         pm.registerEvents(encyclopediaGUI, this);
         pm.registerEvents(statsGUI, this);
@@ -897,6 +995,10 @@ public final class OnePiecePlugin extends JavaPlugin {
         PluginCommand packCmd = getCommand("pack");
         if (packCmd != null) {
             packCmd.setExecutor(new PackCommand(resourcePackManager));
+        }
+        PluginCommand boardCmd = getCommand("board");
+        if (boardCmd != null) {
+            boardCmd.setExecutor(new BoardCommand(this, scoreboardManager));
         }
 
         PluginCommand fruitCmd = getCommand("fruit");
@@ -960,6 +1062,18 @@ public final class OnePiecePlugin extends JavaPlugin {
 
     public ResourcePackManager getResourcePackManager() {
         return resourcePackManager;
+    }
+
+    public ScoreboardManager getScoreboardManager() {
+        return scoreboardManager;
+    }
+
+    public WeaponManager getWeaponManager() {
+        return weaponManager;
+    }
+
+    public StructureManager getStructureManager() {
+        return structureManager;
     }
 
     public EncyclopediaGUI getEncyclopediaGUI() {

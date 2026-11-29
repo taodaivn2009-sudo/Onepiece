@@ -4,6 +4,7 @@ import { generateCoreFiles, ProjectFile } from './javaCoreFiles';
 import { generateFruitFiles } from './javaFruitFiles';
 import { generateGameplayFiles } from './javaGameplayFiles';
 import { generateSystemFiles } from './javaSystemFiles';
+import { generateWorldFiles } from './javaWorldFiles';
 import { buildResourcePackBundle, generateResourcePackFiles } from './resourcePackFiles';
 
 export function buildFullProject(config: PluginConfig): ProjectFile[] {
@@ -12,6 +13,7 @@ export function buildFullProject(config: PluginConfig): ProjectFile[] {
     ...generateFruitFiles(),
     ...generateGameplayFiles(),
     ...generateSystemFiles(),
+    ...generateWorldFiles(),
     ...generateResourcePackFiles(config),
   ];
 }

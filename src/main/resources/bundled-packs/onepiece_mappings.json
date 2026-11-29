@@ -99,6 +99,63 @@
         "allow_offhand": false
       }
     ],
+    "minecraft:iron_sword": [
+      {
+        "name": "skill_neko_pounce",
+        "custom_model_data": 2027,
+        "display_name": "Vồ Cào Sát Thủ",
+        "icon": "skill_neko_pounce",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_yomi_soulsolid",
+        "custom_model_data": 2078,
+        "display_name": "Nhát Chém Cõi Âm (Soul Solid)",
+        "icon": "skill_yomi_soulsolid",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_neko_rankyaku",
+        "custom_model_data": 2094,
+        "display_name": "Lam Cước Báo Đốm (Rankyaku)",
+        "icon": "skill_neko_rankyaku",
+        "allow_offhand": false
+      },
+      {
+        "name": "pirate_dagger",
+        "custom_model_data": 3201,
+        "display_name": "Dao Hải Tặc",
+        "icon": "pirate_dagger",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:carrot_on_a_stick": [
+      {
+        "name": "flintlock_pistol",
+        "custom_model_data": 3202,
+        "display_name": "Súng Lục Hỏa Mai Hải Tặc",
+        "icon": "flintlock_pistol",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:warped_fungus_on_a_stick": [
+      {
+        "name": "marine_musket",
+        "custom_model_data": 3203,
+        "display_name": "Súng Trường Hải Quân",
+        "icon": "marine_musket",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:iron_nugget": [
+      {
+        "name": "lead_bullet",
+        "custom_model_data": 3204,
+        "display_name": "Đạn Chì",
+        "icon": "lead_bullet",
+        "allow_offhand": false
+      }
+    ],
     "minecraft:gray_dye": [
       {
         "name": "fruit_moku_moku",
@@ -638,29 +695,6 @@
         "custom_model_data": 2026,
         "display_name": "Dạng Bán Báo (Hybrid)",
         "icon": "skill_neko_hybrid",
-        "allow_offhand": false
-      }
-    ],
-    "minecraft:iron_sword": [
-      {
-        "name": "skill_neko_pounce",
-        "custom_model_data": 2027,
-        "display_name": "Vồ Cào Sát Thủ",
-        "icon": "skill_neko_pounce",
-        "allow_offhand": false
-      },
-      {
-        "name": "skill_yomi_soulsolid",
-        "custom_model_data": 2078,
-        "display_name": "Nhát Chém Cõi Âm (Soul Solid)",
-        "icon": "skill_yomi_soulsolid",
-        "allow_offhand": false
-      },
-      {
-        "name": "skill_neko_rankyaku",
-        "custom_model_data": 2094,
-        "display_name": "Lam Cước Báo Đốm (Rankyaku)",
-        "icon": "skill_neko_rankyaku",
         "allow_offhand": false
       }
     ],

@@ -41,6 +41,9 @@ public final class PlayerLifecycleListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         hakiManager.removeBossBar(player);
+        if (plugin.getScoreboardManager() != null) {
+            plugin.getScoreboardManager().removePlayer(player);
+        }
         fruitManager.unloadAndSavePlayer(player.getUniqueId());
     }
 

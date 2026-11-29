@@ -8,6 +8,7 @@ import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.manager.ResourcePackManager;
 import com.onepiece.fruits.manager.SupplyDropManager;
+import com.onepiece.fruits.manager.StructureManager;
 import com.onepiece.fruits.model.FruitType;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
@@ -23,12 +24,13 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
             "help", "inspect", "givefruit", "givefruititem", "randomfruit", "clearfruit",
-            "giveessence", "givescroll", "supplydrop",
+            "giveessence", "givescroll", "giveweapon", "structure", "supplydrop",
             "setmastery", "addpoints", "setbounty",
             "sethaki", "setstamina", "heal", "resetcd", "sync",
             "giveremover", "resetplayer", "stats", "pack", "reload"
@@ -76,6 +78,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             case "clearfruit" -> handleClearFruit(sender, args);
             case "giveessence" -> handleGiveEssence(sender, args);
             case "givescroll" -> handleGiveScroll(sender, args);
+            case "giveweapon" -> handleGiveWeapon(sender, args);
+            case "structure" -> handleStructure(sender, args);
             case "supplydrop" -> handleSupplyDrop(sender);
             case "setmastery" -> handleSetMastery(sender, args);
             case "addpoints" -> handleAddPoints(sender, args);
@@ -543,6 +547,105 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void handleGiveWeapon(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage(plugin.prefix().append(
+                    Component.text("Cách dùng: /opadmin giveweapon <player> <dagger|pistol|musket|bullet> [số_lượng]", NamedTextColor.YELLOW)
+            ));
+            return;
+        }
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin giveweapon <player> <dagger|pistol|musket|bullet> [số_lượng]");
+        if (target == null) return;
+
+        String type = args[2].toLowerCase();
+        int amount = 1;
+        if (args.length >= 4) {
+            try {
+                amount = Math.max(1, Math.min(64, Integer.parseInt(args[3])));
+            } catch (NumberFormatException ignored) {
+                amount = 1;
+            }
+        }
+
+        switch (type) {
+            case "dagger" -> {
+                target.getInventory().addItem(itemFactory.createPirateDaggerItem());
+                sender.sendMessage(plugin.prefix().append(Component.text("Đã trao Dao Hải Tặc cho " + target.getName() + ".", NamedTextColor.GOLD)));
+            }
+            case "pistol" -> {
+                target.getInventory().addItem(itemFactory.createFlintlockPistolItem());
+                sender.sendMessage(plugin.prefix().append(Component.text("Đã trao Súng Lục Hỏa Mai Hải Tặc cho " + target.getName() + ".", NamedTextColor.RED)));
+            }
+            case "musket" -> {
+                target.getInventory().addItem(itemFactory.createMarineMusketItem());
+                sender.sendMessage(plugin.prefix().append(Component.text("Đã trao Súng Trường Hải Quân cho " + target.getName() + ".", NamedTextColor.AQUA)));
+            }
+            case "bullet" -> {
+                int qty = args.length >= 4 ? amount : 8;
+                target.getInventory().addItem(itemFactory.createLeadBulletItem(qty));
+                sender.sendMessage(plugin.prefix().append(Component.text("Đã trao " + qty + " viên Đạn Chì cho " + target.getName() + ".", NamedTextColor.GRAY)));
+            }
+            default -> sender.sendMessage(plugin.prefix().append(
+                    Component.text("Loại vũ khí không hợp lệ! Chọn: dagger, pistol, musket hoặc bullet.", NamedTextColor.RED)
+            ));
+        }
+    }
+
+    private void handleStructure(CommandSender sender, String[] args) {
+        StructureManager sm = plugin.getStructureManager();
+        if (sm == null) return;
+        String action = args.length >= 2 ? args[1].toLowerCase() : "list";
+        switch (action) {
+            case "spawn" -> {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage("Chỉ người chơi trong game mới dùng được /opadmin structure spawn.");
+                    return;
+                }
+                if (args.length < 3) {
+                    sender.sendMessage(plugin.prefix().append(
+                            Component.text("Cách dùng: /opadmin structure spawn <pirate_house|abandoned_village|marine_outpost|pirate_ship|marine_ship>", NamedTextColor.YELLOW)
+                    ));
+                    return;
+                }
+                StructureManager.StructureType type = StructureManager.StructureType.fromId(args[2]);
+                if (type == null) {
+                    sender.sendMessage(plugin.prefix().append(
+                            Component.text("Không tồn tại công trình: " + args[2] + ". Chọn: pirate_house, abandoned_village, marine_outpost, pirate_ship, marine_ship.", NamedTextColor.RED)
+                    ));
+                    return;
+                }
+                Location placed = sm.spawnStructure(type, player.getLocation());
+                if (placed != null) {
+                    sender.sendMessage(plugin.prefix().append(
+                            Component.text(String.format("Đang dựng %s tại X=%d, Y=%d, Z=%d!",
+                                    type.getDisplayName(), placed.getBlockX(), placed.getBlockY(), placed.getBlockZ()), NamedTextColor.GREEN)
+                    ));
+                }
+            }
+            case "toggle" -> {
+                boolean enabled = sm.toggleAutoGeneration();
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Tự động sinh công trình khi khám phá chunk mới: " + (enabled ? "ĐÃ BẬT" : "ĐÃ TẮT"),
+                                enabled ? NamedTextColor.GREEN : NamedTextColor.YELLOW)
+                ));
+            }
+            default -> {
+                sender.sendMessage(Component.text("====== CÔNG TRÌNH THẾ GIỚI ONE PIECE ======", NamedTextColor.GOLD));
+                sender.sendMessage(Component.text("• Tự động sinh khi khám phá: ", NamedTextColor.GRAY)
+                        .append(Component.text(sm.isAutoGenerationEnabled() ? "BẬT" : "TẮT",
+                                sm.isAutoGenerationEnabled() ? NamedTextColor.GREEN : NamedTextColor.RED)));
+                for (Map.Entry<StructureManager.StructureType, Integer> entry : sm.getSpawnCounts().entrySet()) {
+                    StructureManager.StructureType t = entry.getKey();
+                    sender.sendMessage(Component.text(
+                            "  - " + t.getId() + " (" + t.getDisplayName() + " · " + (t.isOcean() ? "Ngoài khơi" : "Đất liền") + "): đã sinh " + entry.getValue(),
+                            t.isOcean() ? NamedTextColor.AQUA : NamedTextColor.YELLOW
+                    ));
+                }
+                sender.sendMessage(Component.text("  Dùng: /opadmin structure spawn <id> | /opadmin structure toggle", NamedTextColor.GRAY));
+            }
+        }
+    }
+
     private void handleReload(CommandSender sender) {
         plugin.reloadConfig();
         resourcePackManager.reloadMeta();
@@ -577,6 +680,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text("  /opadmin inspect <player> - Soi hồ sơ RPG, Thông Thạo, Bounty & Haki", NamedTextColor.GRAY));
         sender.sendMessage(Component.text("  /opadmin givefruit|givefruititem <player> <fruit_id> - Gán hoặc trao Trái vật lý", NamedTextColor.YELLOW));
         sender.sendMessage(Component.text("  /opadmin giveessence|givescroll <player> - Trao Tinh Chất Đá Biển / Cuộn Bá Vương", NamedTextColor.AQUA));
+        sender.sendMessage(Component.text("  /opadmin giveweapon <player> <dagger|pistol|musket|bullet> [n] - Trao Vũ Khí & Đạn", NamedTextColor.RED));
+        sender.sendMessage(Component.text("  /opadmin structure <spawn <id>|list|toggle> - Triệu hồi Nhà, Làng bỏ hoang, Tàu Hải Tặc/Hải Quân", NamedTextColor.GREEN));
         sender.sendMessage(Component.text("  /opadmin supplydrop - Thả ngay Rương Sự Kiện tại thế giới hiện tại", NamedTextColor.GOLD));
         sender.sendMessage(Component.text("  /opadmin setmastery <player> <0-200> | addpoints <player> <n> | setbounty <player> <berry>", NamedTextColor.GREEN));
         sender.sendMessage(Component.text("  /opadmin sethaki <player> <type|all> <1-10> | setstamina | heal | resetcd", NamedTextColor.AQUA));
@@ -596,9 +701,13 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         String sub = args[0].toLowerCase();
         if (args.length == 2) {
             if (List.of("inspect", "givefruit", "givefruititem", "randomfruit", "clearfruit",
-                    "giveessence", "givescroll", "setmastery", "addpoints", "setbounty",
+                    "giveessence", "givescroll", "giveweapon", "setmastery", "addpoints", "setbounty",
                     "sethaki", "setstamina", "heal", "resetcd", "giveremover", "resetplayer").contains(sub)) {
                 return matchOnlinePlayers(args[1]);
+            }
+            if ("structure".equals(sub)) {
+                String p = args[1].toLowerCase();
+                return List.of("spawn", "list", "toggle").stream().filter(s -> s.startsWith(p)).toList();
             }
             if ("sync".equals(sub)) {
                 List<String> out = new ArrayList<>();
@@ -613,6 +722,14 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 3) {
             String p = args[2].toLowerCase();
+            if ("structure".equals(sub) && "spawn".equalsIgnoreCase(args[1])) {
+                return List.of("pirate_house", "abandoned_village", "marine_outpost", "pirate_ship", "marine_ship")
+                        .stream().filter(s -> s.startsWith(p)).toList();
+            }
+            if ("giveweapon".equals(sub)) {
+                return List.of("dagger", "pistol", "musket", "bullet")
+                        .stream().filter(s -> s.startsWith(p)).toList();
+            }
             if ("pack".equals(sub) && "push".equalsIgnoreCase(args[1])) {
                 List<String> out = new ArrayList<>();
                 if ("all".startsWith(p)) out.add("all");
@@ -641,6 +758,9 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 4) {
             String p = args[3].toLowerCase();
+            if ("giveweapon".equals(sub) && "bullet".equalsIgnoreCase(args[2])) {
+                return List.of("4", "8", "16", "32").stream().filter(v -> v.startsWith(p)).toList();
+            }
             if ("sethaki".equals(sub)) {
                 return List.of("1", "3", "5", "10").stream().filter(v -> v.startsWith(p)).toList();
             }

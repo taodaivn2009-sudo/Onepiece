@@ -47,6 +47,7 @@ public final class ItemFactory {
     private final NamespacedKey keyHakiType;
     private final NamespacedKey keyItemRole;
     private final NamespacedKey keyLootRole;
+    private final NamespacedKey keyWeaponType;
 
     public ItemFactory(OnePiecePlugin plugin) {
         this.plugin = plugin;
@@ -55,6 +56,7 @@ public final class ItemFactory {
         this.keyHakiType = new NamespacedKey(plugin, "haki_type");
         this.keyItemRole = new NamespacedKey(plugin, "item_role");
         this.keyLootRole = new NamespacedKey(plugin, "loot_role");
+        this.keyWeaponType = new NamespacedKey(plugin, "weapon_type");
     }
 
     @SuppressWarnings("deprecation")
@@ -289,6 +291,121 @@ public final class ItemFactory {
             item.setItemMeta(meta);
         }
         return item;
+    }
+
+    /**
+     * Dao Hải Tặc (Vũ khí cận chiến nhanh của Cướp Biển).
+     */
+    public ItemStack createPirateDaggerItem() {
+        ItemStack item = new ItemStack(Material.IRON_SWORD);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Dao Hải Tặc", NamedTextColor.GOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Đoản đao sắc bén của Cướp Biển (+1.5 sát thương cận chiến).", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Có thể kết hợp với Haki Vũ Trang để đánh xuyên Logia.", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            int cmd = plugin.getConfig().getInt("custom-model-data.weapons.pirate_dagger", 3201);
+            applyResourcePackModel(meta, cmd, "pirate_dagger");
+            meta.getPersistentDataContainer().set(keyWeaponType, PersistentDataType.STRING, "PIRATE_DAGGER");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Súng Lục Hỏa Mai Hải Tặc (Cực hiếm — rơi từ Xạ Thủ Cướp Biển / Thuyền Trưởng / Rương tàu).
+     */
+    public ItemStack createFlintlockPistolItem() {
+        ItemStack item = new ItemStack(Material.CARROT_ON_A_STICK);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Súng Lục Hỏa Mai Hải Tặc", NamedTextColor.RED, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Vũ khí CỰC HIẾM của Xạ Thủ & Thuyền Trưởng Hải Tặc.", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Tầm bắn: 30 block | Hồi nạp: 1.4s | Tốn 1 Đạn Chì/phát.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("★ Bật Haki Vũ Trang để bắn Đạn Haki xuyên hệ Logia!", NamedTextColor.LIGHT_PURPLE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để khai hỏa]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.setUnbreakable(true);
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
+            int cmd = plugin.getConfig().getInt("custom-model-data.weapons.flintlock_pistol", 3202);
+            applyResourcePackModel(meta, cmd, "flintlock_pistol");
+            meta.getPersistentDataContainer().set(keyWeaponType, PersistentDataType.STRING, "FLINTLOCK_PISTOL");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Súng Trường Hải Quân (Cực hiếm — rơi từ Lính/Đại Tá Hải Quân & Rương Chiến Hạm).
+     */
+    public ItemStack createMarineMusketItem() {
+        ItemStack item = new ItemStack(Material.WARPED_FUNGUS_ON_A_STICK);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Súng Trường Hải Quân", NamedTextColor.AQUA, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Súng trường tầm xa CỰC HIẾM của lực lượng Hải Quân.", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Tầm bắn: 44 block | Hồi nạp: 2.2s | Tốn 1 Đạn Chì/phát.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("★ Bật Haki Vũ Trang để bắn Đạn Haki xuyên hệ Logia!", NamedTextColor.LIGHT_PURPLE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để khai hỏa]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.setUnbreakable(true);
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
+            int cmd = plugin.getConfig().getInt("custom-model-data.weapons.marine_musket", 3203);
+            applyResourcePackModel(meta, cmd, "marine_musket");
+            meta.getPersistentDataContainer().set(keyWeaponType, PersistentDataType.STRING, "MARINE_MUSKET");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Đạn Chì (Cực hiếm — tiêu thụ 1 viên mỗi phát bắn súng).
+     */
+    public ItemStack createLeadBulletItem(int amount) {
+        ItemStack item = new ItemStack(Material.IRON_NUGGET, Math.max(1, Math.min(64, amount)));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Đạn Chì", NamedTextColor.GRAY, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Đạn CỰC HIẾM dùng cho Súng Lục Hỏa Mai & Súng Trường Hải Quân.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Chỉ cần để trong túi đồ, súng sẽ tự động nạp khi bắn.", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            int cmd = plugin.getConfig().getInt("custom-model-data.weapons.lead_bullet", 3204);
+            applyResourcePackModel(meta, cmd, "lead_bullet");
+            meta.getPersistentDataContainer().set(keyWeaponType, PersistentDataType.STRING, "LEAD_BULLET");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getWeaponType(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) {
+            return null;
+        }
+        return item.getItemMeta().getPersistentDataContainer().get(keyWeaponType, PersistentDataType.STRING);
+    }
+
+    public boolean isLeadBullet(ItemStack item) {
+        return "LEAD_BULLET".equalsIgnoreCase(getWeaponType(item));
     }
 
     public boolean isPluginProtectedItem(ItemStack item) {
@@ -985,6 +1102,9 @@ public final class PlayerLifecycleListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         hakiManager.removeBossBar(player);
+        if (plugin.getScoreboardManager() != null) {
+            plugin.getScoreboardManager().removePlayer(player);
+        }
         fruitManager.unloadAndSavePlayer(player.getUniqueId());
     }
 
@@ -1259,6 +1379,16 @@ public final class SkillInteractListener implements Listener {
             return;
         }
 
+        // 1b. Xử lý Vũ Khí Súng (Súng Lục Hỏa Mai Hải Tặc / Súng Trường Hải Quân)
+        String weaponType = itemFactory.getWeaponType(item);
+        if ("FLINTLOCK_PISTOL".equalsIgnoreCase(weaponType) || "MARINE_MUSKET".equalsIgnoreCase(weaponType)) {
+            event.setCancelled(true);
+            if (plugin.getWeaponManager() != null) {
+                plugin.getWeaponManager().handlePlayerFire(player, item, weaponType);
+            }
+            return;
+        }
+
         // 2. Xử lý vật phẩm soulbound (Chiêu, Haki, Sách, Đá Hải Lâu Creative)
         if (!itemFactory.isPluginProtectedItem(item)) {
             return;
@@ -1368,6 +1498,9 @@ public final class SkillInteractListener implements Listener {
             double baseCd = DevilFruit.getTierAdjustedBaseCooldown(skill, Math.max(0, skillIndex));
             double effectiveCd = Math.max(0.8, baseCd * profile.getMasteryCooldownMultiplier());
             profile.setCooldownSeconds(skill.getId(), effectiveCd);
+            if (plugin.getScoreboardManager() != null) {
+                plugin.getScoreboardManager().updatePlayer(player, profile);
+            }
         }
     }
 }
@@ -1385,9 +1518,11 @@ import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.WeaponManager;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
@@ -1399,8 +1534,11 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.projectiles.ProjectileSource;
 
 public final class CombatListener implements Listener {
@@ -1409,6 +1547,7 @@ public final class CombatListener implements Listener {
     private final FruitManager fruitManager;
     private final HakiManager hakiManager;
     private final ProgressionManager progressionManager;
+    private final NamespacedKey keyNpcRole;
 
     public CombatListener(OnePiecePlugin plugin, FruitManager fruitManager,
                           HakiManager hakiManager, ProgressionManager progressionManager) {
@@ -1416,10 +1555,26 @@ public final class CombatListener implements Listener {
         this.fruitManager = fruitManager;
         this.hakiManager = hakiManager;
         this.progressionManager = progressionManager;
+        this.keyNpcRole = new NamespacedKey(plugin, "op_npc_role");
+    }
+
+    /**
+     * Ngăn NPC Cướp Biển & Hải Quân bị cháy dưới ánh nắng ban ngày.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onNpcCombust(EntityCombustEvent event) {
+        if (event.getEntity().getPersistentDataContainer().has(keyNpcRole, PersistentDataType.STRING)) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
+        // Sát thương từ đạn súng đã xử lý sẵn Haki Vũ Trang, Né Quan Sát & Miễn nhiễm Logia bên WeaponManager
+        if (WeaponManager.isProcessingBulletDamage()) {
+            return;
+        }
+
         Player attacker = resolvePlayerAttacker(event.getDamager());
         PlayerProfile attackerProfile = attacker != null ? fruitManager.getCachedProfile(attacker.getUniqueId()) : null;
 
@@ -1427,8 +1582,14 @@ public final class CombatListener implements Listener {
                 && (event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK
                 || event.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK);
 
-        // Cộng sát thương Thuộc Tính Cận Chiến (Melee) & Haki Vũ Trang
+        // Cộng sát thương Dao Hải Tặc, Thuộc Tính Cận Chiến (Melee) & Haki Vũ Trang
         if (attackerProfile != null) {
+            if (directMelee && plugin.getItemFactory() != null) {
+                ItemStack hand = attacker.getInventory().getItemInMainHand();
+                if ("PIRATE_DAGGER".equalsIgnoreCase(plugin.getItemFactory().getWeaponType(hand))) {
+                    event.setDamage(event.getDamage() + 1.5);
+                }
+            }
             if (directMelee && attackerProfile.getMeleeStat() > 0) {
                 event.setDamage(event.getDamage() + (attackerProfile.getMeleeStat() * 0.8));
             }
@@ -1684,8 +1845,11 @@ public final class PassiveTickTask extends BukkitRunnable {
                 }
             }
 
-            // 5. Cập nhật BossBar Stamina + ActionBar Radar
+            // 5. Cập nhật BossBar Stamina + ActionBar Radar + Bảng chỉ số & đếm ngược hồi chiêu cạnh phải
             hakiManager.updateStaminaHud(player, profile);
+            if (plugin.getScoreboardManager() != null) {
+                plugin.getScoreboardManager().updatePlayer(player, profile);
+            }
         }
     }
 
@@ -2328,6 +2492,7 @@ import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.manager.ResourcePackManager;
 import com.onepiece.fruits.manager.SupplyDropManager;
+import com.onepiece.fruits.manager.StructureManager;
 import com.onepiece.fruits.model.FruitType;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
@@ -2343,12 +2508,13 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
             "help", "inspect", "givefruit", "givefruititem", "randomfruit", "clearfruit",
-            "giveessence", "givescroll", "supplydrop",
+            "giveessence", "givescroll", "giveweapon", "structure", "supplydrop",
             "setmastery", "addpoints", "setbounty",
             "sethaki", "setstamina", "heal", "resetcd", "sync",
             "giveremover", "resetplayer", "stats", "pack", "reload"
@@ -2396,6 +2562,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             case "clearfruit" -> handleClearFruit(sender, args);
             case "giveessence" -> handleGiveEssence(sender, args);
             case "givescroll" -> handleGiveScroll(sender, args);
+            case "giveweapon" -> handleGiveWeapon(sender, args);
+            case "structure" -> handleStructure(sender, args);
             case "supplydrop" -> handleSupplyDrop(sender);
             case "setmastery" -> handleSetMastery(sender, args);
             case "addpoints" -> handleAddPoints(sender, args);
@@ -2863,6 +3031,105 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void handleGiveWeapon(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage(plugin.prefix().append(
+                    Component.text("Cách dùng: /opadmin giveweapon <player> <dagger|pistol|musket|bullet> [số_lượng]", NamedTextColor.YELLOW)
+            ));
+            return;
+        }
+        Player target = requireOnlinePlayer(sender, args, 1, "/opadmin giveweapon <player> <dagger|pistol|musket|bullet> [số_lượng]");
+        if (target == null) return;
+
+        String type = args[2].toLowerCase();
+        int amount = 1;
+        if (args.length >= 4) {
+            try {
+                amount = Math.max(1, Math.min(64, Integer.parseInt(args[3])));
+            } catch (NumberFormatException ignored) {
+                amount = 1;
+            }
+        }
+
+        switch (type) {
+            case "dagger" -> {
+                target.getInventory().addItem(itemFactory.createPirateDaggerItem());
+                sender.sendMessage(plugin.prefix().append(Component.text("Đã trao Dao Hải Tặc cho " + target.getName() + ".", NamedTextColor.GOLD)));
+            }
+            case "pistol" -> {
+                target.getInventory().addItem(itemFactory.createFlintlockPistolItem());
+                sender.sendMessage(plugin.prefix().append(Component.text("Đã trao Súng Lục Hỏa Mai Hải Tặc cho " + target.getName() + ".", NamedTextColor.RED)));
+            }
+            case "musket" -> {
+                target.getInventory().addItem(itemFactory.createMarineMusketItem());
+                sender.sendMessage(plugin.prefix().append(Component.text("Đã trao Súng Trường Hải Quân cho " + target.getName() + ".", NamedTextColor.AQUA)));
+            }
+            case "bullet" -> {
+                int qty = args.length >= 4 ? amount : 8;
+                target.getInventory().addItem(itemFactory.createLeadBulletItem(qty));
+                sender.sendMessage(plugin.prefix().append(Component.text("Đã trao " + qty + " viên Đạn Chì cho " + target.getName() + ".", NamedTextColor.GRAY)));
+            }
+            default -> sender.sendMessage(plugin.prefix().append(
+                    Component.text("Loại vũ khí không hợp lệ! Chọn: dagger, pistol, musket hoặc bullet.", NamedTextColor.RED)
+            ));
+        }
+    }
+
+    private void handleStructure(CommandSender sender, String[] args) {
+        StructureManager sm = plugin.getStructureManager();
+        if (sm == null) return;
+        String action = args.length >= 2 ? args[1].toLowerCase() : "list";
+        switch (action) {
+            case "spawn" -> {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage("Chỉ người chơi trong game mới dùng được /opadmin structure spawn.");
+                    return;
+                }
+                if (args.length < 3) {
+                    sender.sendMessage(plugin.prefix().append(
+                            Component.text("Cách dùng: /opadmin structure spawn <pirate_house|abandoned_village|marine_outpost|pirate_ship|marine_ship>", NamedTextColor.YELLOW)
+                    ));
+                    return;
+                }
+                StructureManager.StructureType type = StructureManager.StructureType.fromId(args[2]);
+                if (type == null) {
+                    sender.sendMessage(plugin.prefix().append(
+                            Component.text("Không tồn tại công trình: " + args[2] + ". Chọn: pirate_house, abandoned_village, marine_outpost, pirate_ship, marine_ship.", NamedTextColor.RED)
+                    ));
+                    return;
+                }
+                Location placed = sm.spawnStructure(type, player.getLocation());
+                if (placed != null) {
+                    sender.sendMessage(plugin.prefix().append(
+                            Component.text(String.format("Đang dựng %s tại X=%d, Y=%d, Z=%d!",
+                                    type.getDisplayName(), placed.getBlockX(), placed.getBlockY(), placed.getBlockZ()), NamedTextColor.GREEN)
+                    ));
+                }
+            }
+            case "toggle" -> {
+                boolean enabled = sm.toggleAutoGeneration();
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Tự động sinh công trình khi khám phá chunk mới: " + (enabled ? "ĐÃ BẬT" : "ĐÃ TẮT"),
+                                enabled ? NamedTextColor.GREEN : NamedTextColor.YELLOW)
+                ));
+            }
+            default -> {
+                sender.sendMessage(Component.text("====== CÔNG TRÌNH THẾ GIỚI ONE PIECE ======", NamedTextColor.GOLD));
+                sender.sendMessage(Component.text("• Tự động sinh khi khám phá: ", NamedTextColor.GRAY)
+                        .append(Component.text(sm.isAutoGenerationEnabled() ? "BẬT" : "TẮT",
+                                sm.isAutoGenerationEnabled() ? NamedTextColor.GREEN : NamedTextColor.RED)));
+                for (Map.Entry<StructureManager.StructureType, Integer> entry : sm.getSpawnCounts().entrySet()) {
+                    StructureManager.StructureType t = entry.getKey();
+                    sender.sendMessage(Component.text(
+                            "  - " + t.getId() + " (" + t.getDisplayName() + " · " + (t.isOcean() ? "Ngoài khơi" : "Đất liền") + "): đã sinh " + entry.getValue(),
+                            t.isOcean() ? NamedTextColor.AQUA : NamedTextColor.YELLOW
+                    ));
+                }
+                sender.sendMessage(Component.text("  Dùng: /opadmin structure spawn <id> | /opadmin structure toggle", NamedTextColor.GRAY));
+            }
+        }
+    }
+
     private void handleReload(CommandSender sender) {
         plugin.reloadConfig();
         resourcePackManager.reloadMeta();
@@ -2897,6 +3164,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text("  /opadmin inspect <player> - Soi hồ sơ RPG, Thông Thạo, Bounty & Haki", NamedTextColor.GRAY));
         sender.sendMessage(Component.text("  /opadmin givefruit|givefruititem <player> <fruit_id> - Gán hoặc trao Trái vật lý", NamedTextColor.YELLOW));
         sender.sendMessage(Component.text("  /opadmin giveessence|givescroll <player> - Trao Tinh Chất Đá Biển / Cuộn Bá Vương", NamedTextColor.AQUA));
+        sender.sendMessage(Component.text("  /opadmin giveweapon <player> <dagger|pistol|musket|bullet> [n] - Trao Vũ Khí & Đạn", NamedTextColor.RED));
+        sender.sendMessage(Component.text("  /opadmin structure <spawn <id>|list|toggle> - Triệu hồi Nhà, Làng bỏ hoang, Tàu Hải Tặc/Hải Quân", NamedTextColor.GREEN));
         sender.sendMessage(Component.text("  /opadmin supplydrop - Thả ngay Rương Sự Kiện tại thế giới hiện tại", NamedTextColor.GOLD));
         sender.sendMessage(Component.text("  /opadmin setmastery <player> <0-200> | addpoints <player> <n> | setbounty <player> <berry>", NamedTextColor.GREEN));
         sender.sendMessage(Component.text("  /opadmin sethaki <player> <type|all> <1-10> | setstamina | heal | resetcd", NamedTextColor.AQUA));
@@ -2916,9 +3185,13 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         String sub = args[0].toLowerCase();
         if (args.length == 2) {
             if (List.of("inspect", "givefruit", "givefruititem", "randomfruit", "clearfruit",
-                    "giveessence", "givescroll", "setmastery", "addpoints", "setbounty",
+                    "giveessence", "givescroll", "giveweapon", "setmastery", "addpoints", "setbounty",
                     "sethaki", "setstamina", "heal", "resetcd", "giveremover", "resetplayer").contains(sub)) {
                 return matchOnlinePlayers(args[1]);
+            }
+            if ("structure".equals(sub)) {
+                String p = args[1].toLowerCase();
+                return List.of("spawn", "list", "toggle").stream().filter(s -> s.startsWith(p)).toList();
             }
             if ("sync".equals(sub)) {
                 List<String> out = new ArrayList<>();
@@ -2933,6 +3206,14 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 3) {
             String p = args[2].toLowerCase();
+            if ("structure".equals(sub) && "spawn".equalsIgnoreCase(args[1])) {
+                return List.of("pirate_house", "abandoned_village", "marine_outpost", "pirate_ship", "marine_ship")
+                        .stream().filter(s -> s.startsWith(p)).toList();
+            }
+            if ("giveweapon".equals(sub)) {
+                return List.of("dagger", "pistol", "musket", "bullet")
+                        .stream().filter(s -> s.startsWith(p)).toList();
+            }
             if ("pack".equals(sub) && "push".equalsIgnoreCase(args[1])) {
                 List<String> out = new ArrayList<>();
                 if ("all".startsWith(p)) out.add("all");
@@ -2961,6 +3242,9 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 4) {
             String p = args[3].toLowerCase();
+            if ("giveweapon".equals(sub) && "bullet".equalsIgnoreCase(args[2])) {
+                return List.of("4", "8", "16", "32").stream().filter(v -> v.startsWith(p)).toList();
+            }
             if ("sethaki".equals(sub)) {
                 return List.of("1", "3", "5", "10").stream().filter(v -> v.startsWith(p)).toList();
             }

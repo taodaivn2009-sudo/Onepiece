@@ -113,8 +113,11 @@ public final class PassiveTickTask extends BukkitRunnable {
                 }
             }
 
-            // 5. Cập nhật BossBar Stamina + ActionBar Radar
+            // 5. Cập nhật BossBar Stamina + ActionBar Radar + Bảng chỉ số & đếm ngược hồi chiêu cạnh phải
             hakiManager.updateStaminaHud(player, profile);
+            if (plugin.getScoreboardManager() != null) {
+                plugin.getScoreboardManager().updatePlayer(player, profile);
+            }
         }
     }
 

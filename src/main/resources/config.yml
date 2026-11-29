@@ -25,6 +25,10 @@ resource-pack:
   # Tự động giải nén gói PE (.mcpack) và mapping vào plugins/Geyser-Spigot khi server khởi động
   auto-sync-geyser: true
 
+# Bảng chỉ số & đếm ngược hồi chiêu ở cạnh phải màn hình (Sidebar Scoreboard cho PC & PE)
+sidebar:
+  enabled: true
+
 starter-rarity-weights:
   common: 70
   rare: 25
@@ -105,6 +109,64 @@ shop:
   seaprism-essence-diamond-cost: 16
 
 # =============================================================
+# Hệ thống Công trình Thế giới (Đất liền & Tàu Ngoài Khơi)
+# =============================================================
+structures:
+  enabled: true
+  min-spawn-distance: 160
+  # Khoảng cách lưới phân vùng (tính theo chunk): cân bằng, dễ gặp và không gây lag
+  land-region-chunks: 14
+  ocean-region-chunks: 12
+  land-spawn-chance: 0.55
+  ocean-spawn-chance: 0.58
+  loot:
+    house-fruit-chance: 0.10
+    village-fruit-chance: 0.16
+    outpost-fruit-chance: 0.15
+    pirate-ship-fruit-chance: 0.30
+    marine-ship-fruit-chance: 0.24
+    house-seaprism-chance: 0.12
+    village-seaprism-chance: 0.22
+    outpost-seaprism-chance: 0.28
+    pirate-ship-seaprism-chance: 0.30
+    marine-ship-seaprism-chance: 0.42
+
+# =============================================================
+# Hệ thống Vũ Khí Hải Tặc & Hải Quân (Dao, Súng Hỏa Mai, Súng Trường & Đạn Cực Hiếm)
+# =============================================================
+weapons:
+  npc-guns-enabled: true
+  pistol:
+    damage: 8.0
+    cooldown-seconds: 1.4
+    range: 30.0
+  musket:
+    damage: 11.5
+    cooldown-seconds: 2.2
+    range: 44.0
+  loot:
+    # Tỷ lệ rơi CỰC HIẾM từ NPC cầm súng
+    npc-pirate-dagger-chance: 0.14
+    npc-gunner-pistol-chance: 0.02
+    npc-captain-pistol-chance: 0.055
+    npc-marine-musket-chance: 0.02
+    npc-officer-musket-chance: 0.035
+    npc-marine-captain-musket-chance: 0.06
+    npc-bullet-chance: 0.08
+    npc-captain-bullet-chance: 0.15
+    # Tỷ lệ xuất hiện CỰC HIẾM trong rương công trình
+    chest-house-gun-chance: 0.008
+    chest-village-gun-chance: 0.018
+    chest-outpost-gun-chance: 0.022
+    chest-pirate-ship-gun-chance: 0.035
+    chest-marine-ship-gun-chance: 0.042
+    chest-house-bullet-chance: 0.03
+    chest-village-bullet-chance: 0.06
+    chest-outpost-bullet-chance: 0.08
+    chest-pirate-ship-bullet-chance: 0.10
+    chest-marine-ship-bullet-chance: 0.12
+
+# =============================================================
 # Bảng ánh xạ CustomModelData cho Java (.zip) & Geyser (.mcpack)
 # =============================================================
 custom-model-data:
@@ -116,6 +178,11 @@ custom-model-data:
     fruit_remover: 3101
     seaprism_essence: 3102
     conqueror_scroll: 3103
+  weapons:
+    pirate_dagger: 3201
+    flintlock_pistol: 3202
+    marine_musket: 3203
+    lead_bullet: 3204
   fruits:
     moku_moku: 1006
     suna_suna: 1007
