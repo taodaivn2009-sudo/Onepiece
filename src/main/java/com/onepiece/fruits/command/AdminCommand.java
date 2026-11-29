@@ -6,11 +6,14 @@ import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.RaceManager;
 import com.onepiece.fruits.manager.ResourcePackManager;
 import com.onepiece.fruits.manager.SupplyDropManager;
 import com.onepiece.fruits.manager.StructureManager;
 import com.onepiece.fruits.model.FruitType;
 import com.onepiece.fruits.model.PlayerProfile;
+import com.onepiece.fruits.race.RaceProgress;
+import com.onepiece.fruits.race.RaceType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -23,13 +26,14 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
 public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "help", "inspect", "givefruit", "givefruititem", "randomfruit", "clearfruit",
+            "help", "inspect", "race", "givefruit", "givefruititem", "randomfruit", "clearfruit",
             "giveessence", "givescroll", "giveweapon", "structure", "supplydrop",
             "setmastery", "addpoints", "setbounty",
             "sethaki", "setstamina", "heal", "resetcd", "sync",
@@ -72,6 +76,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase()) {
             case "help" -> sendHelp(sender);
             case "inspect" -> handleInspect(sender, args);
+            case "race" -> handleRace(sender, args);
             case "givefruit" -> handleGiveFruit(sender, args);
             case "givefruititem" -> handleGiveFruitItem(sender, args);
             case "randomfruit" -> handleRandomFruit(sender, args);
@@ -646,6 +651,156 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void handleRace(CommandSender sender, String[] args) {
+        RaceManager rm = plugin.getRaceManager();
+        if (rm == null) return;
+        if (args.length < 2) {
+            sender.sendMessage(Component.text("====== QUẢN TRỊ CHỦNG TỘC (/opadmin race) ======", NamedTextColor.GOLD));
+            sender.sendMessage(Component.text("  /opadmin race set <player> <race_id> - Gán Chủng Tộc cho người chơi", NamedTextColor.YELLOW));
+            sender.sendMessage(Component.text("  /opadmin race reset <player> - Reset quyền chọn Chủng Tộc miễn phí 1 lần", NamedTextColor.AQUA));
+            sender.sendMessage(Component.text("  /opadmin race setevo <player> <1-4> - Chỉnh bậc Tiến Hóa (I..IV)", NamedTextColor.GREEN));
+            sender.sendMessage(Component.text("  /opadmin race setmastery <player> <1-6> - Chỉnh cấp Race Mastery (1..6)", NamedTextColor.GREEN));
+            sender.sendMessage(Component.text("  /opadmin race giveticket <player> - Trao Vé Đổi Chủng Tộc", NamedTextColor.LIGHT_PURPLE));
+            sender.sendMessage(Component.text("  /opadmin race givemat <player> <race_id> [amount] - Trao Nguyên Liệu Tiến Hóa Tộc", NamedTextColor.AQUA));
+            sender.sendMessage(Component.text("  /opadmin race spawnboss <race_id> [awakening] - Triệu hồi Boss Chủng Tộc", NamedTextColor.RED));
+            return;
+        }
+        String action = args[1].toLowerCase();
+        switch (action) {
+            case "set" -> {
+                if (args.length < 4) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin race set <player> <race_id>", NamedTextColor.YELLOW)));
+                    return;
+                }
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race set <player> <race_id>");
+                if (target == null) return;
+                RaceType race = RaceType.fromId(args[3]);
+                if (race == null) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Không tồn tại chủng tộc: " + args[3], NamedTextColor.RED)));
+                    return;
+                }
+                rm.changeRace(target, race, true);
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã gán Chủng Tộc " + race.getViName() + " cho " + target.getName() + ".", NamedTextColor.GREEN)
+                ));
+            }
+            case "reset" -> {
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race reset <player>");
+                if (target == null) return;
+                rm.resetRaceChoiceForPlayer(target);
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã reset quyền chọn Chủng Tộc của " + target.getName() + " (họ có thể chọn miễn phí 1 lần bằng /race).", NamedTextColor.AQUA)
+                ));
+            }
+            case "setevo" -> {
+                if (args.length < 4) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin race setevo <player> <1-4>", NamedTextColor.YELLOW)));
+                    return;
+                }
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race setevo <player> <1-4>");
+                if (target == null) return;
+                PlayerProfile prof = requireProfile(sender, target);
+                if (prof == null || !prof.hasRace()) {
+                    sender.sendMessage(plugin.prefix().append(Component.text(target.getName() + " chưa chọn Chủng Tộc!", NamedTextColor.RED)));
+                    return;
+                }
+                int tier;
+                try { tier = Integer.parseInt(args[3]); } catch (NumberFormatException ex) { tier = -1; }
+                if (tier < 1 || tier > 4) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Bậc Tiến Hóa hợp lệ từ 1 đến 4.", NamedTextColor.RED)));
+                    return;
+                }
+                RaceType race = RaceType.fromId(prof.getRaceId());
+                RaceProgress rp = rm.getRaceProgress(target.getUniqueId(), prof.getRaceId());
+                rp.setEvolutionTier(tier);
+                if (race != null) {
+                    prof.setActiveTitle(rm.buildTitleForProgress(race, rp));
+                }
+                plugin.getStorage().saveRaceProgressAsync(target.getUniqueId(), rp);
+                fruitManager.saveProfileAsync(prof);
+                fruitManager.syncPlayerPluginItems(target, prof);
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã đặt bậc Tiến Hóa Chủng Tộc của " + target.getName() + " thành Bậc " + tier + " (" + rp.getEvolutionName() + ").", NamedTextColor.GREEN)
+                ));
+            }
+            case "setmastery" -> {
+                if (args.length < 4) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin race setmastery <player> <1-6>", NamedTextColor.YELLOW)));
+                    return;
+                }
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race setmastery <player> <1-6>");
+                if (target == null) return;
+                PlayerProfile prof = requireProfile(sender, target);
+                if (prof == null || !prof.hasRace()) {
+                    sender.sendMessage(plugin.prefix().append(Component.text(target.getName() + " chưa chọn Chủng Tộc!", NamedTextColor.RED)));
+                    return;
+                }
+                int lvl;
+                try { lvl = Integer.parseInt(args[3]); } catch (NumberFormatException ex) { lvl = -1; }
+                if (lvl < 1 || lvl > 6) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Race Mastery hợp lệ từ 1 đến 6.", NamedTextColor.RED)));
+                    return;
+                }
+                RaceProgress rp = rm.getRaceProgress(target.getUniqueId(), prof.getRaceId());
+                rp.setMasteryLevel(lvl);
+                rp.setMasteryXp(0.0);
+                plugin.getStorage().saveRaceProgressAsync(target.getUniqueId(), rp);
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã đặt Race Mastery của " + target.getName() + " lên Lv." + lvl + " (" + rp.getMasteryTitle() + ").", NamedTextColor.GREEN)
+                ));
+            }
+            case "giveticket" -> {
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race giveticket <player>");
+                if (target == null) return;
+                target.getInventory().addItem(itemFactory.createRaceRerollTicketItem());
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã trao Vé Đổi Chủng Tộc cho " + target.getName() + ".", NamedTextColor.LIGHT_PURPLE)
+                ));
+            }
+            case "givemat" -> {
+                if (args.length < 4) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin race givemat <player> <race_id> [amount]", NamedTextColor.YELLOW)));
+                    return;
+                }
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race givemat <player> <race_id> [amount]");
+                if (target == null) return;
+                RaceType race = RaceType.fromId(args[3]);
+                if (race == null) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Không tồn tại chủng tộc: " + args[3], NamedTextColor.RED)));
+                    return;
+                }
+                int qty = 5;
+                if (args.length >= 5) {
+                    try { qty = Math.max(1, Math.min(64, Integer.parseInt(args[4]))); } catch (NumberFormatException ignored) {}
+                }
+                target.getInventory().addItem(itemFactory.createRaceMaterialItem(race.getMaterialId(), race.getMaterialName(), qty));
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã trao " + qty + "x " + race.getMaterialName() + " cho " + target.getName() + ".", NamedTextColor.AQUA)
+                ));
+            }
+            case "spawnboss" -> {
+                if (!(sender instanceof Player p)) {
+                    sender.sendMessage("Chỉ người chơi trong game mới có thể triệu hồi Boss Chủng Tộc.");
+                    return;
+                }
+                if (args.length < 3) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin race spawnboss <race_id> [awakening]", NamedTextColor.YELLOW)));
+                    return;
+                }
+                RaceType race = RaceType.fromId(args[2]);
+                if (race == null) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Không tồn tại chủng tộc: " + args[2], NamedTextColor.RED)));
+                    return;
+                }
+                boolean awake = args.length >= 4 && args[3].equalsIgnoreCase("awakening");
+                rm.summonRaceBoss(p, race, awake);
+            }
+            default -> sender.sendMessage(plugin.prefix().append(
+                    Component.text("Lệnh race không hợp lệ! Dùng /opadmin race để xem hướng dẫn.", NamedTextColor.RED)
+            ));
+        }
+    }
+
     private void handleReload(CommandSender sender) {
         plugin.reloadConfig();
         resourcePackManager.reloadMeta();
@@ -678,6 +833,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(Component.text("====== HỆ THỐNG LỆNH ADMIN (/opadmin) ======", NamedTextColor.GOLD));
         sender.sendMessage(Component.text("  /opadmin inspect <player> - Soi hồ sơ RPG, Thông Thạo, Bounty & Haki", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("  /opadmin race <set|reset|setevo|setmastery|giveticket|givemat|spawnboss> - Quản trị Chủng Tộc", NamedTextColor.LIGHT_PURPLE));
         sender.sendMessage(Component.text("  /opadmin givefruit|givefruititem <player> <fruit_id> - Gán hoặc trao Trái vật lý", NamedTextColor.YELLOW));
         sender.sendMessage(Component.text("  /opadmin giveessence|givescroll <player> - Trao Tinh Chất Đá Biển / Cuộn Bá Vương", NamedTextColor.AQUA));
         sender.sendMessage(Component.text("  /opadmin giveweapon <player> <dagger|pistol|musket|bullet> [n] - Trao Vũ Khí & Đạn", NamedTextColor.RED));
@@ -705,6 +861,11 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                     "sethaki", "setstamina", "heal", "resetcd", "giveremover", "resetplayer").contains(sub)) {
                 return matchOnlinePlayers(args[1]);
             }
+            if ("race".equals(sub)) {
+                String p = args[1].toLowerCase();
+                return List.of("set", "reset", "setevo", "setmastery", "giveticket", "givemat", "spawnboss")
+                        .stream().filter(s -> s.startsWith(p)).toList();
+            }
             if ("structure".equals(sub)) {
                 String p = args[1].toLowerCase();
                 return List.of("spawn", "list", "toggle").stream().filter(s -> s.startsWith(p)).toList();
@@ -722,6 +883,13 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 3) {
             String p = args[2].toLowerCase();
+            if ("race".equals(sub)) {
+                String act = args[1].toLowerCase();
+                if ("spawnboss".equals(act)) {
+                    return Arrays.stream(RaceType.values()).map(RaceType::getId).filter(id -> id.startsWith(p)).toList();
+                }
+                return matchOnlinePlayers(args[2]);
+            }
             if ("structure".equals(sub) && "spawn".equalsIgnoreCase(args[1])) {
                 return List.of("pirate_house", "abandoned_village", "marine_outpost", "pirate_ship", "marine_ship")
                         .stream().filter(s -> s.startsWith(p)).toList();
@@ -758,6 +926,21 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 4) {
             String p = args[3].toLowerCase();
+            if ("race".equals(sub)) {
+                String act = args[1].toLowerCase();
+                if ("set".equals(act) || "givemat".equals(act)) {
+                    return Arrays.stream(RaceType.values()).map(RaceType::getId).filter(id -> id.startsWith(p)).toList();
+                }
+                if ("setevo".equals(act)) {
+                    return List.of("1", "2", "3", "4").stream().filter(v -> v.startsWith(p)).toList();
+                }
+                if ("setmastery".equals(act)) {
+                    return List.of("1", "2", "3", "4", "5", "6").stream().filter(v -> v.startsWith(p)).toList();
+                }
+                if ("spawnboss".equals(act)) {
+                    return List.of("awakening").stream().filter(v -> v.startsWith(p)).toList();
+                }
+            }
             if ("giveweapon".equals(sub) && "bullet".equalsIgnoreCase(args[2])) {
                 return List.of("4", "8", "16", "32").stream().filter(v -> v.startsWith(p)).toList();
             }
@@ -767,6 +950,10 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             if ("setstamina".equals(sub)) {
                 return List.of("100", "200", "500").stream().filter(v -> v.startsWith(p)).toList();
             }
+        }
+        if (args.length == 5 && "race".equals(sub) && "givemat".equalsIgnoreCase(args[1])) {
+            String p = args[4].toLowerCase();
+            return List.of("3", "5", "15", "20").stream().filter(v -> v.startsWith(p)).toList();
         }
         return List.of();
     }

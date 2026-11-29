@@ -139,6 +139,25 @@ public final class ScoreboardManager {
         }
         lines.add(levelLine);
 
+        // 1b. Chủng Tộc & Bậc Tiến Hóa
+        if (profile.hasRace() && plugin.getRaceManager() != null) {
+            com.onepiece.fruits.race.RaceType race = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+            if (race != null) {
+                com.onepiece.fruits.race.RaceProgress rp = plugin.getRaceManager().getRaceProgress(profile.getUuid(), race.getId());
+                String roman = switch (rp.getEvolutionTier()) {
+                    case 1 -> "I";
+                    case 2 -> "II";
+                    case 3 -> "III";
+                    default -> "IV";
+                };
+                lines.add(Component.text("Tộc: ", NamedTextColor.GRAY)
+                        .append(Component.text(trimText(race.getViName(), 12) + " [" + roman + "]", race.getColor(), TextDecoration.BOLD)));
+            }
+        } else {
+            lines.add(Component.text("Tộc: ", NamedTextColor.GRAY)
+                    .append(Component.text("Chưa chọn (/race)", NamedTextColor.YELLOW)));
+        }
+
         // 2. Trái Ác Quỷ & Thông Thạo
         DevilFruit fruit = fruitManager.getFruit(profile.getFruitId());
         if (fruit != null) {
@@ -191,7 +210,7 @@ public final class ScoreboardManager {
 
         if (fruit != null) {
             List<Skill> skills = fruit.getSkills();
-            for (int i = 0; i < skills.size(); i++) {
+            for (int i = 0; i < skills.size() && lines.size() < LINE_ENTRIES.length; i++) {
                 if (!profile.isSkillUnlocked(i)) {
                     continue;
                 }
@@ -207,7 +226,21 @@ public final class ScoreboardManager {
                 }
             }
         } else {
-            lines.add(Component.text("  Chưa có chiêu thức", NamedTextColor.DARK_GRAY));
+            lines.add(Component.text("  Chưa có chiêu trái", NamedTextColor.DARK_GRAY));
+        }
+
+        // Đếm ngược Kỹ Năng Chủng Tộc đang hồi chiêu (nếu còn dòng trống)
+        if (profile.hasRace() && lines.size() < LINE_ENTRIES.length) {
+            com.onepiece.fruits.race.RaceType race = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+            if (race != null) {
+                for (int slot = 1; slot <= 4 && lines.size() < LINE_ENTRIES.length; slot++) {
+                    double rRem = profile.getRemainingCooldownSeconds("race_" + race.getId() + "_" + slot);
+                    if (rRem > 0.05) {
+                        lines.add(Component.text("⏳ T" + slot + " " + trimText(race.getSkillName(slot), 10) + ": ", race.getColor())
+                                .append(Component.text(String.format(Locale.US, "%.1fs", rRem), NamedTextColor.YELLOW, TextDecoration.BOLD)));
+                    }
+                }
+            }
         }
 
         // Đếm ngược Haki Bá Vương nếu đã mở và đang hồi chiêu

@@ -62,10 +62,15 @@ commands:
     aliases: [hud, sidebar]
     usage: /board
     permission: onepiece.use
+  race:
+    description: Hệ Thống 10 Chủng Tộc One Piece (chọn miễn phí 1 lần, tiến hóa 4 bậc, nhiệm vụ, Boss & đổi tộc)
+    aliases: [toc, chungtoc]
+    usage: /race [info|quests|evolve|mode|boss|reroll]
+    permission: onepiece.use
   opadmin:
-    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Công trình, Vũ khí, Pack, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
+    description: Hệ thống lệnh quản trị OnePieceFruits (Chủng Tộc, Trái, Công trình, Vũ khí, Pack, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
     aliases: [opa, onepieceadmin]
-    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|giveweapon|structure|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|pack|reload>
+    usage: /opadmin <help|inspect|race|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|giveweapon|structure|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|pack|reload>
     permission: onepiece.admin
 
 permissions:

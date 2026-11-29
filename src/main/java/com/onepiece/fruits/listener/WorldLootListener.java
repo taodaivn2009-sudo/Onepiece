@@ -90,11 +90,33 @@ public final class WorldLootListener implements Listener {
             progressionManager.addFruitMasteryXp(killer, profile, masteryXp, fromSpawner);
         }
 
+        // 2a. Ghi nhận tiêu diệt quái / Boss / PvP cho Nhiệm Vụ Chủng Tộc & rơi Nguyên Liệu Tiến Hóa Tộc
+        if (plugin.getRaceManager() != null) {
+            plugin.getRaceManager().recordMobOrBossKill(killer, profile, victim);
+            if (!fromSpawner && profile.hasRace()) {
+                com.onepiece.fruits.race.RaceType activeRace = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+                if (activeRace != null) {
+                    boolean majorBoss = type == EntityType.WITHER || type == EntityType.WARDEN || type == EntityType.ELDER_GUARDIAN;
+                    if (majorBoss) {
+                        event.getDrops().add(itemFactory.createRaceMaterialItem(activeRace.getMaterialId(), activeRace.getMaterialName(), rng.nextInt(2, 5)));
+                    } else if (!(victim instanceof Player) && rng.nextDouble() < 0.18) {
+                        event.getDrops().add(itemFactory.createRaceMaterialItem(activeRace.getMaterialId(), activeRace.getMaterialName(), 1));
+                    }
+                }
+            }
+        }
+
         // 2b. Xử lý NPC Cướp Biển & Hải Quân (Thưởng Bounty + Rơi Dao, Súng & Đạn CỰC HIẾM)
         String npcRole = pdc.get(keyNpcRole, PersistentDataType.STRING);
         if (npcRole != null) {
             event.getDrops().clear();
             handleOnePieceNpcDrops(event, killer, profile, npcRole, rng);
+            if (profile.hasRace() && ("pirate_captain".equals(npcRole) || "marine_captain".equals(npcRole))) {
+                com.onepiece.fruits.race.RaceType activeRace = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+                if (activeRace != null) {
+                    event.getDrops().add(itemFactory.createRaceMaterialItem(activeRace.getMaterialId(), activeRace.getMaterialName(), rng.nextInt(2, 4)));
+                }
+            }
             return;
         }
 

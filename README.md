@@ -13,7 +13,8 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
   - **Nhược điểm nước sâu:** Người ăn Trái Ác Quỷ khi chạm nước sâu hơn 1 block sẽ bị làm chậm, yếu, khóa toàn bộ kỹ năng và bị kéo chìm.
 - **Lưu trữ SQLite bất đồng bộ:** Tự động lưu hồ sơ RPG, chỉ số, Thông Thạo, Haki và Tiền Truy Nã không gây tụt TPS.
 - **Công trình thế giới, Tàu ngoài khơi & Hệ thống Vũ Khí One Piece:** Tự sinh cân bằng **Nhà Gỗ Cướp Biển, Làng Bỏ Hoang, Tháp Canh Hải Quân** trên đất liền và **Chiến Thuyền Hải Tặc, Chiến Hạm Hải Quân** ngoài đại dương; Cướp Biển dùng **Dao Hải Tặc** & một số cầm **Súng Hỏa Mai**, Hải Quân cầm **Súng Trường Hải Quân**; rương kho báu chứa lương thực, nguyên liệu, Trái Ác Quỷ, **Tinh Chất Đá Biển** cùng tỷ lệ cực hiếm loot được **Súng & Đạn Chì** (hỗ trợ bắn Đạn Phủ Haki Vũ Trang xuyên Logia!).
-- **Trọn bộ Resource Pack 16×16 Pixel Art (166 vật phẩm):** Có sẵn bản **Java (`.zip`)**, **Bedrock/PE (`.mcpack`)** và file ánh xạ **Geyser v2 (`onepiece_mappings.json`)** được đóng gói tự động trên GitHub Releases.
+- **Hệ Thống 10 Chủng Tộc (GrandLine Race System) & Ngoại Hình 3D (PC & PE):** Chọn miễn phí 1 lần bằng `/race` (**Nhân Tộc, Người Cá, Tộc Thú Mink, Nguyệt Nhân Lunarian, Người Trời Skypiean, Tộc Ba Mắt, Người Khổng Lồ, Buccaneer, Tộc Quỷ Oni, Tộc Dài**), tiến hóa 4 bậc (I→IV), Thông Thạo Tộc Lv.1–6, 5 Nhiệm Vụ Chính + Daily + Boss + Thức Tỉnh + Nhiệm Vụ Bí Mật, và Vé Đổi Chủng Tộc (giữ nguyên tiến độ tộc cũ). Đồng thời hiển thị thật ngoại hình 3D bằng kích thước `Attribute.SCALE` & tạo hình hạt cho toàn bộ 10 Zoan, 3 loại Haki, Logia và 10 Chủng Tộc!
+- **Trọn bộ Resource Pack 16×16 Pixel Art (173 vật phẩm):** Có sẵn bản **Java (`.zip`)**, **Bedrock/PE (`.mcpack`)** và file ánh xạ **Geyser v2 (`onepiece_mappings.json`)** được đóng gói tự động trên GitHub Releases.
 
 ---
 
@@ -55,6 +56,7 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | `/haki <armament\|observation\|conqueror>` | — | Bật/tắt nhanh Haki Vũ Trang, Haki Quan Sát hoặc bùng phát Haki Bá Vương (khi đã mở khóa). |
 | `/fruit info` | — | Xem tóm tắt Trái Ác Quỷ hiện tại, nội tại, chiêu thức và cấp Haki. |
 | `/fruit book` | — | Mở Sách Bách Khoa 126 Trái Ác Quỷ. |
+| `/race [info\|quests\|evolve\|mode\|boss\|reroll]` | `/toc`, `/chungtoc` | Mở bảng chọn Chủng Tộc miễn phí 1 lần, quản lý tiến hóa 4 bậc, nhiệm vụ tộc, đổi chế độ và gọi Boss tộc. |
 | `/fruit list` | — | Liệt kê danh sách 32 `fruit_id` đang kích hoạt trên server. |
 
 > **Chế độ Sáng tạo (Creative):** Người chơi ở chế độ Creative (hoặc có quyền Admin) dùng được thêm `/fruit remover` (nhận Đá Hải Lâu Tẩy Trái Creative) và `/fruit clear` (tự xóa Trái Ác Quỷ của mình).
@@ -90,6 +92,7 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | `/opadmin structure <spawn <loại>\|list\|toggle>` | Triệu hồi ngay Nhà Cướp Biển, Làng Bỏ Hoang, Tháp Canh Hải Quân, Tàu Hải Tặc hoặc Chiến Hạm Hải Quân, xem thống kê hoặc bật/tắt tự sinh. |
 | `/opadmin giveweapon <player> <dagger\|pistol\|musket\|bullet> [số_lượng]` | Trao Dao Hải Tặc, Súng Lục Hỏa Mai, Súng Trường Hải Quân hoặc Đạn Chì cho người chơi. |
 | `/opadmin pack <status\|syncgeyser\|push <player\|all>>` | Xem trạng thái tự nạp Resource Pack PC/PE, ép đồng bộ gói PE sang Geyser hoặc gửi lại pack cho PC online. |
+| `/opadmin race <set\|reset\|setevo\|setmastery\|giveticket\|givemat\|spawnboss>` | Quản trị toàn bộ Chủng Tộc: gán tộc, reset quyền chọn tộc, chỉnh bậc tiến hóa/Thông Thạo, cấp Vé Đổi Tộc, cấp nguyên liệu tộc & triệu hồi Boss tộc. |
 | `/opadmin reload` | Tải lại `config.yml`, metadata Resource Pack và khởi động lại lịch thả Rương Sự Kiện. |
 
 #### 2. Lệnh Admin mở rộng trên `/fruit` & `/myprofile`

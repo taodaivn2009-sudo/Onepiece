@@ -3,6 +3,20 @@
   "items": {
     "minecraft:netherite_ingot": [
       {
+        "name": "skill_gomu_gear4",
+        "custom_model_data": 2152,
+        "display_name": "Gear 4: Boundman / Snakeman",
+        "icon": "skill_gomu_gear4",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_mochi_awakening",
+        "custom_model_data": 2158,
+        "display_name": "Thức Tỉnh: Vô Song Bánh Dày (Peerless Donuts)",
+        "icon": "skill_mochi_awakening",
+        "allow_offhand": false
+      },
+      {
         "name": "haki_armament",
         "custom_model_data": 3001,
         "display_name": "Haki Vũ Trang",
@@ -39,6 +53,20 @@
         "custom_model_data": 2028,
         "display_name": "Lục Vương Súng (Rokuogan)",
         "icon": "skill_neko_rokuogan",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_wolf_moonrush",
+        "custom_model_data": 2141,
+        "display_name": "Cuồng Phong Lang Tộc (Lupus Fall)",
+        "icon": "skill_wolf_moonrush",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_gura_aircrack",
+        "custom_model_data": 2155,
+        "display_name": "Nứt Vỡ Bầu Trời (Heaven & Earth)",
+        "icon": "skill_gura_aircrack",
         "allow_offhand": false
       },
       {
@@ -122,6 +150,20 @@
         "allow_offhand": false
       },
       {
+        "name": "skill_wolf_fang",
+        "custom_model_data": 2140,
+        "display_name": "Sói Điên Xé Xác (Garo Fang)",
+        "icon": "skill_wolf_fang",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_giraffe_rankyaku_rain",
+        "custom_model_data": 2142,
+        "display_name": "Mưa Lam Cước (Kirimanjaro)",
+        "icon": "skill_giraffe_rankyaku_rain",
+        "allow_offhand": false
+      },
+      {
         "name": "pirate_dagger",
         "custom_model_data": 3201,
         "display_name": "Dao Hải Tặc",
@@ -153,6 +195,146 @@
         "custom_model_data": 3204,
         "display_name": "Đạn Chì",
         "icon": "lead_bullet",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:emerald": [
+      {
+        "name": "race_skill_1",
+        "custom_model_data": 3301,
+        "display_name": "Kỹ Năng Chủng Tộc I",
+        "icon": "race_skill_1",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:diamond": [
+      {
+        "name": "race_skill_2",
+        "custom_model_data": 3302,
+        "display_name": "Kỹ Năng Chủng Tộc II",
+        "icon": "race_skill_2",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:amethyst_shard": [
+      {
+        "name": "fruit_zushi_zushi",
+        "custom_model_data": 1025,
+        "display_name": "Zushi Zushi no Mi",
+        "icon": "fruit_zushi_zushi",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_goro_vari",
+        "custom_model_data": 2005,
+        "display_name": "Lôi Long (Vari)",
+        "icon": "skill_goro_vari",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_zushi_press",
+        "custom_model_data": 2062,
+        "display_name": "Đè Trọng Lực (Gravity Press)",
+        "icon": "skill_zushi_press",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_zushi_ragingtiger",
+        "custom_model_data": 2113,
+        "display_name": "Mãnh Hổ Trọng Lực (Moko)",
+        "icon": "skill_zushi_ragingtiger",
+        "allow_offhand": false
+      },
+      {
+        "name": "race_skill_3",
+        "custom_model_data": 3303,
+        "display_name": "Kỹ Năng Chủng Tộc III",
+        "icon": "race_skill_3",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:echo_shard": [
+      {
+        "name": "skill_gura_seaquake",
+        "custom_model_data": 2058,
+        "display_name": "Đại Chấn Động (Seaquake)",
+        "icon": "skill_gura_seaquake",
+        "allow_offhand": false
+      },
+      {
+        "name": "race_awakening",
+        "custom_model_data": 3304,
+        "display_name": "Thức Tỉnh Chủng Tộc",
+        "icon": "race_awakening",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:name_tag": [
+      {
+        "name": "race_reroll_ticket",
+        "custom_model_data": 3305,
+        "display_name": "Vé Đổi Chủng Tộc",
+        "icon": "race_reroll_ticket",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:quartz": [
+      {
+        "name": "skill_gura_punch",
+        "custom_model_data": 2057,
+        "display_name": "Đấm Nứt Không Gian",
+        "icon": "skill_gura_punch",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_nikyu_tsuppari",
+        "custom_model_data": 2116,
+        "display_name": "Liên Pháo Đệm Thịt (Tsuppari)",
+        "icon": "skill_nikyu_tsuppari",
+        "allow_offhand": false
+      },
+      {
+        "name": "race_material",
+        "custom_model_data": 3306,
+        "display_name": "Nguyên Liệu Tiến Hóa Chủng Tộc",
+        "icon": "race_material",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:blaze_powder": [
+      {
+        "name": "fruit_mera_mera",
+        "custom_model_data": 1001,
+        "display_name": "Mera Mera no Mi",
+        "icon": "fruit_mera_mera",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_ptera_karyudon",
+        "custom_model_data": 2037,
+        "display_name": "Hỏa Long Hoàng (Karyudon)",
+        "icon": "skill_ptera_karyudon",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_ptera_barizodon",
+        "custom_model_data": 2098,
+        "display_name": "Vũ Tiễn Bão Lửa (Tankyudon)",
+        "icon": "skill_ptera_barizodon",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_bomu_jetblast",
+        "custom_model_data": 2164,
+        "display_name": "Bộc Phá Phản Lực (Blast Jump)",
+        "icon": "skill_bomu_jetblast",
+        "allow_offhand": false
+      },
+      {
+        "name": "race_flame_toggle",
+        "custom_model_data": 3307,
+        "display_name": "Chuyển Trạng Thái Ngọn Lửa (Lunarian)",
+        "icon": "race_flame_toggle",
         "allow_offhand": false
       }
     ],
@@ -207,14 +389,12 @@
         "display_name": "Phong Dực Cuồng Phong",
         "icon": "skill_falcon_gale",
         "allow_offhand": false
-      }
-    ],
-    "minecraft:campfire": [
+      },
       {
-        "name": "skill_moku_whiteout",
-        "custom_model_data": 2016,
-        "display_name": "Bão Khói Trói Chân (White Out)",
-        "icon": "skill_moku_whiteout",
+        "name": "skill_yuki_tabira",
+        "custom_model_data": 2135,
+        "display_name": "Tuyết Đao Trảm (Tabira Yuki)",
+        "icon": "skill_yuki_tabira",
         "allow_offhand": false
       }
     ],
@@ -238,6 +418,54 @@
         "custom_model_data": 2088,
         "display_name": "Bạch Tiễn Đột Kích (White Launcher)",
         "icon": "skill_moku_whitelauncher",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_falcon_flight",
+        "custom_model_data": 2139,
+        "display_name": "Đôi Cánh Tự Do (Falcon Flight)",
+        "icon": "skill_falcon_flight",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:lead": [
+      {
+        "name": "skill_ito_overheat",
+        "custom_model_data": 2112,
+        "display_name": "Roi Tơ Quá Nhiệt (Overheat)",
+        "icon": "skill_ito_overheat",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_moku_whitevine",
+        "custom_model_data": 2129,
+        "display_name": "Dây Leo Khói (White Vine)",
+        "icon": "skill_moku_whitevine",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:white_wool": [
+      {
+        "name": "skill_ito_birdcage",
+        "custom_model_data": 2061,
+        "display_name": "Lồng Chim (Torikago)",
+        "icon": "skill_ito_birdcage",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_moku_smokejet",
+        "custom_model_data": 2130,
+        "display_name": "Phi Hành Khói (Smoke Flight)",
+        "icon": "skill_moku_smokejet",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:campfire": [
+      {
+        "name": "skill_moku_whiteout",
+        "custom_model_data": 2016,
+        "display_name": "Bão Khói Trói Chân (White Out)",
+        "icon": "skill_moku_whiteout",
         "allow_offhand": false
       }
     ],
@@ -282,28 +510,12 @@
         "display_name": "Hút Độ Ẩm (Ground Death)",
         "icon": "skill_suna_grounddeath",
         "allow_offhand": false
-      }
-    ],
-    "minecraft:blaze_powder": [
-      {
-        "name": "fruit_mera_mera",
-        "custom_model_data": 1001,
-        "display_name": "Mera Mera no Mi",
-        "icon": "fruit_mera_mera",
-        "allow_offhand": false
       },
       {
-        "name": "skill_ptera_karyudon",
-        "custom_model_data": 2037,
-        "display_name": "Hỏa Long Hoàng (Karyudon)",
-        "icon": "skill_ptera_karyudon",
-        "allow_offhand": false
-      },
-      {
-        "name": "skill_ptera_barizodon",
-        "custom_model_data": 2098,
-        "display_name": "Vũ Tiễn Bão Lửa (Tankyudon)",
-        "icon": "skill_ptera_barizodon",
+        "name": "skill_suna_desertlapis",
+        "custom_model_data": 2131,
+        "display_name": "Sa Mạc Kim Cương (Desert La Spada)",
+        "icon": "skill_suna_desertlapis",
         "allow_offhand": false
       }
     ],
@@ -365,6 +577,20 @@
         "display_name": "Đom Đóm Lửa (Hotarubi)",
         "icon": "skill_mera_hotarubi",
         "allow_offhand": false
+      },
+      {
+        "name": "skill_ptera_skyflight",
+        "custom_model_data": 2144,
+        "display_name": "Không Chiến Hỏa Dực (Sky Flight)",
+        "icon": "skill_ptera_skyflight",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_bomu_nosecannon",
+        "custom_model_data": 2163,
+        "display_name": "Liên Pháo Đạn Nổ (Nose Cannon)",
+        "icon": "skill_bomu_nosecannon",
+        "allow_offhand": false
       }
     ],
     "minecraft:magma_cream": [
@@ -385,7 +611,7 @@
       {
         "name": "skill_gomu_gatling",
         "custom_model_data": 2052,
-        "display_name": "Gomu Gomu no Gatling",
+        "display_name": "Gear 1: Gomu Gomu no Gatling",
         "icon": "skill_gomu_gatling",
         "allow_offhand": false
       },
@@ -394,6 +620,13 @@
         "custom_model_data": 2081,
         "display_name": "Diệm Ảnh Bộ (Kagero)",
         "icon": "skill_mera_kagero",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_seiryu_flameclouds",
+        "custom_model_data": 2148,
+        "display_name": "Hỏa Long Đại Cự (Flaming Drum Dragon)",
+        "icon": "skill_seiryu_flameclouds",
         "allow_offhand": false
       }
     ],
@@ -410,36 +643,6 @@
         "custom_model_data": 2082,
         "display_name": "Lôi Nghênh Thiên Phạt (Raigo)",
         "icon": "skill_goro_raigo",
-        "allow_offhand": false
-      }
-    ],
-    "minecraft:amethyst_shard": [
-      {
-        "name": "fruit_zushi_zushi",
-        "custom_model_data": 1025,
-        "display_name": "Zushi Zushi no Mi",
-        "icon": "fruit_zushi_zushi",
-        "allow_offhand": false
-      },
-      {
-        "name": "skill_goro_vari",
-        "custom_model_data": 2005,
-        "display_name": "Lôi Long (Vari)",
-        "icon": "skill_goro_vari",
-        "allow_offhand": false
-      },
-      {
-        "name": "skill_zushi_press",
-        "custom_model_data": 2062,
-        "display_name": "Đè Trọng Lực (Gravity Press)",
-        "icon": "skill_zushi_press",
-        "allow_offhand": false
-      },
-      {
-        "name": "skill_zushi_ragingtiger",
-        "custom_model_data": 2113,
-        "display_name": "Mãnh Hổ Trọng Lực (Moko)",
-        "icon": "skill_zushi_ragingtiger",
         "allow_offhand": false
       }
     ],
@@ -466,6 +669,29 @@
         "allow_offhand": false
       }
     ],
+    "minecraft:beacon": [
+      {
+        "name": "skill_ope_puncture",
+        "custom_model_data": 2109,
+        "display_name": "Thức Tỉnh: Puncture Wille",
+        "icon": "skill_ope_puncture",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_goro_amaru",
+        "custom_model_data": 2125,
+        "display_name": "200 Triệu Vôn: Lôi Thần Amaru",
+        "icon": "skill_goro_amaru",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_bari_dome",
+        "custom_model_data": 2161,
+        "display_name": "Lồng Kết Giới Nghiền Ép (Barrier Dome)",
+        "icon": "skill_bari_dome",
+        "allow_offhand": false
+      }
+    ],
     "minecraft:blue_ice": [
       {
         "name": "fruit_hie_hie",
@@ -479,6 +705,45 @@
         "custom_model_data": 2048,
         "display_name": "Dạng Thần Sói",
         "icon": "skill_okuchi_hybrid",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_yuki_mannen_monster",
+        "custom_model_data": 2136,
+        "display_name": "Yêu Quái Tuyết (Mannen Form)",
+        "icon": "skill_yuki_mannen_monster",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:snowball": [
+      {
+        "name": "skill_hie_iceball",
+        "custom_model_data": 2009,
+        "display_name": "Cầu Băng (Ice Ball)",
+        "icon": "skill_hie_iceball",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_yuki_rabi",
+        "custom_model_data": 2024,
+        "display_name": "Thỏ Tuyết (Yuki Rabi)",
+        "icon": "skill_yuki_rabi",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:diamond_sword": [
+      {
+        "name": "skill_ope_gamma",
+        "custom_model_data": 2056,
+        "display_name": "Dao Xung Điện (Gamma Knife)",
+        "icon": "skill_ope_gamma",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_hie_iceblock",
+        "custom_model_data": 2126,
+        "display_name": "Kiếm Băng & Giáp Băng (Ice Saber)",
+        "icon": "skill_hie_iceblock",
         "allow_offhand": false
       }
     ],
@@ -496,21 +761,12 @@
         "display_name": "Băng Trĩ Xung Kích (Pheasant Beak)",
         "icon": "skill_hie_pheasant",
         "allow_offhand": false
-      }
-    ],
-    "minecraft:snowball": [
-      {
-        "name": "skill_hie_iceball",
-        "custom_model_data": 2009,
-        "display_name": "Cầu Băng (Ice Ball)",
-        "icon": "skill_hie_iceball",
-        "allow_offhand": false
       },
       {
-        "name": "skill_yuki_rabi",
-        "custom_model_data": 2024,
-        "display_name": "Thỏ Tuyết (Yuki Rabi)",
-        "icon": "skill_yuki_rabi",
+        "name": "skill_okuchi_frost_wolf",
+        "custom_model_data": 2150,
+        "display_name": "Thần Sói Lãnh Địa Băng (Namuji)",
+        "icon": "skill_okuchi_frost_wolf",
         "allow_offhand": false
       }
     ],
@@ -546,12 +802,44 @@
         "allow_offhand": false
       }
     ],
+    "minecraft:respawn_anchor": [
+      {
+        "name": "skill_zushi_gravwell",
+        "custom_model_data": 2114,
+        "display_name": "Vực Sâu Trọng Lực (Gravity Well)",
+        "icon": "skill_zushi_gravwell",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_yami_darkvortex",
+        "custom_model_data": 2132,
+        "display_name": "Vòng Xoáy Ám Hủy (Dark Vortex)",
+        "icon": "skill_yami_darkvortex",
+        "allow_offhand": false
+      }
+    ],
     "minecraft:glowstone_dust": [
       {
         "name": "fruit_pika_pika",
         "custom_model_data": 1010,
         "display_name": "Pika Pika no Mi",
         "icon": "fruit_pika_pika",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_pika_lightform",
+        "custom_model_data": 2127,
+        "display_name": "Quang Hóa Siêu Tốc (Light Form)",
+        "icon": "skill_pika_lightform",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:golden_sword": [
+      {
+        "name": "skill_pika_sword",
+        "custom_model_data": 2012,
+        "display_name": "Thiên Tùng Vân Kiếm",
+        "icon": "skill_pika_sword",
         "allow_offhand": false
       }
     ],
@@ -568,15 +856,6 @@
         "custom_model_data": 2085,
         "display_name": "Quang Tiễn Hủy Diệt (Light Kick)",
         "icon": "skill_pika_laser",
-        "allow_offhand": false
-      }
-    ],
-    "minecraft:golden_sword": [
-      {
-        "name": "skill_pika_sword",
-        "custom_model_data": 2012,
-        "display_name": "Thiên Tùng Vân Kiếm",
-        "icon": "skill_pika_sword",
         "allow_offhand": false
       }
     ],
@@ -601,6 +880,13 @@
         "display_name": "Khuyển Giảo Hồng Liên",
         "icon": "skill_magu_inugami",
         "allow_offhand": false
+      },
+      {
+        "name": "skill_magu_volcano",
+        "custom_model_data": 2128,
+        "display_name": "Núi Lửa Phun Trào (Kazan)",
+        "icon": "skill_magu_volcano",
+        "allow_offhand": false
       }
     ],
     "minecraft:netherite_sword": [
@@ -609,6 +895,13 @@
         "custom_model_data": 2086,
         "display_name": "Minh Cẩu (Meigo)",
         "icon": "skill_magu_meigo",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_neko_awakening",
+        "custom_model_data": 2137,
+        "display_name": "Thức Tỉnh Báo Đốm (Awakened)",
+        "icon": "skill_neko_awakening",
         "allow_offhand": false
       }
     ],
@@ -619,14 +912,42 @@
         "display_name": "Gasu Gasu no Mi",
         "icon": "fruit_gasu_gasu",
         "allow_offhand": false
+      },
+      {
+        "name": "skill_gasu_gasflight",
+        "custom_model_data": 2134,
+        "display_name": "Hóa Khí Shinokuni & Phi Hành",
+        "icon": "skill_gasu_gasflight",
+        "allow_offhand": false
       }
     ],
-    "minecraft:glass_bottle": [
+    "minecraft:soul_torch": [
       {
-        "name": "skill_gasu_karakuni",
-        "custom_model_data": 2023,
-        "display_name": "Rút Cạn Oxy (Karakuni)",
-        "icon": "skill_gasu_karakuni",
+        "name": "fruit_tori_phoenix",
+        "custom_model_data": 1017,
+        "display_name": "Tori Tori no Mi, Model: Phoenix",
+        "icon": "fruit_tori_phoenix",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_yomi_hanauta",
+        "custom_model_data": 2122,
+        "display_name": "Ca Khúc Tam Bộ Trảm (Hanauta)",
+        "icon": "skill_yomi_hanauta",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_gasu_bluesword",
+        "custom_model_data": 2133,
+        "display_name": "Lam Hỏa Kiếm (Blue Sword)",
+        "icon": "skill_gasu_bluesword",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_phoenix_flight",
+        "custom_model_data": 2147,
+        "display_name": "Phượng Hoàng Tái Sinh (Phoenix Flight)",
+        "icon": "skill_phoenix_flight",
         "allow_offhand": false
       }
     ],
@@ -636,6 +957,15 @@
         "custom_model_data": 2092,
         "display_name": "Khí Độc Tử Thần (Gas Robe)",
         "icon": "skill_gasu_shinokuni",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:glass_bottle": [
+      {
+        "name": "skill_gasu_karakuni",
+        "custom_model_data": 2023,
+        "display_name": "Rút Cạn Oxy (Karakuni)",
+        "icon": "skill_gasu_karakuni",
         "allow_offhand": false
       }
     ],
@@ -678,6 +1008,29 @@
         "display_name": "Dạng Thằn Lằn Bay",
         "icon": "skill_ptera_hybrid",
         "allow_offhand": false
+      },
+      {
+        "name": "skill_yomi_astral",
+        "custom_model_data": 2167,
+        "display_name": "Xuất Hồn Xuyên Thấu (Soul Projection)",
+        "icon": "skill_yomi_astral",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:flint": [
+      {
+        "name": "skill_wolf_claw",
+        "custom_model_data": 2032,
+        "display_name": "Thập Chỉ Súng (Jusshigan)",
+        "icon": "skill_wolf_claw",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_falcon_talon",
+        "custom_model_data": 2138,
+        "display_name": "Ưng Trảo Liên Kích",
+        "icon": "skill_falcon_talon",
+        "allow_offhand": false
       }
     ],
     "minecraft:ocelot_spawn_egg": [
@@ -711,15 +1064,6 @@
         "custom_model_data": 2031,
         "display_name": "Dạng Bán Sói",
         "icon": "skill_wolf_hybrid",
-        "allow_offhand": false
-      }
-    ],
-    "minecraft:flint": [
-      {
-        "name": "skill_wolf_claw",
-        "custom_model_data": 2032,
-        "display_name": "Thập Chỉ Súng (Jusshigan)",
-        "icon": "skill_wolf_claw",
         "allow_offhand": false
       }
     ],
@@ -762,6 +1106,15 @@
         "allow_offhand": false
       }
     ],
+    "minecraft:pointed_dripstone": [
+      {
+        "name": "skill_giraffe_bigan",
+        "custom_model_data": 2097,
+        "display_name": "Tỵ Thương Xuyên Phá (Bigan)",
+        "icon": "skill_giraffe_bigan",
+        "allow_offhand": false
+      }
+    ],
     "minecraft:iron_axe": [
       {
         "name": "skill_giraffe_amanedachi",
@@ -771,12 +1124,19 @@
         "allow_offhand": false
       }
     ],
-    "minecraft:pointed_dripstone": [
+    "minecraft:netherite_axe": [
       {
-        "name": "skill_giraffe_bigan",
-        "custom_model_data": 2097,
-        "display_name": "Tỵ Thương Xuyên Phá (Bigan)",
-        "icon": "skill_giraffe_bigan",
+        "name": "skill_seiryu_raimei",
+        "custom_model_data": 2102,
+        "display_name": "Lôi Minh Bát Quái (Thunder Bagua)",
+        "icon": "skill_seiryu_raimei",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_giraffe_awakening",
+        "custom_model_data": 2143,
+        "display_name": "Thức Tỉnh Hươu Cao Cổ (Awakened)",
+        "icon": "skill_giraffe_awakening",
         "allow_offhand": false
       }
     ],
@@ -793,6 +1153,45 @@
         "custom_model_data": 2099,
         "display_name": "Vòi Voi Quét Hoang",
         "icon": "skill_mammoth_trunk",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_gomu_gear3",
+        "custom_model_data": 2151,
+        "display_name": "Gear 3: Bóng Xương (Elephant Gun)",
+        "icon": "skill_gomu_gear3",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:bell": [
+      {
+        "name": "skill_daibutsu_shockwave",
+        "custom_model_data": 2047,
+        "display_name": "Sóng Xung Kích Đại Phật",
+        "icon": "skill_daibutsu_shockwave",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_daibutsu_sanctuary",
+        "custom_model_data": 2104,
+        "display_name": "Kim Thân Hộ Thể",
+        "icon": "skill_daibutsu_sanctuary",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_mammoth_roar",
+        "custom_model_data": 2145,
+        "display_name": "Tiếng Rống Cổ Đại (Mammoth Roar)",
+        "icon": "skill_mammoth_roar",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:polished_blackstone": [
+      {
+        "name": "skill_mammoth_meteor_stomp",
+        "custom_model_data": 2146,
+        "display_name": "Giẫm Nát Đại Địa (Quake Stomp)",
+        "icon": "skill_mammoth_meteor_stomp",
         "allow_offhand": false
       }
     ],
@@ -832,14 +1231,14 @@
       {
         "name": "skill_gomu_pistol",
         "custom_model_data": 2051,
-        "display_name": "Gomu Gomu no Pistol",
+        "display_name": "Gear 1: Gomu Gomu no Pistol",
         "icon": "skill_gomu_pistol",
         "allow_offhand": false
       },
       {
         "name": "skill_doku_swamp",
         "custom_model_data": 2119,
-        "display_name": "Đầm Lầy Độc Tố (Venom Road)",
+        "display_name": "Đầm Lầy Độc Tố (Venom Swamp)",
         "icon": "skill_doku_swamp",
         "allow_offhand": false
       }
@@ -848,7 +1247,7 @@
       {
         "name": "skill_gomu_gear2",
         "custom_model_data": 2053,
-        "display_name": "Gear 2 / Bứt Tốc Cao Su",
+        "display_name": "Gear 2: Tăng Tốc Hơi Nước",
         "icon": "skill_gomu_gear2",
         "allow_offhand": false
       }
@@ -857,8 +1256,24 @@
       {
         "name": "skill_gomu_redhawk",
         "custom_model_data": 2106,
-        "display_name": "Hỏa Ưng Quyền (Red Hawk)",
+        "display_name": "Gear 2: Hỏa Ưng Quyền (Red Hawk)",
         "icon": "skill_gomu_redhawk",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:end_rod": [
+      {
+        "name": "skill_gomu_gear5",
+        "custom_model_data": 2153,
+        "display_name": "Gear 5: Thức Tỉnh Thần Mặt Trời Nika",
+        "icon": "skill_gomu_gear5",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_ito_awakening",
+        "custom_model_data": 2156,
+        "display_name": "Thức Tỉnh: Thập Lục Thần Tơ (God Thread)",
+        "icon": "skill_ito_awakening",
         "allow_offhand": false
       }
     ],
@@ -868,22 +1283,6 @@
         "custom_model_data": 2107,
         "display_name": "Gear 5: Bajrang Gun (Nika)",
         "icon": "skill_gomu_bajrang",
-        "allow_offhand": false
-      }
-    ],
-    "minecraft:soul_torch": [
-      {
-        "name": "fruit_tori_phoenix",
-        "custom_model_data": 1017,
-        "display_name": "Tori Tori no Mi, Model: Phoenix",
-        "icon": "fruit_tori_phoenix",
-        "allow_offhand": false
-      },
-      {
-        "name": "skill_yomi_hanauta",
-        "custom_model_data": 2122,
-        "display_name": "Ca Khúc Tam Bộ Trảm (Hanauta)",
-        "icon": "skill_yomi_hanauta",
         "allow_offhand": false
       }
     ],
@@ -903,15 +1302,6 @@
         "allow_offhand": false
       }
     ],
-    "minecraft:golden_apple": [
-      {
-        "name": "skill_phoenix_heal",
-        "custom_model_data": 2041,
-        "display_name": "Ngọn Lửa Tái Tạo",
-        "icon": "skill_phoenix_heal",
-        "allow_offhand": false
-      }
-    ],
     "minecraft:soul_campfire": [
       {
         "name": "skill_phoenix_bluebird",
@@ -925,6 +1315,15 @@
         "custom_model_data": 2123,
         "display_name": "Hồn Vương Xuất Khiếu (Soul King)",
         "icon": "skill_yomi_soulking",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:golden_apple": [
+      {
+        "name": "skill_phoenix_heal",
+        "custom_model_data": 2041,
+        "display_name": "Ngọn Lửa Tái Tạo",
+        "icon": "skill_phoenix_heal",
         "allow_offhand": false
       }
     ],
@@ -953,19 +1352,12 @@
         "allow_offhand": false
       }
     ],
-    "minecraft:bell": [
+    "minecraft:enchanted_golden_apple": [
       {
-        "name": "skill_daibutsu_shockwave",
-        "custom_model_data": 2047,
-        "display_name": "Sóng Xung Kích Đại Phật",
-        "icon": "skill_daibutsu_shockwave",
-        "allow_offhand": false
-      },
-      {
-        "name": "skill_daibutsu_sanctuary",
-        "custom_model_data": 2104,
-        "display_name": "Kim Thân Hộ Thể",
-        "icon": "skill_daibutsu_sanctuary",
+        "name": "skill_daibutsu_buddha_wrath",
+        "custom_model_data": 2149,
+        "display_name": "Phật Nộ Hàng Ma (Golden Wrath)",
+        "icon": "skill_daibutsu_buddha_wrath",
         "allow_offhand": false
       }
     ],
@@ -990,14 +1382,19 @@
         "display_name": "Long Quyển Phong (Tatsumaki)",
         "icon": "skill_seiryu_tatsumaki",
         "allow_offhand": false
-      }
-    ],
-    "minecraft:netherite_axe": [
+      },
       {
-        "name": "skill_seiryu_raimei",
-        "custom_model_data": 2102,
-        "display_name": "Lôi Minh Bát Quái (Thunder Bagua)",
-        "icon": "skill_seiryu_raimei",
+        "name": "skill_ope_takt",
+        "custom_model_data": 2154,
+        "display_name": "Phẫu Thuật Nâng Vật (Takt & Scan)",
+        "icon": "skill_ope_takt",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_nikyu_painbubble",
+        "custom_model_data": 2159,
+        "display_name": "Bong Bóng Đau Đớn (Pain Repel)",
+        "icon": "skill_nikyu_painbubble",
         "allow_offhand": false
       }
     ],
@@ -1035,14 +1432,21 @@
         "display_name": "Bari Bari no Mi",
         "icon": "fruit_bari_bari",
         "allow_offhand": false
+      },
+      {
+        "name": "skill_bari_stairs",
+        "custom_model_data": 2160,
+        "display_name": "Bậc Thang Kết Giới (Barrier Vault)",
+        "icon": "skill_bari_stairs",
+        "allow_offhand": false
       }
     ],
-    "minecraft:shield": [
+    "minecraft:lime_stained_glass": [
       {
-        "name": "skill_bari_shield",
-        "custom_model_data": 2070,
-        "display_name": "Khiên Kết Giới",
-        "icon": "skill_bari_shield",
+        "name": "skill_bari_pistol",
+        "custom_model_data": 2117,
+        "display_name": "Kết Giới Quyền (Barrier Pistol)",
+        "icon": "skill_bari_pistol",
         "allow_offhand": false
       }
     ],
@@ -1055,12 +1459,12 @@
         "allow_offhand": false
       }
     ],
-    "minecraft:lime_stained_glass": [
+    "minecraft:shield": [
       {
-        "name": "skill_bari_pistol",
-        "custom_model_data": 2117,
-        "display_name": "Kết Giới Quyền (Barrier Pistol)",
-        "icon": "skill_bari_pistol",
+        "name": "skill_bari_shield",
+        "custom_model_data": 2070,
+        "display_name": "Khiên Kết Giới",
+        "icon": "skill_bari_shield",
         "allow_offhand": false
       }
     ],
@@ -1123,33 +1527,17 @@
       {
         "name": "skill_doku_venom",
         "custom_model_data": 2073,
-        "display_name": "Địa Ngục Độc (Venom Demon)",
+        "display_name": "Địa Ngục Độc (Venom Road)",
         "icon": "skill_doku_venom",
         "allow_offhand": false
       }
     ],
-    "minecraft:quartz": [
+    "minecraft:wither_skeleton_skull": [
       {
-        "name": "skill_gura_punch",
-        "custom_model_data": 2057,
-        "display_name": "Đấm Nứt Không Gian",
-        "icon": "skill_gura_punch",
-        "allow_offhand": false
-      },
-      {
-        "name": "skill_nikyu_tsuppari",
-        "custom_model_data": 2116,
-        "display_name": "Liên Pháo Đệm Thịt (Tsuppari)",
-        "icon": "skill_nikyu_tsuppari",
-        "allow_offhand": false
-      }
-    ],
-    "minecraft:echo_shard": [
-      {
-        "name": "skill_gura_seaquake",
-        "custom_model_data": 2058,
-        "display_name": "Đại Chấn Động (Seaquake)",
-        "icon": "skill_gura_seaquake",
+        "name": "skill_doku_demonform",
+        "custom_model_data": 2162,
+        "display_name": "Ác Quỷ Độc Dược (Venom Demon)",
+        "icon": "skill_doku_demonform",
         "allow_offhand": false
       }
     ],
@@ -1187,24 +1575,6 @@
         "allow_offhand": false
       }
     ],
-    "minecraft:white_wool": [
-      {
-        "name": "skill_ito_birdcage",
-        "custom_model_data": 2061,
-        "display_name": "Lồng Chim (Torikago)",
-        "icon": "skill_ito_birdcage",
-        "allow_offhand": false
-      }
-    ],
-    "minecraft:lead": [
-      {
-        "name": "skill_ito_overheat",
-        "custom_model_data": 2112,
-        "display_name": "Roi Tơ Quá Nhiệt (Overheat)",
-        "icon": "skill_ito_overheat",
-        "allow_offhand": false
-      }
-    ],
     "minecraft:rose_bush": [
       {
         "name": "fruit_mero_mero",
@@ -1212,14 +1582,12 @@
         "display_name": "Mero Mero no Mi",
         "icon": "fruit_mero_mero",
         "allow_offhand": false
-      }
-    ],
-    "minecraft:red_tulip": [
+      },
       {
-        "name": "skill_mero_mellow",
-        "custom_model_data": 2076,
-        "display_name": "Tia Hóa Đá (Mero Mellow)",
-        "icon": "skill_mero_mellow",
+        "name": "skill_mero_domain",
+        "custom_model_data": 2166,
+        "display_name": "Lãnh Địa Mê Hoặc (Empress Charm)",
+        "icon": "skill_mero_domain",
         "allow_offhand": false
       }
     ],
@@ -1229,6 +1597,38 @@
         "custom_model_data": 2121,
         "display_name": "Hương Phấn Đá Hóa (Perfume Femur)",
         "icon": "skill_mero_perfume",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:pink_dye": [
+      {
+        "name": "fruit_nikyu_nikyu",
+        "custom_model_data": 1027,
+        "display_name": "Nikyu Nikyu no Mi",
+        "icon": "fruit_nikyu_nikyu",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_nikyu_padcannon",
+        "custom_model_data": 2067,
+        "display_name": "Đạn Áp Suất (Pad Cannon)",
+        "icon": "skill_nikyu_padcannon",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_mero_pistol_kiss",
+        "custom_model_data": 2165,
+        "display_name": "Nụ Hôn Đạn Trái Tim (Pistol Kiss)",
+        "icon": "skill_mero_pistol_kiss",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:red_tulip": [
+      {
+        "name": "skill_mero_mellow",
+        "custom_model_data": 2076,
+        "display_name": "Tia Hóa Đá (Mero Mellow)",
+        "icon": "skill_mero_mellow",
         "allow_offhand": false
       }
     ],
@@ -1266,37 +1666,12 @@
         "allow_offhand": false
       }
     ],
-    "minecraft:pink_dye": [
-      {
-        "name": "fruit_nikyu_nikyu",
-        "custom_model_data": 1027,
-        "display_name": "Nikyu Nikyu no Mi",
-        "icon": "fruit_nikyu_nikyu",
-        "allow_offhand": false
-      },
-      {
-        "name": "skill_nikyu_padcannon",
-        "custom_model_data": 2067,
-        "display_name": "Đạn Áp Suất (Pad Cannon)",
-        "icon": "skill_nikyu_padcannon",
-        "allow_offhand": false
-      }
-    ],
     "minecraft:end_crystal": [
       {
         "name": "skill_nikyu_ursus",
         "custom_model_data": 2069,
         "display_name": "Bom Khí (Ursus Shock)",
         "icon": "skill_nikyu_ursus",
-        "allow_offhand": false
-      }
-    ],
-    "minecraft:ender_pearl": [
-      {
-        "name": "skill_ope_room",
-        "custom_model_data": 2054,
-        "display_name": "Không Gian ROOM",
-        "icon": "skill_ope_room",
         "allow_offhand": false
       }
     ],
@@ -1307,14 +1682,12 @@
         "display_name": "Hoán Đổi (Shambles)",
         "icon": "skill_ope_shambles",
         "allow_offhand": false
-      }
-    ],
-    "minecraft:diamond_sword": [
+      },
       {
-        "name": "skill_ope_gamma",
-        "custom_model_data": 2056,
-        "display_name": "Dao Xung Điện (Gamma Knife)",
-        "icon": "skill_ope_gamma",
+        "name": "skill_zushi_float",
+        "custom_model_data": 2157,
+        "display_name": "Phi Hành Trọng Lực (Gravity Flight)",
+        "icon": "skill_zushi_float",
         "allow_offhand": false
       }
     ],
@@ -1327,12 +1700,12 @@
         "allow_offhand": false
       }
     ],
-    "minecraft:beacon": [
+    "minecraft:ender_pearl": [
       {
-        "name": "skill_ope_puncture",
-        "custom_model_data": 2109,
-        "display_name": "Thức Tỉnh: Puncture Wille",
-        "icon": "skill_ope_puncture",
+        "name": "skill_ope_room",
+        "custom_model_data": 2054,
+        "display_name": "Không Gian ROOM",
+        "icon": "skill_ope_room",
         "allow_offhand": false
       }
     ],
@@ -1351,15 +1724,6 @@
         "custom_model_data": 2079,
         "display_name": "Khúc Hồn Ca Cõi Âm",
         "icon": "skill_yomi_lullaby",
-        "allow_offhand": false
-      }
-    ],
-    "minecraft:respawn_anchor": [
-      {
-        "name": "skill_zushi_gravwell",
-        "custom_model_data": 2114,
-        "display_name": "Vực Sâu Trọng Lực (Gravity Well)",
-        "icon": "skill_zushi_gravwell",
         "allow_offhand": false
       }
     ]

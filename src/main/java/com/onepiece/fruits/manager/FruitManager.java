@@ -9,6 +9,8 @@ import com.onepiece.fruits.fruit.ZoanFruits;
 import com.onepiece.fruits.model.FruitRarity;
 import com.onepiece.fruits.model.HakiType;
 import com.onepiece.fruits.model.PlayerProfile;
+import com.onepiece.fruits.race.RaceProgress;
+import com.onepiece.fruits.race.RaceType;
 import com.onepiece.fruits.storage.SQLiteStorage;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -138,8 +140,12 @@ public final class FruitManager {
                             storage.saveProfileAsync(loaded);
                         }
                         profiles.put(player.getUniqueId(), loaded);
+                        if (plugin.getRaceManager() != null) {
+                            plugin.getRaceManager().loadAllProgressForPlayer(player.getUniqueId(), loaded.getRaceId());
+                        }
                         applyPhysicalStats(player, loaded);
                         syncPlayerPluginItems(player, loaded);
+                        promptRaceSelectionIfNeeded(player, loaded);
                     } else {
                         // Giai đoạn 1: Người chơi mới tự động nhận ngẫu nhiên 1 Trái (70% Thường / 25% Hiếm / 5% Huyền Thoại) ở Thông Thạo 0
                         DevilFruit picked = getWeightedRandomFruit();
@@ -152,31 +158,61 @@ public final class FruitManager {
                         );
                         profiles.put(player.getUniqueId(), created);
                         storage.saveProfileAsync(created);
+                        if (plugin.getRaceManager() != null) {
+                            plugin.getRaceManager().loadAllProgressForPlayer(player.getUniqueId(), created.getRaceId());
+                        }
                         applyPhysicalStats(player, created);
                         syncPlayerPluginItems(player, created);
                         announceFruitReceived(player, picked, true);
+                        promptRaceSelectionIfNeeded(player, created);
                     }
                 })
         );
     }
 
+    private void promptRaceSelectionIfNeeded(Player player, PlayerProfile profile) {
+        if (profile.hasChosenRace() && profile.hasRace()) {
+            return;
+        }
+        player.sendMessage(plugin.prefix().append(
+                Component.text("Bạn chưa chọn Chủng Tộc! Đang mở bảng chọn 1 trong 10 Chủng Tộc MIỄN PHÍ 1 LẦN (hoặc gõ /race bất cứ lúc nào).", NamedTextColor.GOLD)
+        ));
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (player.isOnline() && plugin.getRaceGUI() != null) {
+                PlayerProfile latest = profiles.get(player.getUniqueId());
+                if (latest != null && (!latest.hasChosenRace() || !latest.hasRace())) {
+                    plugin.getRaceGUI().openSelection(player, false);
+                }
+            }
+        }, 30L);
+    }
+
     /**
-     * Đồng bộ Thuộc Tính Thể Lực (Thể Chất -> Máu tối đa, Thể Lực -> Stamina tối đa).
+     * Đồng bộ Thuộc Tính Thể Lực (Thể Chất -> Máu tối đa, Thể Lực -> Stamina tối đa) & Chỉ số Chủng Tộc.
      */
     public void applyPhysicalStats(Player player, PlayerProfile profile) {
         double baseMaxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
         double targetMaxStamina = baseMaxStamina + (profile.getStaminaStat() * 15.0);
         profile.setMaxStamina(targetMaxStamina);
 
+        double raceHpMult = plugin.getRaceManager() != null
+                ? plugin.getRaceManager().getRaceMaxHealthMultiplier(profile)
+                : 1.0;
+
         AttributeInstance maxHpAttr = player.getAttribute(Attribute.MAX_HEALTH);
         if (maxHpAttr != null) {
-            double targetMaxHp = 20.0 + (profile.getVitality() * 2.0);
+            double targetMaxHp = Math.round((20.0 + (profile.getVitality() * 2.0)) * raceHpMult * 2.0) / 2.0;
             if (Math.abs(maxHpAttr.getBaseValue() - targetMaxHp) > 0.01) {
                 maxHpAttr.setBaseValue(targetMaxHp);
                 if (player.getHealth() > targetMaxHp) {
                     player.setHealth(targetMaxHp);
                 }
             }
+        }
+        if (plugin.getRaceManager() != null) {
+            plugin.getRaceManager().applyRaceAttributes(player, profile);
+        } else if (plugin.getVisualAuraManager() != null) {
+            plugin.getVisualAuraManager().updatePlayerScale(player, profile);
         }
     }
 
@@ -338,6 +374,22 @@ public final class FruitManager {
             }
         }
 
+        // Cấp các kỹ năng Chủng Tộc đã mở khóa theo bậc Tiến Hóa (I..IV) & Công tắc Flame Mode (Lunarian)
+        if (profile.hasRace() && plugin.getRaceManager() != null) {
+            RaceType race = RaceType.fromId(profile.getRaceId());
+            if (race != null) {
+                RaceProgress rp = plugin.getRaceManager().getRaceProgress(player.getUniqueId(), race.getId());
+                for (int slot = 1; slot <= 4; slot++) {
+                    if (rp.isSkillSlotUnlocked(slot)) {
+                        giveOrDropSafe(player, itemFactory.createRaceSkillItem(race, slot));
+                    }
+                }
+                if (race == RaceType.LUNARIAN) {
+                    giveOrDropSafe(player, itemFactory.createFlameModeToggleItem());
+                }
+            }
+        }
+
         if (plugin.getConfig().getBoolean("general.give-encyclopedia-book-on-join", true)) {
             giveOrDropSafe(player, itemFactory.createEncyclopediaBookItem());
         }
@@ -382,6 +434,9 @@ public final class FruitManager {
     }
 
     public void unloadAndSavePlayer(UUID uuid) {
+        if (plugin.getRaceManager() != null) {
+            plugin.getRaceManager().unloadPlayer(uuid);
+        }
         PlayerProfile profile = profiles.remove(uuid);
         if (profile != null) {
             storage.saveProfileAsync(profile);

@@ -40,6 +40,10 @@ public final class PlayerLifecycleListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
+        if (profile != null && plugin.getRaceManager() != null) {
+            plugin.getRaceManager().disableTemporaryFlightSafe(player, profile);
+        }
         hakiManager.removeBossBar(player);
         if (plugin.getScoreboardManager() != null) {
             plugin.getScoreboardManager().removePlayer(player);
@@ -68,15 +72,23 @@ public final class PlayerLifecycleListener implements Listener {
     }
 
     /**
-     * Người chơi chết KHÔNG mất Trái Ác Quỷ, KHÔNG mất Haki, và toàn bộ Item Chiêu/Haki/Sách bị lọc khỏi drops.
+     * Người chơi chết KHÔNG mất Trái Ác Quỷ, KHÔNG mất Haki/Chủng Tộc, và toàn bộ Item Chiêu/Haki/Sách bị lọc khỏi drops.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
         event.getDrops().removeIf(itemFactory::isPluginProtectedItem);
-        PlayerProfile profile = fruitManager.getCachedProfile(event.getEntity().getUniqueId());
+        Player player = event.getEntity();
+        PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
         if (profile != null) {
             profile.setArmamentActive(false);
             profile.setZoanHybridActive(false);
+            profile.clearFruitFormStates();
+            if (plugin.getRaceManager() != null) {
+                plugin.getRaceManager().disableTemporaryFlightSafe(player, profile);
+            }
+            if (plugin.getVisualAuraManager() != null) {
+                plugin.getVisualAuraManager().updatePlayerScale(player, profile);
+            }
         }
     }
 

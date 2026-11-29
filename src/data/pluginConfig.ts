@@ -36,6 +36,15 @@ export interface PluginConfig {
     marineMusket: number;
     leadBullet: number;
   };
+  raceCmds: {
+    raceSkill1: number;
+    raceSkill2: number;
+    raceSkill3: number;
+    raceAwakening: number;
+    raceRerollTicket: number;
+    raceMaterial: number;
+    raceFlameToggle: number;
+  };
   fruitCmds: Record<string, number>;
   skillCmds: Record<string, number>;
 }
@@ -87,6 +96,15 @@ export function buildDefaultPluginConfig(): PluginConfig {
       flintlockPistol: 3202,
       marineMusket: 3203,
       leadBullet: 3204,
+    },
+    raceCmds: {
+      raceSkill1: 3301,
+      raceSkill2: 3302,
+      raceSkill3: 3303,
+      raceAwakening: 3304,
+      raceRerollTicket: 3305,
+      raceMaterial: 3306,
+      raceFlameToggle: 3307,
     },
     fruitCmds,
     skillCmds,

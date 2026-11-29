@@ -9,7 +9,6 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -41,11 +40,8 @@ public abstract class DevilFruit {
         this.type = type;
         this.iconMaterial = iconMaterial;
         this.passiveSummary = passiveSummary;
-        // Sắp xếp tự động từ chiêu nhẹ/cơ bản -> chiêu đặc biệt/tuyệt kỹ để 2 chiêu mở sẵn luôn là chiêu cơ bản hồi nhanh
-        List<Skill> ordered = new ArrayList<>(skills);
-        ordered.sort(Comparator.comparingDouble(Skill::getCooldownSeconds)
-                .thenComparingDouble(Skill::getStaminaCost));
-        this.skills = Collections.unmodifiableList(ordered);
+        // Giữ đúng thứ tự chiêu thức đã sắp đặt theo tiến trình canon (VD: Gomu Gear 1 -> 2 -> 3 -> 4 -> 5)
+        this.skills = Collections.unmodifiableList(new ArrayList<>(skills));
     }
 
     /**
@@ -163,6 +159,10 @@ public abstract class DevilFruit {
 
     public boolean isImmuneToFire() {
         return "mera_mera".equals(id) || "magu_magu".equals(id) || "tori_phoenix".equals(id);
+    }
+
+    public boolean isImmuneToFall() {
+        return "moku_moku".equals(id) || "ito_ito".equals(id);
     }
 
     /**

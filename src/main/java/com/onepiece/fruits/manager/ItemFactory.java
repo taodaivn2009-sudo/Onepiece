@@ -4,6 +4,7 @@ import com.onepiece.fruits.OnePiecePlugin;
 import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.fruit.Skill;
 import com.onepiece.fruits.model.HakiType;
+import com.onepiece.fruits.race.RaceType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -26,6 +27,8 @@ public final class ItemFactory {
     private final NamespacedKey keyItemRole;
     private final NamespacedKey keyLootRole;
     private final NamespacedKey keyWeaponType;
+    private final NamespacedKey keyRaceSkillSlot;
+    private final NamespacedKey keyRaceMaterialId;
 
     public ItemFactory(OnePiecePlugin plugin) {
         this.plugin = plugin;
@@ -35,6 +38,8 @@ public final class ItemFactory {
         this.keyItemRole = new NamespacedKey(plugin, "item_role");
         this.keyLootRole = new NamespacedKey(plugin, "loot_role");
         this.keyWeaponType = new NamespacedKey(plugin, "weapon_type");
+        this.keyRaceSkillSlot = new NamespacedKey(plugin, "race_skill_slot");
+        this.keyRaceMaterialId = new NamespacedKey(plugin, "race_material_id");
     }
 
     @SuppressWarnings("deprecation")
@@ -419,6 +424,148 @@ public final class ItemFactory {
     public String getSkillId(ItemStack item) {
         if (!isPluginProtectedItem(item)) return null;
         return item.getItemMeta().getPersistentDataContainer().get(keySkillId, PersistentDataType.STRING);
+    }
+
+    /**
+     * Vật phẩm Kỹ Năng Chủng Tộc (slot 1..3 kỹ năng thường, slot 4 Thức Tỉnh) — soulbound chống rơi/dupe.
+     */
+    public ItemStack createRaceSkillItem(RaceType race, int slot) {
+        Material mat = switch (slot) {
+            case 1 -> Material.EMERALD;
+            case 2 -> Material.DIAMOND;
+            case 3 -> Material.AMETHYST_SHARD;
+            default -> Material.ECHO_SHARD;
+        };
+        String cmdKey = switch (slot) {
+            case 1 -> "race_skill_1";
+            case 2 -> "race_skill_2";
+            case 3 -> "race_skill_3";
+            default -> "race_awakening";
+        };
+        int fallbackCmd = switch (slot) {
+            case 1 -> 3301;
+            case 2 -> 3302;
+            case 3 -> 3303;
+            default -> 3304;
+        };
+        String prefix = slot == 4 ? "★ THỨC TỈNH: " : "[Tộc " + slot + "] ";
+        ItemStack item = new ItemStack(mat);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text(prefix + race.getSkillName(slot), slot == 4 ? NamedTextColor.GOLD : race.getColor(), TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Chủng Tộc: " + race.getViName() + " (" + race.getEnName() + ")", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text(race.getSkillDesc(slot), NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text(String.format("Hồi chiêu gốc: %.0fs (giảm thêm theo Race Mastery)", race.getSkillCooldown(slot)), NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để kích hoạt]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
+
+            int cmd = plugin.getConfig().getInt("custom-model-data.races." + cmdKey, fallbackCmd);
+            applyResourcePackModel(meta, cmd, cmdKey);
+
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyItemRole, PersistentDataType.STRING, "RACE_SKILL");
+            pdc.set(keyRaceSkillSlot, PersistentDataType.INTEGER, slot);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Công tắc chuyển đổi Flame Mode (Defense Mode <-> Speed Mode) cho Lunarian.
+     */
+    public ItemStack createFlameModeToggleItem() {
+        ItemStack item = new ItemStack(Material.BLAZE_POWDER);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Flame Mode: Phòng Thủ / Tốc Độ", NamedTextColor.RED, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Chuyển đổi trạng thái Ngọn Lửa Cổ Đại của Lunarian:", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("• Defense Mode: +20% Thủ, -10% Tốc độ (Lửa lưng bùng lớn)", NamedTextColor.GOLD)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("• Speed Mode: +15% Tốc độ, tắt giảm sát thương (Lửa thu nhỏ)", NamedTextColor.AQUA)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để chuyển Mode]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+            int cmd = plugin.getConfig().getInt("custom-model-data.races.race_flame_toggle", 3307);
+            applyResourcePackModel(meta, cmd, "race_flame_toggle");
+            meta.getPersistentDataContainer().set(keyItemRole, PersistentDataType.STRING, "RACE_MODE");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Vé Đổi Chủng Tộc (Race Reroll Ticket) — mua ở /shop, sự kiện hoặc Admin cấp.
+     */
+    public ItemStack createRaceRerollTicketItem() {
+        ItemStack item = new ItemStack(Material.NAME_TAG);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Vé Đổi Chủng Tộc (Race Reroll Ticket)", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Cho phép chọn lại 1 trong 10 Chủng Tộc One Piece.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("✔ Giữ nguyên Mastery & tiến độ nhiệm vụ tộc cũ trong SQLite!", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để mở bảng đổi tộc]", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+            int cmd = plugin.getConfig().getInt("custom-model-data.races.race_reroll_ticket", 3305);
+            applyResourcePackModel(meta, cmd, "race_reroll_ticket");
+            meta.getPersistentDataContainer().set(keyLootRole, PersistentDataType.STRING, "RACE_REROLL_TICKET");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Nguyên Liệu Tiến Hóa Chủng Tộc (Ocean Crystal, Electro Crystal, Flame Core, Cloud Fragment, ...).
+     */
+    public ItemStack createRaceMaterialItem(String materialId, String displayName, int amount) {
+        ItemStack item = new ItemStack(Material.QUARTZ, Math.max(1, Math.min(64, amount)));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text(displayName, NamedTextColor.AQUA, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Nguyên liệu đặc thù dùng cho Nhiệm Vụ & Tiến Hóa Chủng Tộc.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Rơi từ quái vật, Boss Chủng Tộc & Daily Race Quest (/race).", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+            int cmd = plugin.getConfig().getInt("custom-model-data.races.race_material", 3306);
+            applyResourcePackModel(meta, cmd, "race_material");
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyLootRole, PersistentDataType.STRING, "RACE_MATERIAL");
+            pdc.set(keyRaceMaterialId, PersistentDataType.STRING, materialId);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public int getRaceSkillSlot(ItemStack item) {
+        if (!isPluginProtectedItem(item)) return -1;
+        Integer slot = item.getItemMeta().getPersistentDataContainer().get(keyRaceSkillSlot, PersistentDataType.INTEGER);
+        return slot != null ? slot : -1;
+    }
+
+    public String getRaceMaterialId(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) return null;
+        return item.getItemMeta().getPersistentDataContainer().get(keyRaceMaterialId, PersistentDataType.STRING);
     }
 
     public HakiType getHakiType(ItemStack item) {

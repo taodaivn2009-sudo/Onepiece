@@ -112,6 +112,7 @@ public final class HakiManager {
         double cd = plugin.getConfig().getDouble("haki.conqueror.cooldown-seconds", 45.0);
         double radius = plugin.getConfig().getDouble("haki.conqueror.radius", 12.0);
         profile.setCooldownSeconds("haki_conqueror", cd);
+        profile.setConquerorAuraUntilMs(System.currentTimeMillis() + 6_000L);
 
         Location center = player.getLocation();
         World world = player.getWorld();
@@ -186,14 +187,47 @@ public final class HakiManager {
         if (fruitManager.getFruit(profile.getFruitId()) != null) {
             status.append(" | TT.").append(profile.getFruitMastery());
         }
+        if (profile.hasRace()) {
+            com.onepiece.fruits.race.RaceType r = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+            if (r != null) {
+                status.append(" | [").append(r.getEnName()).append("]");
+            }
+        }
         if (profile.isArmamentActive()) status.append(" | [Vu Trang]");
         if (profile.isObservationActive()) status.append(" | [Quan Sat: ").append(profile.getObservationDodges()).append("]");
         if (profile.isZoanHybridActive()) status.append(" | [Ban Thu]");
+        if ("gomu_gomu".equalsIgnoreCase(profile.getFruitId()) && profile.getActiveGomuGear() >= 2) {
+            int g = profile.getActiveGomuGear();
+            String gTag = switch (g) {
+                case 2 -> "Gear 2";
+                case 3 -> "Gear 3";
+                case 4 -> profile.isGomuSnakeman() ? "Gear 4: Snakeman" : "Gear 4: Boundman";
+                case 5 -> "Gear 5: NIKA";
+                default -> "Gear " + g;
+            };
+            status.append(" | [").append(gTag).append("]");
+        }
+        String activeForm = profile.getActiveFruitForm();
+        if (!activeForm.isEmpty()) {
+            String formLabel = switch (activeForm) {
+                case "goro_amaru" -> "Amaru";
+                case "doku_demon" -> "Venom Demon";
+                case "yuki_monster" -> "Yeu Quai Tuyet";
+                case "gasu_shinokuni" -> "Shinokuni";
+                case "pika_lightform" -> "Quang Hoa";
+                case "neko_awakened", "giraffe_awakened" -> "Thuc Tinh";
+                case "seiryu_flame_dragon" -> "Hoa Long";
+                default -> activeForm;
+            };
+            status.append(" | [").append(formLabel).append("]");
+        }
         if (profile.isSubmergedInDeepWater()) status.append(" | [BI KHOA NUOC]");
 
         BossBar.Color barColor = profile.isSubmergedInDeepWater()
                 ? BossBar.Color.BLUE
-                : (profile.isArmamentActive() ? BossBar.Color.RED : BossBar.Color.YELLOW);
+                : (("gomu_gomu".equalsIgnoreCase(profile.getFruitId()) && profile.getActiveGomuGear() == 5)
+                        ? BossBar.Color.WHITE
+                        : (profile.isArmamentActive() ? BossBar.Color.RED : BossBar.Color.YELLOW));
 
         BossBar bar = staminaBars.computeIfAbsent(player.getUniqueId(), id -> {
             BossBar created = BossBar.bossBar(Component.text(status.toString()), (float) ratio, barColor, BossBar.Overlay.NOTCHED_10);
@@ -208,6 +242,9 @@ public final class HakiManager {
         // Radar Haki Quan Sát hiển thị khoảng cách kẻ địch gần nhất lên ActionBar (KHÔNG dùng Glowing vì Bedrock không thấy)
         if (profile.isObservationActive() && !profile.isSubmergedInDeepWater()) {
             double range = plugin.getConfig().getDouble("haki.observation.radar-range", 32.0);
+            if ("goro_goro".equalsIgnoreCase(profile.getFruitId())) {
+                range *= 1.5; // Mantra của Enel tăng +50% phạm vi Haki Quan Sát!
+            }
             LivingEntity nearest = null;
             double bestDistSq = range * range;
             Location loc = player.getLocation();

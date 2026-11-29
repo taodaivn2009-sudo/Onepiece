@@ -766,6 +766,7 @@ public final class ShopGUI implements Listener {
 
     public void open(Player player) {
         int diamondCost = Math.max(1, plugin.getConfig().getInt("shop.seaprism-essence-diamond-cost", 16));
+        int ticketCost = Math.max(1, plugin.getConfig().getInt("shop.race-reroll-ticket-diamond-cost", 32));
         ShopHolder holder = new ShopHolder();
         Inventory inv = Bukkit.createInventory(holder, 27, Component.text("Cửa Hàng Hải Tặc (/shop)", NamedTextColor.GOLD));
         holder.setInventory(inv);
@@ -785,13 +786,26 @@ public final class ShopGUI implements Listener {
         if (meta != null) {
             meta.lore(List.of(
                     Component.text("Dùng để mở GUI xác nhận 2 bước tẩy Trái Ác Quỷ.", NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false),
-                    Component.text("Giữ nguyên Cấp, Thể Chất, Thể Lực, Cận Chiến, Bounty & Haki!", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false),
+                    Component.text("Giữ nguyên Cấp, Thể Chất, Thể Lực, Cận Chiến, Bounty, Haki & Tộc!", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false),
                     Component.text("Giá mua: " + diamondCost + " Kim Cương (Diamond)", NamedTextColor.AQUA).decoration(TextDecoration.ITALIC, false),
                     Component.text("[Bấm để mua ngay]", NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false)
             ));
             essenceIcon.setItemMeta(meta);
         }
-        inv.setItem(13, essenceIcon);
+        inv.setItem(11, essenceIcon);
+
+        ItemStack ticketIcon = itemFactory.createRaceRerollTicketItem();
+        ItemMeta tMeta = ticketIcon.getItemMeta();
+        if (tMeta != null) {
+            tMeta.lore(List.of(
+                    Component.text("Đổi sang 1 trong 10 Chủng Tộc One Piece bất kỳ.", NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false),
+                    Component.text("Giữ nguyên toàn bộ Mastery & Nhiệm vụ của tộc cũ!", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false),
+                    Component.text("Giá mua: " + ticketCost + " Kim Cương (Diamond)", NamedTextColor.AQUA).decoration(TextDecoration.ITALIC, false),
+                    Component.text("[Bấm để mua ngay]", NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false)
+            ));
+            ticketIcon.setItemMeta(tMeta);
+        }
+        inv.setItem(15, ticketIcon);
         player.openInventory(inv);
     }
 
@@ -804,26 +818,33 @@ public final class ShopGUI implements Listener {
         if (!(event.getWhoClicked() instanceof Player player)) {
             return;
         }
-        if (event.getRawSlot() != 13) return;
+        int slot = event.getRawSlot();
+        if (slot != 11 && slot != 15) return;
 
-        int cost = Math.max(1, plugin.getConfig().getInt("shop.seaprism-essence-diamond-cost", 16));
+        boolean buyingTicket = (slot == 15);
+        int cost = Math.max(1, plugin.getConfig().getInt(
+                buyingTicket ? "shop.race-reroll-ticket-diamond-cost" : "shop.seaprism-essence-diamond-cost",
+                buyingTicket ? 32 : 16
+        ));
+        String itemName = buyingTicket ? "Vé Đổi Chủng Tộc" : "Tinh Chất Đá Biển";
         ItemStack payment = new ItemStack(Material.DIAMOND, cost);
         if (!player.getInventory().containsAtLeast(new ItemStack(Material.DIAMOND), cost)) {
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.9f, 1.0f);
             player.sendMessage(plugin.prefix().append(
-                    Component.text("Không đủ Kim Cương! Cần " + cost + " Kim Cương để mua Tinh Chất Đá Biển.", NamedTextColor.RED)
+                    Component.text("Không đủ Kim Cương! Cần " + cost + " Kim Cương để mua " + itemName + ".", NamedTextColor.RED)
             ));
             return;
         }
 
         player.getInventory().removeItem(payment);
-        Map<Integer, ItemStack> left = player.getInventory().addItem(itemFactory.createSeaPrismEssenceItem());
+        ItemStack bought = buyingTicket ? itemFactory.createRaceRerollTicketItem() : itemFactory.createSeaPrismEssenceItem();
+        Map<Integer, ItemStack> left = player.getInventory().addItem(bought);
         for (ItemStack drop : left.values()) {
             player.getWorld().dropItemNaturally(player.getLocation(), drop);
         }
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.85f, 1.3f);
         player.sendMessage(plugin.prefix().append(
-                Component.text("Mua thành công 1 Tinh Chất Đá Biển (-" + cost + " Kim Cương)!", NamedTextColor.AQUA)
+                Component.text("Mua thành công 1 " + itemName + " (-" + cost + " Kim Cương)!", buyingTicket ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.AQUA)
         ));
     }
 
@@ -1104,11 +1125,33 @@ public final class WorldLootListener implements Listener {
             progressionManager.addFruitMasteryXp(killer, profile, masteryXp, fromSpawner);
         }
 
+        // 2a. Ghi nhận tiêu diệt quái / Boss / PvP cho Nhiệm Vụ Chủng Tộc & rơi Nguyên Liệu Tiến Hóa Tộc
+        if (plugin.getRaceManager() != null) {
+            plugin.getRaceManager().recordMobOrBossKill(killer, profile, victim);
+            if (!fromSpawner && profile.hasRace()) {
+                com.onepiece.fruits.race.RaceType activeRace = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+                if (activeRace != null) {
+                    boolean majorBoss = type == EntityType.WITHER || type == EntityType.WARDEN || type == EntityType.ELDER_GUARDIAN;
+                    if (majorBoss) {
+                        event.getDrops().add(itemFactory.createRaceMaterialItem(activeRace.getMaterialId(), activeRace.getMaterialName(), rng.nextInt(2, 5)));
+                    } else if (!(victim instanceof Player) && rng.nextDouble() < 0.18) {
+                        event.getDrops().add(itemFactory.createRaceMaterialItem(activeRace.getMaterialId(), activeRace.getMaterialName(), 1));
+                    }
+                }
+            }
+        }
+
         // 2b. Xử lý NPC Cướp Biển & Hải Quân (Thưởng Bounty + Rơi Dao, Súng & Đạn CỰC HIẾM)
         String npcRole = pdc.get(keyNpcRole, PersistentDataType.STRING);
         if (npcRole != null) {
             event.getDrops().clear();
             handleOnePieceNpcDrops(event, killer, profile, npcRole, rng);
+            if (profile.hasRace() && ("pirate_captain".equals(npcRole) || "marine_captain".equals(npcRole))) {
+                com.onepiece.fruits.race.RaceType activeRace = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+                if (activeRace != null) {
+                    event.getDrops().add(itemFactory.createRaceMaterialItem(activeRace.getMaterialId(), activeRace.getMaterialName(), rng.nextInt(2, 4)));
+                }
+            }
             return;
         }
 
@@ -2083,6 +2126,25 @@ public final class ScoreboardManager {
         }
         lines.add(levelLine);
 
+        // 1b. Chủng Tộc & Bậc Tiến Hóa
+        if (profile.hasRace() && plugin.getRaceManager() != null) {
+            com.onepiece.fruits.race.RaceType race = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+            if (race != null) {
+                com.onepiece.fruits.race.RaceProgress rp = plugin.getRaceManager().getRaceProgress(profile.getUuid(), race.getId());
+                String roman = switch (rp.getEvolutionTier()) {
+                    case 1 -> "I";
+                    case 2 -> "II";
+                    case 3 -> "III";
+                    default -> "IV";
+                };
+                lines.add(Component.text("T\u1ed9c: ", NamedTextColor.GRAY)
+                        .append(Component.text(trimText(race.getViName(), 12) + " [" + roman + "]", race.getColor(), TextDecoration.BOLD)));
+            }
+        } else {
+            lines.add(Component.text("T\u1ed9c: ", NamedTextColor.GRAY)
+                    .append(Component.text("Ch\u01b0a ch\u1ecdn (/race)", NamedTextColor.YELLOW)));
+        }
+
         // 2. Trái Ác Quỷ & Thông Thạo
         DevilFruit fruit = fruitManager.getFruit(profile.getFruitId());
         if (fruit != null) {
@@ -2135,7 +2197,7 @@ public final class ScoreboardManager {
 
         if (fruit != null) {
             List<Skill> skills = fruit.getSkills();
-            for (int i = 0; i < skills.size(); i++) {
+            for (int i = 0; i < skills.size() && lines.size() < LINE_ENTRIES.length; i++) {
                 if (!profile.isSkillUnlocked(i)) {
                     continue;
                 }
@@ -2151,7 +2213,21 @@ public final class ScoreboardManager {
                 }
             }
         } else {
-            lines.add(Component.text("  Ch\u01b0a c\u00f3 chi\u00eau th\u1ee9c", NamedTextColor.DARK_GRAY));
+            lines.add(Component.text("  Ch\u01b0a c\u00f3 chi\u00eau tr\u00e1i", NamedTextColor.DARK_GRAY));
+        }
+
+        // Đếm ngược Kỹ Năng Chủng Tộc đang hồi chiêu (nếu còn dòng trống)
+        if (profile.hasRace() && lines.size() < LINE_ENTRIES.length) {
+            com.onepiece.fruits.race.RaceType race = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+            if (race != null) {
+                for (int slot = 1; slot <= 4 && lines.size() < LINE_ENTRIES.length; slot++) {
+                    double rRem = profile.getRemainingCooldownSeconds("race_" + race.getId() + "_" + slot);
+                    if (rRem > 0.05) {
+                        lines.add(Component.text("\u23f3 T" + slot + " " + trimText(race.getSkillName(slot), 10) + ": ", race.getColor())
+                                .append(Component.text(String.format(Locale.US, "%.1fs", rRem), NamedTextColor.YELLOW, TextDecoration.BOLD)));
+                    }
+                }
+            }
         }
 
         // Đếm ngược Haki Bá Vương nếu đã mở và đang hồi chiêu

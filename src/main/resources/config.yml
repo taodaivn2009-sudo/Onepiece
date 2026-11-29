@@ -107,6 +107,18 @@ bounty:
 
 shop:
   seaprism-essence-diamond-cost: 16
+  race-reroll-ticket-diamond-cost: 32
+
+# =============================================================
+# Hệ thống 10 Chủng Tộc (GrandLine Race System) & Ngoại Hình 3D
+# =============================================================
+races:
+  # Hiển thị hiệu ứng biến hình 3D cho Zoan, Haki (Vũ Trang/Quan Sát/Bá Vương), Logia & 10 Chủng Tộc (PC & PE)
+  visual-aura-enabled: true
+  # Cho phép người chơi dùng Beli (Bounty) để đổi chủng tộc sau khi đã chọn 1 lần miễn phí
+  allow-beli-reroll: true
+  reroll-beli-cost: 25000000
+  boss-cooldown-seconds: 180
 
 # =============================================================
 # Hệ thống Công trình Thế giới (Đất liền & Tàu Ngoài Khơi)
@@ -183,6 +195,14 @@ custom-model-data:
     flintlock_pistol: 3202
     marine_musket: 3203
     lead_bullet: 3204
+  races:
+    race_skill_1: 3301
+    race_skill_2: 3302
+    race_skill_3: 3303
+    race_awakening: 3304
+    race_reroll_ticket: 3305
+    race_material: 3306
+    race_flame_toggle: 3307
   fruits:
     moku_moku: 1006
     suna_suna: 1007
@@ -218,125 +238,168 @@ custom-model-data:
     zushi_zushi: 1025
   skills:
     moku_whiteblow: 2015
-    moku_whiteout: 2016
     moku_whitelauncher: 2088
+    moku_whitevine: 2129
+    moku_smokejet: 2130
+    moku_whiteout: 2016
     suna_spada: 2017
-    suna_sables: 2018
-    suna_grounddeath: 2019
     suna_barjan: 2089
+    suna_sables: 2018
+    suna_desertlapis: 2131
+    suna_grounddeath: 2019
     mera_hiken: 2001
-    mera_pillar: 2002
-    mera_entei: 2003
     mera_hotarubi: 2080
     mera_kagero: 2081
-    goro_elthor: 2004
+    mera_pillar: 2002
+    mera_entei: 2003
     goro_vari: 2005
+    goro_sango: 2083
+    goro_elthor: 2004
     goro_flash: 2006
     goro_raigo: 2082
-    goro_sango: 2083
+    goro_amaru: 2125
     hie_partisan: 2007
-    hie_iceage: 2008
     hie_iceball: 2009
+    hie_iceblock: 2126
     hie_pheasant: 2084
+    hie_iceage: 2008
+    yami_kurouzu: 2090
     yami_blackhole: 2020
     yami_liberation: 2021
-    yami_kurouzu: 2090
+    yami_darkvortex: 2132
     yami_darkmatter: 2091
+    pika_sword: 2012
     pika_yasakani: 2010
     pika_mirror: 2011
-    pika_sword: 2012
+    pika_lightform: 2127
     pika_laser: 2085
     magu_daifunka: 2013
-    magu_ryusei: 2014
     magu_meigo: 2086
     magu_inugami: 2087
+    magu_ryusei: 2014
+    magu_volcano: 2128
     gasu_gastille: 2022
-    gasu_karakuni: 2023
+    gasu_bluesword: 2133
     gasu_shinokuni: 2092
+    gasu_gasflight: 2134
+    gasu_karakuni: 2023
     yuki_rabi: 2024
+    yuki_tabira: 2135
     yuki_kamakura: 2025
+    yuki_mannen_monster: 2136
     yuki_mannenyuki: 2093
     falcon_hybrid: 2029
     falcon_dive: 2030
+    falcon_talon: 2138
     falcon_gale: 2095
+    falcon_flight: 2139
     neko_hybrid: 2026
     neko_pounce: 2027
-    neko_rokuogan: 2028
     neko_rankyaku: 2094
+    neko_rokuogan: 2028
+    neko_awakening: 2137
     wolf_hybrid: 2031
     wolf_claw: 2032
+    wolf_fang: 2140
     wolf_howl: 2096
+    wolf_moonrush: 2141
     giraffe_hybrid: 2033
-    giraffe_amanedachi: 2034
     giraffe_bigan: 2097
+    giraffe_rankyaku_rain: 2142
+    giraffe_amanedachi: 2034
+    giraffe_awakening: 2143
     mammoth_hybrid: 2038
     mammoth_stampede: 2039
     mammoth_trunk: 2099
+    mammoth_roar: 2145
+    mammoth_meteor_stomp: 2146
     ptera_hybrid: 2035
     ptera_tempura: 2036
-    ptera_karyudon: 2037
     ptera_barizodon: 2098
+    ptera_skyflight: 2144
+    ptera_karyudon: 2037
     gomu_pistol: 2051
     gomu_gatling: 2052
     gomu_gear2: 2053
     gomu_redhawk: 2106
+    gomu_gear3: 2151
+    gomu_gear4: 2152
+    gomu_gear5: 2153
     gomu_bajrang: 2107
     phoenix_hybrid: 2040
-    phoenix_heal: 2041
     phoenix_bluebird: 2042
+    phoenix_heal: 2041
     phoenix_brand: 2100
+    phoenix_flight: 2147
     daibutsu_hybrid: 2046
-    daibutsu_shockwave: 2047
     daibutsu_palm: 2103
+    daibutsu_shockwave: 2047
     daibutsu_sanctuary: 2104
+    daibutsu_buddha_wrath: 2149
     seiryu_hybrid: 2043
-    seiryu_bolo: 2044
     seiryu_kaifu: 2045
-    seiryu_tatsumaki: 2101
+    seiryu_bolo: 2044
     seiryu_raimei: 2102
+    seiryu_tatsumaki: 2101
+    seiryu_flameclouds: 2148
     okuchi_hybrid: 2048
     okuchi_glacier: 2049
     okuchi_raimei: 2050
     okuchi_mirror: 2105
-    bari_shield: 2070
-    bari_crash: 2071
+    okuchi_frost_wolf: 2150
     bari_pistol: 2117
+    bari_crash: 2071
+    bari_stairs: 2160
+    bari_shield: 2070
+    bari_dome: 2161
     bomu_breath: 2074
+    bomu_nosecannon: 2163
+    bomu_jetblast: 2164
     bomu_kick: 2075
     bomu_breeze: 2120
     doku_hydra: 2072
-    doku_venom: 2073
     doku_chloroball: 2118
+    doku_venom: 2073
     doku_swamp: 2119
+    doku_demonform: 2162
     gura_punch: 2057
-    gura_seaquake: 2058
     gura_helm: 2110
     gura_tsunami: 2111
+    gura_seaquake: 2058
+    gura_aircrack: 2155
     ito_fivecolor: 2059
     ito_skywalk: 2060
-    ito_birdcage: 2061
     ito_overheat: 2112
-    mero_mellow: 2076
+    ito_birdcage: 2061
+    ito_awakening: 2156
     mero_arrow: 2077
     mero_perfume: 2121
+    mero_pistol_kiss: 2165
+    mero_mellow: 2076
+    mero_domain: 2166
+    mochi_dodge: 2066
     mochi_barrage: 2064
     mochi_trap: 2065
-    mochi_dodge: 2066
     mochi_buzzcut: 2115
+    mochi_awakening: 2158
     nikyu_padcannon: 2067
     nikyu_repel: 2068
-    nikyu_ursus: 2069
     nikyu_tsuppari: 2116
-    ope_room: 2054
+    nikyu_painbubble: 2159
+    nikyu_ursus: 2069
     ope_shambles: 2055
-    ope_gamma: 2056
     ope_injection: 2108
+    ope_room: 2054
+    ope_takt: 2154
+    ope_gamma: 2056
     ope_puncture: 2109
     yomi_soulsolid: 2078
-    yomi_lullaby: 2079
     yomi_hanauta: 2122
+    yomi_astral: 2167
+    yomi_lullaby: 2079
     yomi_soulking: 2123
     zushi_press: 2062
-    zushi_meteor: 2063
     zushi_ragingtiger: 2113
+    zushi_float: 2157
     zushi_gravwell: 2114
+    zushi_meteor: 2063

@@ -702,19 +702,21 @@ const SKILL_MASKS: Record<SkillArchetype, string[]> = {
 
 function inferSkillArchetype(skillId: string): SkillArchetype {
   const id = skillId.toLowerCase();
-  if (id.includes('hybrid') || id.includes('gear2')) return 'zoan';
-  if (id.includes('meteor') || id.includes('ryusei') || id.includes('entei') || id.includes('bolo') || id.includes('karyudon')) return 'meteor';
-  if (id.includes('elthor') || id.includes('vari') || id.includes('raimei')) return 'lightning';
-  if (id.includes('ice') || id.includes('partisan') || id.includes('glacier') || id.includes('yuki')) return 'ice';
-  if (id.includes('shield') || id.includes('bari')) return 'shield';
-  if (id.includes('gatling') || id.includes('barrage') || id.includes('yasakani') || id.includes('kaifu') || id.includes('rabi') || id.includes('claw') || id.includes('arrow')) return 'barrage';
-  if (id.includes('sword') || id.includes('spada') || id.includes('amanedachi') || id.includes('gamma') || id.includes('soulsolid') || id.includes('fivecolor')) return 'blade';
-  if (id.includes('flash') || id.includes('mirror') || id.includes('dive') || id.includes('skywalk') || id.includes('dodge') || id.includes('repel') || id.includes('shambles') || id.includes('bluebird') || id.includes('pounce')) return 'dash';
+  if (id.includes('hybrid') || id.includes('gear4') || id.includes('gear5') || id.includes('awakening') || id.includes('amaru') || id.includes('demonform') || id.includes('monster') || id.includes('flameclouds')) return 'zoan';
+  if (id.includes('gear3') || id.includes('bajrang')) return 'fist';
+  if (id.includes('gear2') || id.includes('lightform')) return 'dash';
+  if (id.includes('meteor') || id.includes('ryusei') || id.includes('entei') || id.includes('bolo') || id.includes('karyudon') || id.includes('volcano') || id.includes('stomp')) return 'meteor';
+  if (id.includes('elthor') || id.includes('vari') || id.includes('raimei') || id.includes('sango') || id.includes('raigo')) return 'lightning';
+  if (id.includes('ice') || id.includes('partisan') || id.includes('glacier') || id.includes('yuki') || id.includes('frost')) return 'ice';
+  if (id.includes('shield') || id.includes('bari') || id.includes('mirror') || id.includes('brand') || id.includes('sanctuary')) return 'shield';
+  if (id.includes('gatling') || id.includes('barrage') || id.includes('yasakani') || id.includes('kaifu') || id.includes('rabi') || id.includes('claw') || id.includes('arrow') || id.includes('talon') || id.includes('rain') || id.includes('nosecannon') || id.includes('wrath') || id.includes('desertlapis') || id.includes('tsuppari') || id.includes('hotarubi')) return 'barrage';
+  if (id.includes('sword') || id.includes('spada') || id.includes('amanedachi') || id.includes('gamma') || id.includes('soulsolid') || id.includes('fivecolor') || id.includes('tabira') || id.includes('hanauta') || id.includes('rankyaku') || id.includes('meigo') || id.includes('barjan')) return 'blade';
+  if (id.includes('flash') || id.includes('dive') || id.includes('skywalk') || id.includes('dodge') || id.includes('repel') || id.includes('shambles') || id.includes('bluebird') || id.includes('pounce') || id.includes('flight') || id.includes('float') || id.includes('smokejet') || id.includes('astral') || id.includes('jetblast') || id.includes('stairs') || id.includes('kagero') || id.includes('fang')) return 'dash';
   if (id.includes('doku') || id.includes('venom') || id.includes('hydra') || id.includes('gasu') || id.includes('karakuni')) return 'poison';
-  if (id.includes('mero') || id.includes('heal')) return 'heart';
-  if (id.includes('blackhole') || id.includes('room') || id.includes('press') || id.includes('whiteout') || id.includes('birdcage') || id.includes('trap') || id.includes('lullaby')) return 'vortex';
-  if (id.includes('pillar') || id.includes('sables') || id.includes('seaquake') || id.includes('ursus') || id.includes('shockwave') || id.includes('stampede') || id.includes('kick') || id.includes('grounddeath')) return 'wave';
-  if (id.includes('hiken') || id.includes('pistol') || id.includes('punch') || id.includes('daifunka') || id.includes('whiteblow') || id.includes('rokuogan')) return 'fist';
+  if (id.includes('mero') || id.includes('heal') || id.includes('painbubble') || id.includes('kiss')) return 'heart';
+  if (id.includes('blackhole') || id.includes('room') || id.includes('press') || id.includes('whiteout') || id.includes('birdcage') || id.includes('trap') || id.includes('lullaby') || id.includes('vortex') || id.includes('dome') || id.includes('domain') || id.includes('whitevine') || id.includes('takt')) return 'vortex';
+  if (id.includes('pillar') || id.includes('sables') || id.includes('seaquake') || id.includes('ursus') || id.includes('shockwave') || id.includes('stampede') || id.includes('kick') || id.includes('grounddeath') || id.includes('roar') || id.includes('aircrack') || id.includes('moonrush') || id.includes('tatsumaki')) return 'wave';
+  if (id.includes('hiken') || id.includes('pistol') || id.includes('punch') || id.includes('daifunka') || id.includes('whiteblow') || id.includes('rokuogan') || id.includes('redhawk') || id.includes('palm')) return 'fist';
   return 'beam';
 }
 
@@ -722,12 +724,27 @@ function renderSkillPNG(skillId: string, fruitSpec: FruitVisualSpec): Uint8Array
   const g = new PixelGrid(16);
   const archetype = inferSkillArchetype(skillId);
   const mask = SKILL_MASKS[archetype];
+  let primary = fruitSpec.primary;
+  let secondary = fruitSpec.secondary;
+  if (skillId === 'gomu_gear2') {
+    primary = [232, 72, 92];
+    secondary = [255, 218, 224];
+  } else if (skillId === 'gomu_gear3') {
+    primary = [62, 34, 46];
+    secondary = [225, 168, 72];
+  } else if (skillId === 'gomu_gear4') {
+    primary = [34, 24, 38];
+    secondary = [224, 36, 56];
+  } else if (skillId === 'gomu_gear5' || skillId === 'gomu_bajrang') {
+    primary = [242, 246, 255];
+    secondary = [255, 220, 72];
+  }
   const palette: Record<string, RGBA> = {
-    O: shade(fruitSpec.primary, 0.22),
-    D: shade(fruitSpec.primary, 0.62),
-    B: [...fruitSpec.primary, 255],
-    H: mix(fruitSpec.primary, [255, 255, 255], 0.48),
-    S: [...fruitSpec.secondary, 255],
+    O: shade(primary, 0.22),
+    D: shade(primary, 0.62),
+    B: [...primary, 255],
+    H: mix(primary, [255, 255, 255], 0.48),
+    S: [...secondary, 255],
   };
   g.fillFromMask(mask, palette);
   return g.toPNG();
@@ -1079,6 +1096,156 @@ function renderLeadBulletPNG(): Uint8Array {
   return g.toPNG();
 }
 
+function renderRaceOrbPNG(primary: RGBA, highlight: RGBA, dark: RGBA, core: RGBA): Uint8Array {
+  const g = new PixelGrid(16);
+  const mask = [
+    '.....OOOOOO.....',
+    '...OOHHHHHHOO...',
+    '..OHHPPPPPPHHO..',
+    '.OHPPCCPPPPHHDO.',
+    '.OPPCWWCPPPPDDDO',
+    'OPPCCWWCCPPPPDDO',
+    'OPPPCCCCPPPPPDDO',
+    'OPPPPPPPPPPPDDDO',
+    'OPPPPPPPPPPPDDDO',
+    'ODPPPPPPPPPPDDDO',
+    '.ODPPPPPPPPDDDO.',
+    '.OODPPPPPPDDDO..',
+    '..OODDDDDDDDO...',
+    '...OODDDDDDO....',
+    '.....OOOOOO.....',
+    '................',
+  ];
+  g.fillFromMask(mask, {
+    O: [18, 16, 28, 255],
+    P: primary,
+    H: highlight,
+    D: dark,
+    C: core,
+    W: [255, 255, 255, 255],
+  });
+  return g.toPNG();
+}
+
+function renderRaceAwakeningPNG(): Uint8Array {
+  const g = new PixelGrid(16);
+  const mask = [
+    '.......OO.......',
+    '......OGGO......',
+    '.....OGWWGO.....',
+    '..OO.OGPPGO.OO..',
+    '.OGGOGPWWPGOGGO.',
+    '..OGPPWWWWPPGO..',
+    '...OPWWGGWWPO...',
+    'OOOGPWGWWGWPGOOO',
+    'OGPPWWGWWGWWPPGO',
+    '...OPWWGGWWPO...',
+    '..OGPPWWWWPPGO..',
+    '.OGGOGPWWPGOGGO.',
+    '..OO.OGPPGO.OO..',
+    '.....OGWWGO.....',
+    '......OGGO......',
+    '.......OO.......',
+  ];
+  g.fillFromMask(mask, {
+    O: [28, 12, 38, 255],
+    G: [255, 206, 52, 255],
+    P: [176, 62, 245, 255],
+    W: [255, 252, 232, 255],
+  });
+  return g.toPNG();
+}
+
+function renderRaceRerollTicketPNG(): Uint8Array {
+  const g = new PixelGrid(16);
+  const mask = [
+    '................',
+    '..OOOOOOOOOOOO..',
+    '.OGGGGGGGGGGGGO.',
+    '.OGWWWWWWWWWWGO.',
+    '..OWWPPPPPPWWO..',
+    '..OWPGGWWGGPWO..',
+    '.OGWPGWWWWGPWGO.',
+    '.OGWPGWPPWGPWGO.',
+    '.OGWPGWWWWGPWGO.',
+    '..OWPGGWWGGPWO..',
+    '..OWWPPPPPPWWO..',
+    '.OGWWWWWWWWWWGO.',
+    '.OGGGGGGGGGGGGO.',
+    '..OOOOOOOOOOOO..',
+    '................',
+    '................',
+  ];
+  g.fillFromMask(mask, {
+    O: [38, 18, 52, 255],
+    G: [244, 192, 48, 255],
+    W: [250, 242, 218, 255],
+    P: [138, 54, 214, 255],
+  });
+  return g.toPNG();
+}
+
+function renderRaceMaterialPNG(): Uint8Array {
+  const g = new PixelGrid(16);
+  const mask = [
+    '.......OO.......',
+    '......OHHO......',
+    '.....OHCCHO.....',
+    '....OHCCCCDO....',
+    '...OHCCWWCCDO...',
+    '..OHCCWWWWCCDO..',
+    '.OHCCCWWWWCCCDO.',
+    '.OCCCCWCCWCCCCO.',
+    '..OCCCCCCCCDDO..',
+    '...OCCCCCCDDDO..',
+    '....OCCCCDDDO...',
+    '.....OCCDDDO....',
+    '......ODDDO.....',
+    '.......OOO......',
+    '................',
+    '................',
+  ];
+  g.fillFromMask(mask, {
+    O: [18, 28, 48, 255],
+    H: [184, 248, 255, 255],
+    C: [62, 198, 236, 255],
+    D: [28, 108, 168, 255],
+    W: [255, 255, 255, 255],
+  });
+  return g.toPNG();
+}
+
+function renderFlameModeTogglePNG(): Uint8Array {
+  const g = new PixelGrid(16);
+  const mask = [
+    '.......OO.......',
+    '......ORRO......',
+    '.....ORFYRO.....',
+    '....ORFFYYRO....',
+    '...ORFFYYFFRO...',
+    '..ORFFYWWYFFRO..',
+    '..ORFYWWWWYFRO..',
+    '.ORFFYWWWWYFFRO.',
+    '.ORFFYYWWYYFFRO.',
+    '..ORFFYYYYFFRO..',
+    '..OORFFFFFFROO..',
+    '...OORRRRRROO...',
+    '....OODDDDOO....',
+    '.....OOOOOO.....',
+    '................',
+    '................',
+  ];
+  g.fillFromMask(mask, {
+    O: [34, 10, 10, 255],
+    D: [122, 22, 18, 255],
+    R: [216, 46, 26, 255],
+    F: [248, 126, 28, 255],
+    Y: [255, 212, 58, 255],
+    W: [255, 250, 216, 255],
+  });
+  return g.toPNG();
+}
+
 export function renderPackIcon64PNG(): Uint8Array {
   const g = new PixelGrid(64);
   // Deep ocean navy background with golden border
@@ -1251,6 +1418,83 @@ export function generateAllTextureAssets(config: PluginConfig): TextureAssetItem
       javaModelPath: 'onepiece:item/lead_bullet',
       bedrockIdentifier: 'onepiece:lead_bullet',
       pngBytes: renderLeadBulletPNG(),
+    },
+    {
+      key: 'race_skill_1',
+      label: 'Kỹ Năng Chủng Tộc I',
+      subtitle: 'Kỹ năng mở khóa ở Cấp I (BASIC)',
+      group: 'utility',
+      material: 'EMERALD',
+      customModelData: config.raceCmds?.raceSkill1 ?? 3301,
+      javaModelPath: 'onepiece:item/race_skill_1',
+      bedrockIdentifier: 'onepiece:race_skill_1',
+      pngBytes: renderRaceOrbPNG([46, 204, 113, 255], [164, 248, 198, 255], [22, 118, 64, 255], [232, 255, 236, 255]),
+    },
+    {
+      key: 'race_skill_2',
+      label: 'Kỹ Năng Chủng Tộc II',
+      subtitle: 'Kỹ năng mở khóa ở Cấp II (ADVANCED)',
+      group: 'utility',
+      material: 'DIAMOND',
+      customModelData: config.raceCmds?.raceSkill2 ?? 3302,
+      javaModelPath: 'onepiece:item/race_skill_2',
+      bedrockIdentifier: 'onepiece:race_skill_2',
+      pngBytes: renderRaceOrbPNG([42, 178, 238, 255], [166, 236, 255, 255], [20, 98, 156, 255], [222, 250, 255, 255]),
+    },
+    {
+      key: 'race_skill_3',
+      label: 'Kỹ Năng Chủng Tộc III',
+      subtitle: 'Kỹ năng mở khóa ở Cấp III (ELITE)',
+      group: 'utility',
+      material: 'AMETHYST_SHARD',
+      customModelData: config.raceCmds?.raceSkill3 ?? 3303,
+      javaModelPath: 'onepiece:item/race_skill_3',
+      bedrockIdentifier: 'onepiece:race_skill_3',
+      pngBytes: renderRaceOrbPNG([178, 72, 238, 255], [230, 174, 255, 255], [102, 30, 156, 255], [248, 224, 255, 255]),
+    },
+    {
+      key: 'race_awakening',
+      label: 'Thức Tỉnh Chủng Tộc',
+      subtitle: 'Trạng thái Thức Tỉnh tối thượng ở Cấp IV (AWAKENED)',
+      group: 'utility',
+      material: 'ECHO_SHARD',
+      customModelData: config.raceCmds?.raceAwakening ?? 3304,
+      javaModelPath: 'onepiece:item/race_awakening',
+      bedrockIdentifier: 'onepiece:race_awakening',
+      pngBytes: renderRaceAwakeningPNG(),
+    },
+    {
+      key: 'race_reroll_ticket',
+      label: 'Vé Đổi Chủng Tộc',
+      subtitle: 'Dùng để đổi chủng tộc (giữ nguyên Mastery & Nhiệm vụ của tộc cũ)',
+      group: 'utility',
+      material: 'NAME_TAG',
+      customModelData: config.raceCmds?.raceRerollTicket ?? 3305,
+      javaModelPath: 'onepiece:item/race_reroll_ticket',
+      bedrockIdentifier: 'onepiece:race_reroll_ticket',
+      pngBytes: renderRaceRerollTicketPNG(),
+    },
+    {
+      key: 'race_material',
+      label: 'Nguyên Liệu Tiến Hóa Chủng Tộc',
+      subtitle: 'Nguyên liệu dùng để tiến hóa Chủng Tộc lên Cấp II, III & IV',
+      group: 'utility',
+      material: 'QUARTZ',
+      customModelData: config.raceCmds?.raceMaterial ?? 3306,
+      javaModelPath: 'onepiece:item/race_material',
+      bedrockIdentifier: 'onepiece:race_material',
+      pngBytes: renderRaceMaterialPNG(),
+    },
+    {
+      key: 'race_flame_toggle',
+      label: 'Chuyển Trạng Thái Ngọn Lửa (Lunarian)',
+      subtitle: 'Chuyển đổi giữa Defense Mode (Phòng Thủ) và Speed Mode (Tốc Độ)',
+      group: 'utility',
+      material: 'BLAZE_POWDER',
+      customModelData: config.raceCmds?.raceFlameToggle ?? 3307,
+      javaModelPath: 'onepiece:item/race_flame_toggle',
+      bedrockIdentifier: 'onepiece:race_flame_toggle',
+      pngBytes: renderFlameModeTogglePNG(),
     }
   );
 

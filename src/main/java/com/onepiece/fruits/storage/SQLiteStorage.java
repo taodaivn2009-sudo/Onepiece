@@ -2,6 +2,7 @@ package com.onepiece.fruits.storage;
 
 import com.onepiece.fruits.OnePiecePlugin;
 import com.onepiece.fruits.model.PlayerProfile;
+import com.onepiece.fruits.race.RaceProgress;
 
 import java.io.File;
 import java.sql.Connection;
@@ -12,7 +13,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -76,7 +79,35 @@ public final class SQLiteStorage {
                         melee_damage_dealt REAL NOT NULL DEFAULT 0.0,
                         mobs_killed INTEGER NOT NULL DEFAULT 0,
                         damage_taken REAL NOT NULL DEFAULT 0.0,
+                        race_id TEXT NOT NULL DEFAULT 'none',
+                        race_chosen INTEGER NOT NULL DEFAULT 0,
+                        race_sub_variant TEXT NOT NULL DEFAULT '',
+                        active_title TEXT NOT NULL DEFAULT '',
                         updated_at INTEGER NOT NULL
+                    );
+                """);
+                st.execute("""
+                    CREATE TABLE IF NOT EXISTS player_race_progress (
+                        uuid TEXT NOT NULL,
+                        race_id TEXT NOT NULL,
+                        evolution_tier INTEGER NOT NULL DEFAULT 1,
+                        mastery_level INTEGER NOT NULL DEFAULT 1,
+                        mastery_xp REAL NOT NULL DEFAULT 0.0,
+                        core_quest_mask INTEGER NOT NULL DEFAULT 0,
+                        quests_completed INTEGER NOT NULL DEFAULT 0,
+                        q1 REAL NOT NULL DEFAULT 0.0,
+                        q2 REAL NOT NULL DEFAULT 0.0,
+                        q3 REAL NOT NULL DEFAULT 0.0,
+                        q4 REAL NOT NULL DEFAULT 0.0,
+                        q5 REAL NOT NULL DEFAULT 0.0,
+                        boss_defeated INTEGER NOT NULL DEFAULT 0,
+                        awakening_boss_defeated INTEGER NOT NULL DEFAULT 0,
+                        hidden_quest_done INTEGER NOT NULL DEFAULT 0,
+                        daily_date TEXT NOT NULL DEFAULT '',
+                        daily_progress INTEGER NOT NULL DEFAULT 0,
+                        daily_claimed INTEGER NOT NULL DEFAULT 0,
+                        updated_at INTEGER NOT NULL,
+                        PRIMARY KEY (uuid, race_id)
                     );
                 """);
             }
@@ -97,6 +128,10 @@ public final class SQLiteStorage {
             migrateColumn("melee_damage_dealt", "REAL NOT NULL DEFAULT 0.0");
             migrateColumn("mobs_killed", "INTEGER NOT NULL DEFAULT 0");
             migrateColumn("damage_taken", "REAL NOT NULL DEFAULT 0.0");
+            migrateColumn("race_id", "TEXT NOT NULL DEFAULT 'none'");
+            migrateColumn("race_chosen", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("race_sub_variant", "TEXT NOT NULL DEFAULT ''");
+            migrateColumn("active_title", "TEXT NOT NULL DEFAULT ''");
         } catch (Exception ex) {
             plugin.getLogger().log(Level.SEVERE, "Failed to initialize SQLite database!", ex);
         }
@@ -126,7 +161,8 @@ public final class SQLiteStorage {
                    character_level, character_xp, stat_points, vitality, stamina_stat, melee_stat,
                    fruit_mastery, fruit_mastery_xp, bounty,
                    armament_unlocked, observation_unlocked, conqueror_unlocked,
-                   melee_damage_dealt, mobs_killed, damage_taken
+                   melee_damage_dealt, mobs_killed, damage_taken,
+                   race_id, race_chosen, race_sub_variant, active_title
             FROM player_profiles WHERE uuid = ?;
         """;
         try {
@@ -163,7 +199,11 @@ public final class SQLiteStorage {
                                 rs.getInt("conqueror_unlocked") == 1,
                                 rs.getDouble("melee_damage_dealt"),
                                 rs.getInt("mobs_killed"),
-                                rs.getDouble("damage_taken")
+                                rs.getDouble("damage_taken"),
+                                rs.getString("race_id"),
+                                rs.getInt("race_chosen") == 1,
+                                rs.getString("race_sub_variant"),
+                                rs.getString("active_title")
                         ));
                     }
                 }
@@ -224,9 +264,10 @@ public final class SQLiteStorage {
                 stamina, max_stamina, character_level, character_xp, stat_points,
                 vitality, stamina_stat, melee_stat, fruit_mastery, fruit_mastery_xp, bounty,
                 armament_unlocked, observation_unlocked, conqueror_unlocked,
-                melee_damage_dealt, mobs_killed, damage_taken, updated_at
+                melee_damage_dealt, mobs_killed, damage_taken,
+                race_id, race_chosen, race_sub_variant, active_title, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uuid) DO UPDATE SET
                 player_name = excluded.player_name,
                 fruit_id = excluded.fruit_id,
@@ -250,6 +291,10 @@ public final class SQLiteStorage {
                 melee_damage_dealt = excluded.melee_damage_dealt,
                 mobs_killed = excluded.mobs_killed,
                 damage_taken = excluded.damage_taken,
+                race_id = excluded.race_id,
+                race_chosen = excluded.race_chosen,
+                race_sub_variant = excluded.race_sub_variant,
+                active_title = excluded.active_title,
                 updated_at = excluded.updated_at;
         """;
         try {
@@ -278,11 +323,124 @@ public final class SQLiteStorage {
                 ps.setDouble(21, profile.getMeleeDamageDealt());
                 ps.setInt(22, profile.getMobsKilled());
                 ps.setDouble(23, profile.getDamageTaken());
-                ps.setLong(24, System.currentTimeMillis());
+                ps.setString(24, profile.getRaceId());
+                ps.setInt(25, profile.hasChosenRace() ? 1 : 0);
+                ps.setString(26, profile.getRaceSubVariant());
+                ps.setString(27, profile.getActiveTitle());
+                ps.setLong(28, System.currentTimeMillis());
                 ps.executeUpdate();
             }
         } catch (SQLException ex) {
             plugin.getLogger().log(Level.SEVERE, "Error saving SQLite profile for " + profile.getUuid(), ex);
+        }
+    }
+
+    public CompletableFuture<Map<String, RaceProgress>> loadAllRaceProgressAsync(UUID uuid) {
+        return CompletableFuture.supplyAsync(() -> loadAllRaceProgressSync(uuid), dbExecutor);
+    }
+
+    private Map<String, RaceProgress> loadAllRaceProgressSync(UUID uuid) {
+        Map<String, RaceProgress> map = new HashMap<>();
+        String sql = """
+            SELECT race_id, evolution_tier, mastery_level, mastery_xp, core_quest_mask, quests_completed,
+                   q1, q2, q3, q4, q5, boss_defeated, awakening_boss_defeated, hidden_quest_done,
+                   daily_date, daily_progress, daily_claimed
+            FROM player_race_progress WHERE uuid = ?;
+        """;
+        try {
+            ensureConnected();
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                ps.setString(1, uuid.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String raceId = rs.getString("race_id");
+                        RaceProgress rp = new RaceProgress(
+                                raceId,
+                                rs.getInt("evolution_tier"),
+                                rs.getInt("mastery_level"),
+                                rs.getDouble("mastery_xp"),
+                                rs.getInt("core_quest_mask"),
+                                rs.getInt("quests_completed"),
+                                rs.getDouble("q1"),
+                                rs.getDouble("q2"),
+                                rs.getDouble("q3"),
+                                rs.getDouble("q4"),
+                                rs.getDouble("q5"),
+                                rs.getInt("boss_defeated") == 1,
+                                rs.getInt("awakening_boss_defeated") == 1,
+                                rs.getInt("hidden_quest_done") == 1,
+                                rs.getString("daily_date"),
+                                rs.getInt("daily_progress"),
+                                rs.getInt("daily_claimed") == 1
+                        );
+                        map.put(raceId, rp);
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Error loading SQLite race progress for " + uuid, ex);
+        }
+        return map;
+    }
+
+    public CompletableFuture<Void> saveRaceProgressAsync(UUID uuid, RaceProgress rp) {
+        return CompletableFuture.runAsync(() -> saveRaceProgressSync(uuid, rp), dbExecutor);
+    }
+
+    public void saveRaceProgressSync(UUID uuid, RaceProgress rp) {
+        if (uuid == null || rp == null || rp.getRaceId() == null) return;
+        String sql = """
+            INSERT INTO player_race_progress (
+                uuid, race_id, evolution_tier, mastery_level, mastery_xp, core_quest_mask, quests_completed,
+                q1, q2, q3, q4, q5, boss_defeated, awakening_boss_defeated, hidden_quest_done,
+                daily_date, daily_progress, daily_claimed, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(uuid, race_id) DO UPDATE SET
+                evolution_tier = excluded.evolution_tier,
+                mastery_level = excluded.mastery_level,
+                mastery_xp = excluded.mastery_xp,
+                core_quest_mask = excluded.core_quest_mask,
+                quests_completed = excluded.quests_completed,
+                q1 = excluded.q1,
+                q2 = excluded.q2,
+                q3 = excluded.q3,
+                q4 = excluded.q4,
+                q5 = excluded.q5,
+                boss_defeated = excluded.boss_defeated,
+                awakening_boss_defeated = excluded.awakening_boss_defeated,
+                hidden_quest_done = excluded.hidden_quest_done,
+                daily_date = excluded.daily_date,
+                daily_progress = excluded.daily_progress,
+                daily_claimed = excluded.daily_claimed,
+                updated_at = excluded.updated_at;
+        """;
+        try {
+            ensureConnected();
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                ps.setString(1, uuid.toString());
+                ps.setString(2, rp.getRaceId());
+                ps.setInt(3, rp.getEvolutionTier());
+                ps.setInt(4, rp.getMasteryLevel());
+                ps.setDouble(5, rp.getMasteryXp());
+                ps.setInt(6, rp.getCoreQuestMask());
+                ps.setInt(7, rp.getQuestsCompleted());
+                ps.setDouble(8, rp.getQ1());
+                ps.setDouble(9, rp.getQ2());
+                ps.setDouble(10, rp.getQ3());
+                ps.setDouble(11, rp.getQ4());
+                ps.setDouble(12, rp.getQ5());
+                ps.setInt(13, rp.isBossDefeated() ? 1 : 0);
+                ps.setInt(14, rp.isAwakeningBossDefeated() ? 1 : 0);
+                ps.setInt(15, rp.isHiddenQuestDone() ? 1 : 0);
+                ps.setString(16, rp.getDailyDate());
+                ps.setInt(17, rp.getDailyProgress());
+                ps.setInt(18, rp.isDailyClaimed() ? 1 : 0);
+                ps.setLong(19, System.currentTimeMillis());
+                ps.executeUpdate();
+            }
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Error saving SQLite race progress for " + uuid, ex);
         }
     }
 

@@ -51,7 +51,6 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -83,11 +82,8 @@ public abstract class DevilFruit {
         this.type = type;
         this.iconMaterial = iconMaterial;
         this.passiveSummary = passiveSummary;
-        // Sắp xếp tự động từ chiêu nhẹ/cơ bản -> chiêu đặc biệt/tuyệt kỹ để 2 chiêu mở sẵn luôn là chiêu cơ bản hồi nhanh
-        List<Skill> ordered = new ArrayList<>(skills);
-        ordered.sort(Comparator.comparingDouble(Skill::getCooldownSeconds)
-                .thenComparingDouble(Skill::getStaminaCost));
-        this.skills = Collections.unmodifiableList(ordered);
+        // Giữ đúng thứ tự chiêu thức đã sắp đặt theo tiến trình canon (VD: Gomu Gear 1 -> 2 -> 3 -> 4 -> 5)
+        this.skills = Collections.unmodifiableList(new ArrayList<>(skills));
     }
 
     /**
@@ -207,6 +203,10 @@ public abstract class DevilFruit {
         return "mera_mera".equals(id) || "magu_magu".equals(id) || "tori_phoenix".equals(id);
     }
 
+    public boolean isImmuneToFall() {
+        return "moku_moku".equals(id) || "ito_ito".equals(id);
+    }
+
     /**
      * Gọi định kỳ mỗi 10 tick khi người dùng Zoan đang bật Dạng Bán Thú / Thú.
      */
@@ -230,12 +230,15 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -262,6 +265,29 @@ public final class SkillEffects {
         if (profile.isArmamentActive()) {
             mult *= plugin.getConfig().getDouble("haki.armament.damage-multiplier", 1.35);
             mult += (profile.getArmamentLevel() - 1) * 0.05;
+        }
+        if (profile.isAdaptationActive()) {
+            mult *= 1.10;
+        }
+        if (profile.isLimitBreakActive()) {
+            mult *= 1.10;
+        }
+        if (profile.isOniRageActive()) {
+            mult *= 1.15;
+        }
+        // Cường hóa sát thương theo Gear (Gomu), ROOM (Ope) & Hình thái đặc biệt (32 Trái)
+        if ("gomu_gomu".equalsIgnoreCase(profile.getFruitId())) {
+            int gear = profile.getActiveGomuGear();
+            if (gear == 2) mult *= 1.15;
+            else if (gear == 3) mult *= 1.25;
+            else if (gear == 4) mult *= 1.32;
+            else if (gear == 5) mult *= 1.42;
+        } else if ("ope_ope".equalsIgnoreCase(profile.getFruitId()) && profile.isOpeRoomActive()) {
+            mult *= 1.20;
+        }
+        String activeForm = profile.getActiveFruitForm();
+        if (activeForm != null && !activeForm.isEmpty()) {
+            mult *= 1.20;
         }
         return baseDamage * mult;
     }
@@ -1212,6 +1238,9 @@ public final class SkillEffects {
                                          String formName, Sound sound, Particle particle) {
         boolean next = !profile.isZoanHybridActive();
         profile.setZoanHybridActive(next);
+        if (plugin.getVisualAuraManager() != null) {
+            plugin.getVisualAuraManager().updatePlayerScale(caster, profile);
+        }
         World world = caster.getWorld();
         world.playSound(caster.getLocation(), sound, 1.05f, next ? 1.05f : 0.7f);
         spawnRing(world, caster.getLocation(), 2.2, 20, particle, null);
@@ -1244,6 +1273,138 @@ public final class SkillEffects {
         ));
         return true;
     }
+
+    /**
+     * Cấp bay thật tạm thời cho các Trái Ác Quỷ có năng lực phi hành (Moku, Gasu, Pika, Falcon, Ptera, Phoenix, Seiryu, Zushi, Gomu Gear 4/5).
+     */
+    public static boolean grantTemporaryFruitFlight(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                                    long durationMs, String label, Particle particle, Color dustColor,
+                                                    Sound sound, PotionEffect... selfEffects) {
+        profile.grantFruitFlight(durationMs);
+        GameMode gm = caster.getGameMode();
+        if (gm != GameMode.CREATIVE && gm != GameMode.SPECTATOR) {
+            if (!caster.getAllowFlight()) {
+                caster.setAllowFlight(true);
+            }
+            profile.setFruitFlightGranted(true);
+            caster.setFlying(true);
+        }
+        Vector lift = caster.getLocation().getDirection().multiply(0.35);
+        lift.setY(Math.max(0.55, lift.getY() + 0.45));
+        caster.setVelocity(lift);
+
+        if (selfEffects != null) {
+            for (PotionEffect effect : selfEffects) {
+                if (effect != null) {
+                    caster.addPotionEffect(effect);
+                }
+            }
+        }
+        World world = caster.getWorld();
+        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.45f) : null;
+        world.playSound(caster.getLocation(), sound, 1.05f, 1.15f);
+        spawnRing(world, caster.getLocation(), 2.4, 22, particle, dust);
+        spawnFx(world, caster.getLocation().add(0, 1.0, 0), particle, dust, 28, 0.7, 0.8, 0.7, 0.05);
+        caster.sendActionBar(Component.text("✦ " + label + " (" + (durationMs / 1000L) + "s)", NamedTextColor.AQUA));
+        return true;
+    }
+
+    /**
+     * Kích hoạt Hình Thái / Thức Tỉnh đặc biệt kèm thay đổi kích thước 3D & sóng xung kích mở màn.
+     */
+    public static boolean activateFruitFormWithVisual(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                                      String formId, long durationMs, String displayLabel,
+                                                      Particle particle, Color dustColor, Sound sound,
+                                                      double burstRadius, double burstDamage,
+                                                      PotionEffect... selfEffects) {
+        profile.activateFruitForm(formId, durationMs);
+        if (plugin.getVisualAuraManager() != null) {
+            plugin.getVisualAuraManager().updatePlayerScale(caster, profile);
+        }
+        if (selfEffects != null) {
+            for (PotionEffect effect : selfEffects) {
+                if (effect != null) {
+                    caster.addPotionEffect(effect);
+                }
+            }
+        }
+        World world = caster.getWorld();
+        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.6f) : null;
+        world.playSound(caster.getLocation(), sound, 1.15f, 0.95f);
+        spawnRing(world, caster.getLocation(), 2.8, 24, particle, dust);
+        spawnFx(world, caster.getLocation().add(0, 1.1, 0), particle, dust, 38, 0.85, 1.0, 0.85, 0.06);
+        if (burstRadius > 0 && burstDamage > 0) {
+            areaWave(plugin, caster, profile, burstRadius, burstDamage, 1.0, particle, dustColor, sound, 0, true);
+        }
+        caster.sendActionBar(Component.text("★ " + displayLabel + " (" + (durationMs / 1000L) + "s)!", NamedTextColor.GOLD));
+        return true;
+    }
+
+    /**
+     * Ope Ope no Mi — Takt & Scan: Nhấc bổng toàn bộ kẻ địch trong bán kính rồi giáng mạnh xuống đất + tự hồi máu phẫu thuật.
+     */
+    public static boolean castTaktLift(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                       double radius, double slamDamage, double selfHeal) {
+        Location center = caster.getLocation().clone();
+        World world = caster.getWorld();
+        Particle.DustOptions cyan = new Particle.DustOptions(Color.fromRGB(65, 225, 255), 1.55f);
+        world.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.1f, 1.25f);
+        spawnRing(world, center, radius * 0.75, 28, Particle.DUST, cyan);
+
+        AttributeInstance maxHp = caster.getAttribute(Attribute.MAX_HEALTH);
+        double cap = maxHp != null ? maxHp.getValue() : 20.0;
+        caster.setHealth(Math.min(cap, caster.getHealth() + selfHeal));
+        world.spawnParticle(Particle.HEART, caster.getLocation().add(0, 1.8, 0), 8, 0.5, 0.3, 0.5, 0.02);
+
+        Set<LivingEntity> lifted = new HashSet<>();
+        for (Entity e : world.getNearbyEntities(center, radius, radius * 0.8, radius)) {
+            if (e instanceof LivingEntity target && !target.equals(caster) && !target.isDead()) {
+                lifted.add(target);
+                target.setVelocity(new Vector(0, 1.05, 0));
+                target.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 16, 1));
+                spawnRing(world, target.getLocation(), 1.6, 14, Particle.DUST, cyan);
+            }
+        }
+        if (!lifted.isEmpty()) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                for (LivingEntity target : lifted) {
+                    if (!target.isValid() || target.isDead()) continue;
+                    target.removePotionEffect(PotionEffectType.LEVITATION);
+                    target.setVelocity(new Vector(0, -1.35, 0));
+                    dealSkillDamage(plugin, caster, profile, target, slamDamage, 0.2,
+                            new PotionEffect(PotionEffectType.SLOWNESS, 60, 2));
+                    world.spawnParticle(Particle.EXPLOSION, target.getLocation(), 1, 0.2, 0.2, 0.2, 0);
+                    world.playSound(target.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.75f, 1.1f);
+                }
+            }, 18L);
+        }
+        caster.sendActionBar(Component.text("✚ TAKT & SCAN: Phẫu thuật hồi +" + (int) selfHeal + " HP & Đập Trọng Không!", NamedTextColor.AQUA));
+        return true;
+    }
+
+    /**
+     * Nikyu Nikyu no Mi — Bong Bóng Đau Đớn (Pain Repel): Hồi máu + giải hiệu ứng xấu rồi phóng bong bóng đau đớn nổ vào địch.
+     */
+    public static boolean castPainBubble(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                         double healAmount, double damage) {
+        AttributeInstance maxHp = caster.getAttribute(Attribute.MAX_HEALTH);
+        double cap = maxHp != null ? maxHp.getValue() : 20.0;
+        caster.setHealth(Math.min(cap, caster.getHealth() + healAmount));
+        caster.removePotionEffect(PotionEffectType.POISON);
+        caster.removePotionEffect(PotionEffectType.WITHER);
+        caster.removePotionEffect(PotionEffectType.SLOWNESS);
+        caster.removePotionEffect(PotionEffectType.WEAKNESS);
+        caster.removePotionEffect(PotionEffectType.BLINDNESS);
+        caster.setFireTicks(0);
+
+        World world = caster.getWorld();
+        world.spawnParticle(Particle.HEART, caster.getLocation().add(0, 1.7, 0), 10, 0.5, 0.4, 0.5, 0.02);
+        caster.sendActionBar(Component.text("✦ PAIN REPEL: Đẩy thương tích (+" + (int) healAmount + " HP) & Giải độc!", NamedTextColor.LIGHT_PURPLE));
+        return fireBeam(plugin, caster, profile, 20, 2.0, damage, 1.25,
+                Particle.DUST, Color.fromRGB(255, 85, 130), Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
+                new PotionEffect(PotionEffectType.WITHER, 80, 1),
+                new PotionEffect(PotionEffectType.SLOWNESS, 60, 2));
+    }
 }
 `,
     },
@@ -1251,7 +1412,7 @@ public final class SkillEffects {
       path: 'src/main/java/com/onepiece/fruits/fruit/LogiaFruits.java',
       language: 'java',
       category: 'java',
-      description: 'Triển khai đầy đủ 10 Trái Ác Quỷ hệ Logia (3-5 chiêu mỗi trái, tổng 39 chiêu thức kèm hiệu ứng 3D).',
+      description: 'Triển khai đầy đủ 10 Trái Ác Quỷ hệ Logia (5-6 chiêu mỗi trái, tổng 51 chiêu thức kèm biến hình & phi hành 3D).',
       content: `package com.onepiece.fruits.fruit;
 
 import com.onepiece.fruits.OnePiecePlugin;
@@ -1290,38 +1451,42 @@ public final class LogiaFruits {
     private static DevilFruit createMeraMera() {
         return new SimpleLogia("mera_mera", "Mera Mera no Mi", "Trái Lửa", "Portgas D. Ace → Sabo",
                 Material.BLAZE_POWDER, Particle.FLAME,
-                "Miễn nhiễm sát thương vật lý nếu đối thủ không dùng Haki Vũ Trang + Kháng lửa.",
+                "Miễn nhiễm vật lý Logia + Kháng lửa/dung nham + Đòn đánh thường thiêu đốt mục tiêu & hồi nhanh Stamina gần lửa.",
                 List.of(
                         new SimpleSkill("mera_hiken", "Hỏa Quyền (Hiken)", "Phóng luồng nắm đấm lửa xoắn ốc xuyên thẳng 18 block.", 6, 22, Material.BLAZE_ROD,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.6, 9.0, 0.85,
                                         Particle.FLAME, null, Sound.ENTITY_BLAZE_SHOOT, 100, false)),
-                        new SimpleSkill("mera_pillar", "Cột Lửa (Fire Pillar)", "Tạo cột lửa xoáy cao quanh người hất tung kẻ địch.", 12, 35, Material.FIRE_CHARGE,
-                                (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 6.0, 11.0, 0.9,
-                                        Particle.FLAME, null, Sound.ENTITY_GENERIC_EXPLODE, 120, true)),
-                        new SimpleSkill("mera_entei", "Hỏa Đế (Entei)", "Triệu hồi quả cầu mặt trời phát nổ diện rộng.", 20, 50, Material.MAGMA_CREAM,
-                                (plugin, p, prof) -> SkillEffects.summonMeteor(plugin, p, prof, 1, 14.0, 6.5, Particle.FLAME)),
                         new SimpleSkill("mera_hotarubi", "Đom Đóm Lửa (Hotarubi)", "Xả liên hoàn 6 cầu đom đóm lửa phát sáng bùng nổ.", 8, 24, Material.FIRE_CHARGE,
                                 (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 6, 3, 20, 3.6,
                                         Particle.FLAME, null, Sound.ENTITY_BLAZE_SHOOT)),
                         new SimpleSkill("mera_kagero", "Diệm Ảnh Bộ (Kagero)", "Hóa ngọn lửa lao vút 12 block thiêu rụi kẻ địch trên đường lướt.", 9, 24, Material.MAGMA_CREAM,
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 12, false, 9.5,
-                                        Particle.FLAME, Sound.ENTITY_BLAZE_SHOOT))
+                                        Particle.FLAME, Sound.ENTITY_BLAZE_SHOOT)),
+                        new SimpleSkill("mera_pillar", "Cột Lửa (Fire Pillar)", "Tạo cột lửa xoáy cao quanh người hất tung kẻ địch.", 12, 35, Material.FIRE_CHARGE,
+                                (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 6.0, 11.0, 0.9,
+                                        Particle.FLAME, null, Sound.ENTITY_GENERIC_EXPLODE, 120, true)),
+                        new SimpleSkill("mera_entei", "Hỏa Đế (Entei)", "Triệu hồi quả cầu mặt trời phát nổ diện rộng.", 20, 50, Material.MAGMA_CREAM,
+                                (plugin, p, prof) -> SkillEffects.summonMeteor(plugin, p, prof, 1, 14.0, 6.5, Particle.FLAME))
                 ));
     }
 
     private static DevilFruit createGoroGoro() {
         return new SimpleLogia("goro_goro", "Goro Goro no Mi", "Trái Sấm Sét", "Enel",
                 Material.LIGHTNING_ROD, Particle.ELECTRIC_SPARK,
-                "Miễn nhiễm vật lý Logia + Miễn nhiễm sát thương sét đánh.",
+                "Miễn nhiễm Logia & sét + Đòn đánh thường 25% giật sét + Mantra (+50% tầm Radar Quan Sát) + Tự kích tim hồi sinh 1 lần (35% máu, hồi 210s)!",
                 List.of(
-                        new SimpleSkill("goro_elthor", "Sét Đánh (El Thor)", "Giáng cột thiên lôi xuống điểm ngắm gây tê liệt.", 9, 28, Material.BLAZE_ROD,
-                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 22, 2.0, 11.0, 0.6,
-                                        Particle.ELECTRIC_SPARK, null, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 40, true,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 50, 2))),
                         new SimpleSkill("goro_vari", "Lôi Long (Vari)", "Bắn tia điện áp 200 triệu vôn xoắn ốc xuyên mục tiêu.", 6, 22, Material.AMETHYST_SHARD,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 20, 1.5, 9.5, 0.55,
                                         Particle.ELECTRIC_SPARK, null, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0, false,
                                         new PotionEffect(PotionEffectType.WEAKNESS, 60, 1))),
+                        new SimpleSkill("goro_sango", "Lôi Pháo Trảm (Sango)", "Vung làn sóng hồ quang hình trăng khuyết quét rộng 18 block.", 8, 26, Material.PRISMARINE_SHARD,
+                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 18, 70, 10.5, 0.75,
+                                        Particle.ELECTRIC_SPARK, null, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 45, 2))),
+                        new SimpleSkill("goro_elthor", "Sét Đánh (El Thor)", "Giáng cột thiên lôi xuống điểm ngắm gây tê liệt.", 9, 28, Material.BLAZE_ROD,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 22, 2.0, 11.0, 0.6,
+                                        Particle.ELECTRIC_SPARK, null, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 40, true,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 50, 2))),
                         new SimpleSkill("goro_flash", "Dịch Chuyển Sấm Sét", "Hóa tia sét dịch chuyển tức thời 12 block.", 10, 25, Material.FEATHER,
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 12, true, 5.0,
                                         Particle.ELECTRIC_SPARK, Sound.ENTITY_LIGHTNING_BOLT_THUNDER)),
@@ -1329,22 +1494,46 @@ public final class LogiaFruits {
                                 (plugin, p, prof) -> SkillEffects.castOrbitalStrike(plugin, p, prof, 6, 5.5, 8.5,
                                         Particle.ELECTRIC_SPARK, null, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, true, 30,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 40, 2))),
-                        new SimpleSkill("goro_sango", "Lôi Pháo Trảm (Sango)", "Vung làn sóng hồ quang hình trăng khuyết quét rộng 18 block.", 8, 26, Material.PRISMARINE_SHARD,
-                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 18, 70, 10.5, 0.75,
-                                        Particle.ELECTRIC_SPARK, null, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 45, 2)))
+                        new SimpleSkill("goro_amaru", "200 Triệu Vôn: Lôi Thần Amaru", "Biến hình Lôi Thần Khổng Lồ trong 12 giây (phồng 1.45x + vòng trống Taiko sét 3D), tăng mạnh tốc độ, sát thương & giáng sóng sét 8 block!", 22, 48, Material.BEACON,
+                                (plugin, p, prof) -> {
+                                    p.getWorld().strikeLightningEffect(p.getLocation());
+                                    return SkillEffects.activateFruitFormWithVisual(plugin, p, prof,
+                                            "goro_amaru", 12_000L, "200 TRIỆU VÔN: LÔI THẦN AMARU",
+                                            Particle.ELECTRIC_SPARK, Color.fromRGB(95, 220, 255), Sound.ENTITY_LIGHTNING_BOLT_THUNDER,
+                                            8.0, 13.0,
+                                            new PotionEffect(PotionEffectType.SPEED, 240, 2, false, false),
+                                            new PotionEffect(PotionEffectType.STRENGTH, 240, 1, false, false),
+                                            new PotionEffect(PotionEffectType.RESISTANCE, 240, 1, false, false));
+                                })
                 ));
     }
 
     private static DevilFruit createHieHie() {
         return new SimpleLogia("hie_hie", "Hie Hie no Mi", "Trái Băng", "Kuzan (Aokiji)",
                 Material.BLUE_ICE, Particle.SNOWFLAKE,
-                "Miễn nhiễm vật lý Logia + Khả năng đóng băng mặt nước tạm thời.",
+                "Miễn nhiễm Logia + Kháng lạnh + Nội tại Đi Bộ Trên Biển (tự đóng băng tạm mặt nước dưới chân khi đi sát biển!).",
                 List.of(
                         new SimpleSkill("hie_partisan", "Lao Băng (Partisan)", "Phóng giáo băng sắc nhọn làm chậm cực mạnh.", 5, 20, Material.PRISMARINE_SHARD,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 19, 1.5, 8.5, 0.45,
                                         Particle.SNOWFLAKE, null, Sound.BLOCK_GLASS_BREAK, 0, false,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 70, 2))),
+                        new SimpleSkill("hie_iceball", "Cầu Băng (Ice Ball)", "Phong ấn mục tiêu tầm xa bằng băng giá.", 10, 24, Material.SNOWBALL,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.8, 7.5, 0.2,
+                                        Particle.SNOWFLAKE, null, Sound.BLOCK_SNOW_BREAK, 0, false,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 80, 4),
+                                        new PotionEffect(PotionEffectType.BLINDNESS, 50, 0))),
+                        new SimpleSkill("hie_iceblock", "Kiếm Băng & Giáp Băng (Ice Saber)", "Vung cánh cung kiếm băng 15 block đóng băng cứng mục tiêu đồng thời bọc giáp băng Resistance II trong 6 giây.", 11, 28, Material.DIAMOND_SWORD,
+                                (plugin, p, prof) -> {
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 120, 1));
+                                    SkillEffects.freezeNearbyWaterTemporary(plugin, p.getLocation(), 5);
+                                    return SkillEffects.fireSlashArc(plugin, p, prof, 15, 75, 10.5, 0.75,
+                                            Particle.SNOWFLAKE, null, Sound.BLOCK_GLASS_BREAK, 0,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 80, 3));
+                                }),
+                        new SimpleSkill("hie_pheasant", "Băng Trĩ Xung Kích (Pheasant Beak)", "Phóng lốc xoáy chim trĩ băng lao về trước đóng băng mục tiêu.", 13, 34, Material.PACKED_ICE,
+                                (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 20, 2.4, 12.5, 0.55,
+                                        Particle.SNOWFLAKE, null, Sound.BLOCK_GLASS_BREAK, 0,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 80, 3))),
                         new SimpleSkill("hie_iceage", "Thời Đại Băng Hà (Ice Age)", "Triển khai lãnh địa băng giá 8 block & đóng băng mặt nước.", 15, 40, Material.PACKED_ICE,
                                 (plugin, p, prof) -> {
                                     SkillEffects.freezeNearbyWaterTemporary(plugin, p.getLocation(), 8);
@@ -1352,24 +1541,19 @@ public final class LogiaFruits {
                                             Particle.SNOWFLAKE, null, Sound.BLOCK_GLASS_BREAK,
                                             new PotionEffect(PotionEffectType.SLOWNESS, 80, 4),
                                             new PotionEffect(PotionEffectType.WEAKNESS, 80, 1));
-                                }),
-                        new SimpleSkill("hie_iceball", "Cầu Băng (Ice Ball)", "Phong ấn mục tiêu tầm xa bằng băng giá.", 10, 24, Material.SNOWBALL,
-                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.8, 7.5, 0.2,
-                                        Particle.SNOWFLAKE, null, Sound.BLOCK_SNOW_BREAK, 0, false,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 80, 4),
-                                        new PotionEffect(PotionEffectType.BLINDNESS, 50, 0))),
-                        new SimpleSkill("hie_pheasant", "Băng Trĩ Xung Kích (Pheasant Beak)", "Phóng lốc xoáy chim trĩ băng lao về trước đóng băng mục tiêu.", 13, 34, Material.PACKED_ICE,
-                                (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 20, 2.4, 12.5, 0.55,
-                                        Particle.SNOWFLAKE, null, Sound.BLOCK_GLASS_BREAK, 0,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 80, 3)))
+                                })
                 ));
     }
 
     private static DevilFruit createPikaPika() {
         return new SimpleLogia("pika_pika", "Pika Pika no Mi", "Trái Ánh Sáng", "Borsalino (Kizaru)",
                 Material.GLOWSTONE_DUST, Particle.END_ROD,
-                "Miễn nhiễm vật lý Logia + Tấn công tốc độ ánh sáng.",
+                "Miễn nhiễm Logia + Tốc Độ Ánh Sáng (tự động tăng Speed I thường trực trên cạn).",
                 List.of(
+                        new SimpleSkill("pika_sword", "Thiên Tùng Vân Kiếm", "Vung nhát chém quang tử hình cánh cung tầm trung.", 7, 22, Material.GOLDEN_SWORD,
+                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 14, 75, 11.0, 0.7,
+                                        Particle.DUST, Color.fromRGB(255, 235, 90), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0,
+                                        new PotionEffect(PotionEffectType.BLINDNESS, 35, 0))),
                         new SimpleSkill("pika_yasakani", "Mưa Laser (Yasakani)", "Xả 6 tia laser ánh sáng liên tiếp.", 8, 26, Material.BLAZE_ROD,
                                 (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 6, 3, 22, 3.6,
                                         Particle.END_ROD, null, Sound.ENTITY_BLAZE_SHOOT)),
@@ -1377,10 +1561,18 @@ public final class LogiaFruits {
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 16, true, 7.5,
                                         Particle.END_ROD, Sound.ENTITY_ENDERMAN_TELEPORT,
                                         new PotionEffect(PotionEffectType.BLINDNESS, 40, 0))),
-                        new SimpleSkill("pika_sword", "Thiên Tùng Vân Kiếm", "Vung nhát chém quang tử hình cánh cung tầm trung.", 7, 22, Material.GOLDEN_SWORD,
-                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 14, 75, 11.0, 0.7,
-                                        Particle.DUST, Color.fromRGB(255, 235, 90), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0,
-                                        new PotionEffect(PotionEffectType.BLINDNESS, 35, 0))),
+                        new SimpleSkill("pika_lightform", "Quang Hóa Siêu Tốc (Light Form)", "Kích hoạt Quang Hóa 10 giây: hào quang vàng rực 3D, Speed IV, bay lượn ánh sáng 4 giây & miễn làm chậm!", 16, 34, Material.GLOWSTONE_DUST,
+                                (plugin, p, prof) -> {
+                                    p.removePotionEffect(PotionEffectType.SLOWNESS);
+                                    SkillEffects.grantTemporaryFruitFlight(plugin, p, prof, 4_000L, "QUANG HÓA PHI HÀNH",
+                                            Particle.END_ROD, Color.fromRGB(255, 240, 110), Sound.ENTITY_ENDERMAN_TELEPORT);
+                                    return SkillEffects.activateFruitFormWithVisual(plugin, p, prof,
+                                            "pika_lightform", 10_000L, "QUANG HÓA SIÊU TỐC",
+                                            Particle.END_ROD, Color.fromRGB(255, 235, 95), Sound.BLOCK_BEACON_ACTIVATE,
+                                            6.0, 8.5,
+                                            new PotionEffect(PotionEffectType.SPEED, 200, 3, false, false),
+                                            new PotionEffect(PotionEffectType.HASTE, 200, 1, false, false));
+                                }),
                         new SimpleSkill("pika_laser", "Quang Tiễn Hủy Diệt (Light Kick)", "Gọi 5 tia laser trời giáng bùng nổ rực sáng quanh mục tiêu.", 15, 38, Material.SPECTRAL_ARROW,
                                 (plugin, p, prof) -> SkillEffects.castOrbitalStrike(plugin, p, prof, 5, 5.0, 9.0,
                                         Particle.END_ROD, null, Sound.ENTITY_GENERIC_EXPLODE, false, 40,
@@ -1391,56 +1583,83 @@ public final class LogiaFruits {
     private static DevilFruit createMaguMagu() {
         return new SimpleLogia("magu_magu", "Magu Magu no Mi", "Trái Dung Nham", "Sakazuki (Akainu)",
                 Material.MAGMA_BLOCK, Particle.LAVA,
-                "Miễn nhiễm vật lý Logia + Kháng lửa và dung nham cực đại.",
+                "Miễn nhiễm Logia + Kháng lửa/dung nham + Bơi nhanh trong Dung Nham + Phản bỏng 2 sát thương khi bị đánh cận chiến.",
                 List.of(
                         new SimpleSkill("magu_daifunka", "Đại Phun Trào (Dai Funka)", "Tung nắm đấm dung nham nóng chảy xuyên 16 block.", 7, 26, Material.MAGMA_CREAM,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 16, 1.8, 11.5, 0.9,
                                         Particle.LAVA, null, Sound.ENTITY_GENERIC_EXPLODE, 140, false)),
-                        new SimpleSkill("magu_ryusei", "Mưa Thiên Thạch Dung Nham", "Gọi 5 thiên thạch dung nham giáng xuống khu vực ngắm.", 16, 42, Material.FIRE_CHARGE,
-                                (plugin, p, prof) -> SkillEffects.summonMeteor(plugin, p, prof, 5, 9.0, 4.8, Particle.LAVA)),
                         new SimpleSkill("magu_meigo", "Minh Cẩu (Meigo)", "Chém cánh cung dung nham xuyên giáp và thiêu cháy mục tiêu.", 11, 32, Material.NETHERITE_SWORD,
                                 (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 13, 65, 13.0, 0.85,
                                         Particle.LAVA, null, Sound.ENTITY_GENERIC_EXPLODE, 140,
                                         new PotionEffect(PotionEffectType.WEAKNESS, 60, 1))),
                         new SimpleSkill("magu_inugami", "Khuyển Giảo Hồng Liên", "Phóng lốc xoáy đầu chó dung nham nghiền nát hàng loạt kẻ địch.", 14, 36, Material.MAGMA_BLOCK,
                                 (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 18, 2.3, 12.5, 0.65,
-                                        Particle.LAVA, null, Sound.ENTITY_ENDER_DRAGON_GROWL, 120))
+                                        Particle.LAVA, null, Sound.ENTITY_ENDER_DRAGON_GROWL, 120)),
+                        new SimpleSkill("magu_ryusei", "Mưa Thiên Thạch Dung Nham", "Gọi 5 thiên thạch dung nham giáng xuống khu vực ngắm.", 16, 42, Material.FIRE_CHARGE,
+                                (plugin, p, prof) -> SkillEffects.summonMeteor(plugin, p, prof, 5, 9.0, 4.8, Particle.LAVA)),
+                        new SimpleSkill("magu_volcano", "Núi Lửa Phun Trào (Kazan)", "Triển khai lãnh địa núi lửa dung nham 8.5 block phun trào thiêu rụi mọi kẻ địch trong 5 giây!", 19, 46, Material.MAGMA_BLOCK,
+                                (plugin, p, prof) -> {
+                                    SkillEffects.areaWave(plugin, p, prof, 8.5, 9.0, 0.85,
+                                            Particle.LAVA, null, Sound.ENTITY_GENERIC_EXPLODE, 140, true);
+                                    return SkillEffects.castDomainDome(plugin, p, prof, 8.5, 100, 4.2, 0.0,
+                                            Particle.LAVA, null, Sound.ENTITY_BLAZE_SHOOT,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 60, 2),
+                                            new PotionEffect(PotionEffectType.WEAKNESS, 60, 1));
+                                })
                 ));
     }
 
     private static DevilFruit createMokuMoku() {
         return new SimpleLogia("moku_moku", "Moku Moku no Mi", "Trái Khói", "Smoker",
                 Material.GRAY_DYE, Particle.LARGE_SMOKE,
-                "Miễn nhiễm vật lý Logia + Làm mờ tầm nhìn đối thủ.",
+                "Miễn nhiễm Logia + Miễn nhiễm sát thương rơi (cơ thể khói) + Kháng hiệu ứng mù.",
                 List.of(
                         new SimpleSkill("moku_whiteblow", "Đấm Khói (White Blow)", "Phóng nắm đấm khói đẩy lùi mạnh và làm mờ mắt.", 5, 18, Material.FEATHER,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 17, 1.6, 8.0, 1.0,
                                         Particle.LARGE_SMOKE, null, Sound.ENTITY_PHANTOM_FLAP, 0, false,
                                         new PotionEffect(PotionEffectType.BLINDNESS, 40, 0))),
+                        new SimpleSkill("moku_whitelauncher", "Bạch Tiễn Đột Kích (White Launcher)", "Hóa tên lửa khói lao vọt 13 block húc văng mục tiêu.", 8, 22, Material.WIND_CHARGE,
+                                (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 13, false, 10.0,
+                                        Particle.LARGE_SMOKE, Sound.ENTITY_PHANTOM_FLAP,
+                                        new PotionEffect(PotionEffectType.BLINDNESS, 50, 0))),
+                        new SimpleSkill("moku_whitevine", "Dây Leo Khói (White Vine)", "Phóng xoáy dây khói đặc 18 block kéo giật và trói cứng đối thủ trong 3.5 giây.", 10, 26, Material.LEAD,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.8, 9.5, -1.15,
+                                        Particle.LARGE_SMOKE, null, Sound.ENTITY_PHANTOM_FLAP, 0, false,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 70, 4),
+                                        new PotionEffect(PotionEffectType.BLINDNESS, 50, 0))),
+                        new SimpleSkill("moku_smokejet", "Phi Hành Khói (Smoke Flight)", "Hóa thân dưới thành cột khói bay lượn tự do 6 giây kèm tốc độ cao & cột khói 3D dưới chân!", 14, 26, Material.WHITE_WOOL,
+                                (plugin, p, prof) -> SkillEffects.grantTemporaryFruitFlight(plugin, p, prof, 6_000L, "PHI HÀNH KHÓI (SMOKE JET)",
+                                        Particle.LARGE_SMOKE, null, Sound.ENTITY_PHANTOM_FLAP,
+                                        new PotionEffect(PotionEffectType.SPEED, 120, 1, false, false))),
                         new SimpleSkill("moku_whiteout", "Bão Khói Trói Chân (White Out)", "Triển khai màn khói đặc 7 block hút và trói chân kẻ địch.", 12, 30, Material.CAMPFIRE,
                                 (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 7.0, 80, 3.2, 0.35,
                                         Particle.LARGE_SMOKE, null, Sound.ENTITY_PHANTOM_FLAP,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 70, 3),
-                                        new PotionEffect(PotionEffectType.BLINDNESS, 60, 0))),
-                        new SimpleSkill("moku_whitelauncher", "Bạch Tiễn Đột Kích (White Launcher)", "Hóa tên lửa khói lao vọt 13 block húc văng mục tiêu.", 8, 22, Material.WIND_CHARGE,
-                                (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 13, false, 10.0,
-                                        Particle.LARGE_SMOKE, Sound.ENTITY_PHANTOM_FLAP,
-                                        new PotionEffect(PotionEffectType.BLINDNESS, 50, 0)))
+                                        new PotionEffect(PotionEffectType.BLINDNESS, 60, 0)))
                 ));
     }
 
     private static DevilFruit createSunaSuna() {
         return new SimpleLogia("suna_suna", "Suna Suna no Mi", "Trái Cát", "Crocodile",
                 Material.SAND, Particle.DUST,
-                "Miễn nhiễm vật lý Logia + Khả năng hút sinh lực bằng cát khô.",
+                "Miễn nhiễm Logia + Tăng +15% sát thương & Speed I khi chiến đấu trên Cát/Sa mạc + Hút độ ẩm.",
                 List.of(
                         new SimpleSkill("suna_spada", "Kiếm Cát (Desert Spada)", "Chém dải lưỡi cát dài 18 block xuyên tuyến.", 6, 22, Material.SANDSTONE,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.6, 9.5, 0.7,
                                         Particle.DUST, Color.fromRGB(218, 185, 120), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0, false)),
+                        new SimpleSkill("suna_barjan", "Trăng Khuyết Bão Cát (Barjan)", "Vung lưỡi đao cát hình trăng khuyết rút cạn độ ẩm.", 8, 24, Material.SANDSTONE,
+                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 16, 70, 10.0, 0.65,
+                                        Particle.DUST, Color.fromRGB(220, 180, 110), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2),
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 60, 1))),
                         new SimpleSkill("suna_sables", "Bão Cát (Sables)", "Phóng lốc xoáy cát khổng lồ di chuyển hất tung kẻ địch.", 12, 32, Material.DEAD_BUSH,
                                 (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 19, 2.5, 10.5, 0.85,
                                         Particle.DUST, Color.fromRGB(205, 170, 100), Sound.ENTITY_PHANTOM_FLAP, 0,
                                         new PotionEffect(PotionEffectType.WEAKNESS, 80, 1))),
+                        new SimpleSkill("suna_desertlapis", "Sa Mạc Kim Cương (Desert La Spada)", "Xả 5 lưỡi kiếm cát sắc lẹm quạt rộng xé toạc mặt đất trước mặt 20 block!", 13, 32, Material.RED_SAND,
+                                (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 5, 2, 20, 4.2,
+                                        Particle.DUST, Color.fromRGB(230, 190, 115), Sound.ENTITY_PLAYER_ATTACK_SWEEP,
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 60, 1))),
                         new SimpleSkill("suna_grounddeath", "Hút Độ Ẩm (Ground Death)", "Rút sinh lực đối thủ xung quanh (Wither) và hồi máu.", 16, 36, Material.RED_SAND,
                                 (plugin, p, prof) -> {
                                     p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 60, 1));
@@ -1448,20 +1667,19 @@ public final class LogiaFruits {
                                             Particle.DUST, Color.fromRGB(180, 140, 80), Sound.ENTITY_WITHER_SHOOT, 0, false,
                                             new PotionEffect(PotionEffectType.WITHER, 80, 1),
                                             new PotionEffect(PotionEffectType.SLOWNESS, 80, 1));
-                                }),
-                        new SimpleSkill("suna_barjan", "Trăng Khuyết Bão Cát (Barjan)", "Vung lưỡi đao cát hình trăng khuyết rút cạn độ ẩm.", 8, 24, Material.SANDSTONE,
-                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 16, 70, 10.0, 0.65,
-                                        Particle.DUST, Color.fromRGB(220, 180, 110), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2),
-                                        new PotionEffect(PotionEffectType.WEAKNESS, 60, 1)))
+                                })
                 ));
     }
 
     private static DevilFruit createYamiYami() {
         return new SimpleLogia("yami_yami", "Yami Yami no Mi", "Trái Bóng Tối", "Marshall D. Teach (Râu Đen)",
                 Material.OBSIDIAN, Particle.SQUID_INK,
-                "Logia dị biệt: Nhận 1.35x sát thương nhưng mọi đòn đánh khóa Trái Ác Quỷ đối thủ trong 4 giây!",
+                "Logia dị biệt: chịu 1.35x sát thương, đổi lại mọi đòn đánh & chiêu đều KHÓA Trái Ác Quỷ đối thủ (2.5s-5s) và hút Stamina!",
                 List.of(
+                        new SimpleSkill("yami_kurouzu", "Ám Thủy Hút Mạng (Kurouzu)", "Phóng luồng hấp dẫn kéo giật đối thủ lại gần và khóa trái.", 8, 24, Material.CRYING_OBSIDIAN,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.9, 8.5, -1.25,
+                                        Particle.REVERSE_PORTAL, null, Sound.ENTITY_WITHER_SHOOT, 0, false,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2))),
                         new SimpleSkill("yami_blackhole", "Hố Đen (Black Hole)", "Hút mọi kẻ địch trong 9 block vào tâm và khóa chiêu 4 giây.", 12, 34, Material.CRYING_OBSIDIAN,
                                 (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 9.0, 10.0, -1.1,
                                         Particle.SQUID_INK, null, Sound.ENTITY_WITHER_SHOOT, 0, false,
@@ -1471,10 +1689,16 @@ public final class LogiaFruits {
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 2.1, 12.5, 1.25,
                                         Particle.SQUID_INK, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
                                         new PotionEffect(PotionEffectType.BLINDNESS, 60, 0))),
-                        new SimpleSkill("yami_kurouzu", "Ám Thủy Hút Mạng (Kurouzu)", "Phóng luồng hấp dẫn kéo giật đối thủ lại gần và khóa trái.", 8, 24, Material.CRYING_OBSIDIAN,
-                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.9, 8.5, -1.25,
-                                        Particle.REVERSE_PORTAL, null, Sound.ENTITY_WITHER_SHOOT, 0, false,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2))),
+                        new SimpleSkill("yami_darkvortex", "Vòng Xoáy Ám Hủy (Dark Vortex)", "Triệu hồi siêu lốc bóng tối 12 block hút gom mọi kẻ địch rồi bùng nổ nghiền nát & khóa trái 5 giây!", 16, 42, Material.RESPAWN_ANCHOR,
+                                (plugin, p, prof) -> {
+                                    SkillEffects.areaWave(plugin, p, prof, 10.5, 6.0, -1.2,
+                                            Particle.REVERSE_PORTAL, null, Sound.ENTITY_WITHER_SHOOT, 0, false,
+                                            new PotionEffect(PotionEffectType.DARKNESS, 80, 0));
+                                    return SkillEffects.fireSpiralVortex(plugin, p, prof, 14, 2.8, 13.5, 0.7,
+                                            Particle.SQUID_INK, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 80, 3),
+                                            new PotionEffect(PotionEffectType.WEAKNESS, 80, 1));
+                                }),
                         new SimpleSkill("yami_darkmatter", "Lãnh Địa Ám Giới", "Trải rộng mái vòm bóng tối 9 block trong 5 giây rút máu & áp chế.", 18, 44, Material.OBSIDIAN,
                                 (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 9.0, 100, 3.8, 0.3,
                                         Particle.SQUID_INK, null, Sound.ENTITY_WITHER_SHOOT,
@@ -1486,39 +1710,67 @@ public final class LogiaFruits {
     private static DevilFruit createGasuGasu() {
         return new SimpleLogia("gasu_gasu", "Gasu Gasu no Mi", "Trái Khí Gas", "Caesar Clown",
                 Material.DRAGON_BREATH, Particle.DRAGON_BREATH,
-                "Miễn nhiễm vật lý Logia + Miễn nhiễm hoàn toàn với Độc tố.",
+                "Miễn nhiễm Logia + Miễn nhiễm Độc/Wither + Giảm 50% sát thương rơi nhờ cơ thể khí nhẹ.",
                 List.of(
                         new SimpleSkill("gasu_gastille", "Tia Khí Cháy (Gastille)", "Bắn tia khí độc cháy nổ tầm xa.", 7, 24, Material.BLAZE_ROD,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.5, 9.5, 0.5,
                                         Particle.DRAGON_BREATH, null, Sound.ENTITY_BLAZE_SHOOT, 60, false,
                                         new PotionEffect(PotionEffectType.POISON, 80, 1))),
+                        new SimpleSkill("gasu_bluesword", "Lam Hỏa Kiếm (Blue Sword)", "Vung cánh cung kiếm lửa xanh oxy cực nóng 15 block đốt cháy và đầu độc nặng mục tiêu!", 9, 26, Material.SOUL_TORCH,
+                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 15, 75, 11.0, 0.8,
+                                        Particle.SOUL_FIRE_FLAME, null, Sound.ENTITY_BLAZE_SHOOT, 100,
+                                        new PotionEffect(PotionEffectType.POISON, 80, 1))),
+                        new SimpleSkill("gasu_shinokuni", "Khí Độc Tử Thần (Gas Robe)", "Phóng lốc xoáy khí độc tím bao trùm và hạ độc mục tiêu.", 11, 30, Material.LINGERING_POTION,
+                                (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 18, 2.4, 10.0, 0.5,
+                                        Particle.DRAGON_BREATH, null, Sound.ENTITY_WITHER_SHOOT, 0,
+                                        new PotionEffect(PotionEffectType.POISON, 100, 1),
+                                        new PotionEffect(PotionEffectType.BLINDNESS, 50, 0))),
+                        new SimpleSkill("gasu_gasflight", "Hóa Khí Shinokuni & Phi Hành", "Hóa thân khí độc 10 giây (phồng 1.25x + bay lượn 6 giây + vòng khí độc 3D đầu độc kẻ đến gần)!", 15, 32, Material.DRAGON_BREATH,
+                                (plugin, p, prof) -> {
+                                    SkillEffects.grantTemporaryFruitFlight(plugin, p, prof, 6_000L, "HÓA KHÍ PHI HÀNH",
+                                            Particle.DRAGON_BREATH, null, Sound.ENTITY_PHANTOM_FLAP);
+                                    return SkillEffects.activateFruitFormWithVisual(plugin, p, prof,
+                                            "gasu_shinokuni", 10_000L, "SHINOKUNI KHÍ ĐỘC",
+                                            Particle.DRAGON_BREATH, Color.fromRGB(165, 90, 235), Sound.ENTITY_WITHER_SHOOT,
+                                            0, 0,
+                                            new PotionEffect(PotionEffectType.SPEED, 200, 1, false, false),
+                                            new PotionEffect(PotionEffectType.RESISTANCE, 200, 0, false, false));
+                                }),
                         new SimpleSkill("gasu_karakuni", "Rút Cạn Oxy (Karakuni)", "Triển khai vùng chân không 8 block khiến kẻ địch ngạt thở.", 15, 38, Material.GLASS_BOTTLE,
                                 (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 8.0, 90, 3.6, 0.15,
                                         Particle.DRAGON_BREATH, null, Sound.ENTITY_WITHER_SHOOT,
                                         new PotionEffect(PotionEffectType.WITHER, 60, 1),
                                         new PotionEffect(PotionEffectType.WEAKNESS, 80, 1),
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2))),
-                        new SimpleSkill("gasu_shinokuni", "Khí Độc Tử Thần (Gas Robe)", "Phóng lốc xoáy khí độc tím bao trùm và hạ độc mục tiêu.", 11, 30, Material.LINGERING_POTION,
-                                (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 18, 2.4, 10.0, 0.5,
-                                        Particle.DRAGON_BREATH, null, Sound.ENTITY_WITHER_SHOOT, 0,
-                                        new PotionEffect(PotionEffectType.POISON, 100, 1),
-                                        new PotionEffect(PotionEffectType.BLINDNESS, 50, 0)))
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2)))
                 ));
     }
 
     private static DevilFruit createYukiYuki() {
         return new SimpleLogia("yuki_yuki", "Yuki Yuki no Mi", "Trái Tuyết", "Monet",
                 Material.SNOW_BLOCK, Particle.WHITE_ASH,
-                "Miễn nhiễm vật lý Logia + Bão tuyết hạ thân nhiệt đối thủ.",
+                "Miễn nhiễm Logia + Kháng lạnh tuyệt đối + Đòn đánh thường làm chậm mục tiêu khi hóa Yêu Quái Tuyết.",
                 List.of(
                         new SimpleSkill("yuki_rabi", "Thỏ Tuyết (Yuki Rabi)", "Xả liên hoàn 5 đợt cầu tuyết nén.", 6, 20, Material.SNOWBALL,
                                 (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 5, 3, 18, 3.4,
                                         Particle.SNOWFLAKE, null, Sound.BLOCK_SNOW_BREAK,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 50, 1))),
+                        new SimpleSkill("yuki_tabira", "Tuyết Đao Trảm (Tabira Yuki)", "Lao vút 12 block vung đôi cánh đao tuyết chém băng làm chậm nặng & mù mắt đối thủ!", 9, 24, Material.FEATHER,
+                                (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 12, false, 10.5,
+                                        Particle.SNOWFLAKE, Sound.BLOCK_GLASS_BREAK,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 70, 3),
+                                        new PotionEffect(PotionEffectType.BLINDNESS, 40, 0))),
                         new SimpleSkill("yuki_kamakura", "Mái Vòm Tuyết (Kamakura)", "Bọc mái vòm tuyết hộ thể kháng sát thương và đẩy lùi kẻ địch.", 13, 28, Material.POWDER_SNOW_BUCKET,
                                 (plugin, p, prof) -> SkillEffects.castDefenseShield(plugin, p, prof, 90, 4.0, 3.5,
                                         Particle.SNOWFLAKE, null, Sound.BLOCK_SNOW_BREAK,
                                         new PotionEffect(PotionEffectType.RESISTANCE, 90, 2))),
+                        new SimpleSkill("yuki_mannen_monster", "Yêu Quái Tuyết (Mannen Form)", "Biến hình Yêu Quái Tuyết 12 giây (phồng 1.32x + hào quang bão tuyết 3D + Speed II + Strength II)!", 16, 34, Material.BLUE_ICE,
+                                (plugin, p, prof) -> SkillEffects.activateFruitFormWithVisual(plugin, p, prof,
+                                        "yuki_monster", 12_000L, "YÊU QUÁI TUYẾT (MANNEN)",
+                                        Particle.SNOWFLAKE, Color.fromRGB(220, 245, 255), Sound.BLOCK_GLASS_BREAK,
+                                        6.5, 9.0,
+                                        new PotionEffect(PotionEffectType.SPEED, 240, 1, false, false),
+                                        new PotionEffect(PotionEffectType.STRENGTH, 240, 1, false, false),
+                                        new PotionEffect(PotionEffectType.RESISTANCE, 240, 1, false, false))),
                         new SimpleSkill("yuki_mannenyuki", "Bão Tuyết Vạn Niên (Fubuki)", "Gọi lãnh địa bão tuyết 8 block trong 5 giây làm mù và đóng băng.", 15, 36, Material.SNOW_BLOCK,
                                 (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 8.0, 100, 3.5, 0.0,
                                         Particle.WHITE_ASH, null, Sound.BLOCK_SNOW_BREAK,
@@ -1584,7 +1836,7 @@ public final class LogiaFruits {
       path: 'src/main/java/com/onepiece/fruits/fruit/ZoanFruits.java',
       language: 'java',
       category: 'java',
-      description: 'Triển khai đầy đủ 10 Trái Ác Quỷ hệ Zoan (3-5 chiêu mỗi trái, tổng 37 chiêu thức kèm biến hình 3D).',
+      description: 'Triển khai đầy đủ 10 Trái Ác Quỷ hệ Zoan (5-6 chiêu mỗi trái, tổng 51 chiêu thức kèm biến hình 3D, Thức Tỉnh & Bay Thật).',
       content: `package com.onepiece.fruits.fruit;
 
 import com.onepiece.fruits.fruit.LogiaFruits.SimpleSkill;
@@ -1630,7 +1882,7 @@ public final class ZoanFruits {
     private static DevilFruit createNekoLeopard() {
         return new SimpleZoan("neko_leopard", "Neko Neko no Mi, Model: Leopard", "Trái Mèo – Báo Đốm", "Rob Lucci",
                 FruitType.ZOAN_NORMAL, Material.OCELOT_SPAWN_EGG,
-                "Dạng Bán Báo tăng Tốc độ II, Sức mạnh II, Nhảy cao II kèm hạt hiệu ứng.",
+                "Hệ Zoan Sát Thủ: Dạng Bán Báo (scale 1.18x) tăng Tốc độ II, Sức mạnh II, Nhảy cao II & Thức Tỉnh dải mây đen Hagoromo!",
                 p -> {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 1, true, false));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 30, 1, true, false));
@@ -1644,20 +1896,31 @@ public final class ZoanFruits {
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 9, false, 10.0,
                                         Particle.SWEEP_ATTACK, Sound.ENTITY_CAT_HISS,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 40, 1))),
+                        new SimpleSkill("neko_rankyaku", "Lam Cước Báo Đốm (Rankyaku)", "Vung lưỡi đao gió hình trăng khuyết chém xuyên 18 block.", 8, 24, Material.IRON_SWORD,
+                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 18, 65, 10.5, 0.8,
+                                        Particle.DUST, Color.fromRGB(165, 225, 255), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0)),
                         new SimpleSkill("neko_rokuogan", "Lục Vương Súng (Rokuogan)", "Tung sóng xung kích nội công cực mạnh cự ly gần.", 15, 40, Material.NETHER_STAR,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 9, 2.2, 13.5, 1.35,
                                         Particle.SONIC_BOOM, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
                                         new PotionEffect(PotionEffectType.WEAKNESS, 60, 1))),
-                        new SimpleSkill("neko_rankyaku", "Lam Cước Báo Đốm (Rankyaku)", "Vung lưỡi đao gió hình trăng khuyết chém xuyên 18 block.", 8, 24, Material.IRON_SWORD,
-                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 18, 65, 10.5, 0.8,
-                                        Particle.DUST, Color.fromRGB(165, 225, 255), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0))
+                        new SimpleSkill("neko_awakening", "Thức Tỉnh Báo Đốm (Awakened)", "Thức Tỉnh Zoan 14 giây: dải mây đen Hagoromo 3D sau vai, phồng 1.30x, Speed IV + Strength III & sóng cào sát thủ!", 20, 44, Material.NETHERITE_SWORD,
+                                (plugin, p, prof) -> {
+                                    prof.setZoanHybridActive(true);
+                                    return SkillEffects.activateFruitFormWithVisual(plugin, p, prof,
+                                            "neko_awakened", 14_000L, "THỨC TỈNH BÁO ĐỐM (AWAKENED)",
+                                            Particle.SQUID_INK, Color.fromRGB(30, 30, 38), Sound.ENTITY_RAVAGER_ROAR,
+                                            6.5, 12.0,
+                                            new PotionEffect(PotionEffectType.SPEED, 280, 3, false, false),
+                                            new PotionEffect(PotionEffectType.STRENGTH, 280, 2, false, false),
+                                            new PotionEffect(PotionEffectType.JUMP_BOOST, 280, 2, false, false));
+                                })
                 ));
     }
 
     private static DevilFruit createToriFalcon() {
         return new SimpleZoan("tori_falcon", "Tori Tori no Mi, Model: Falcon", "Trái Chim – Chim Ưng", "Pell",
                 FruitType.ZOAN_NORMAL, Material.FEATHER,
-                "Dạng Chim Ưng giúp nhảy cực cao, tốc độ nhanh và giảm tốc rơi tự do.",
+                "Hệ Zoan Chim Ưng: Dạng Bán Thú miễn nhiễm sát thương rơi, nhảy cao, lướt gió & bay thật trên bầu trời!",
                 p -> {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 1, true, false));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 30, 2, true, false));
@@ -1670,16 +1933,23 @@ public final class ZoanFruits {
                         new SimpleSkill("falcon_dive", "Không Kích Chim Ưng", "Lao vút cực nhanh theo hướng nhìn chém diện rộng.", 7, 24, Material.PHANTOM_MEMBRANE,
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 12, false, 9.5,
                                         Particle.CLOUD, Sound.ENTITY_PHANTOM_FLAP)),
+                        new SimpleSkill("falcon_talon", "Ưng Trảo Liên Kích", "Tung 6 đợt trảm gió móng vuốt sắc bén từ trên không xuyên 18 block!", 9, 24, Material.FLINT,
+                                (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 6, 3, 18, 3.8,
+                                        Particle.SWEEP_ATTACK, null, Sound.ENTITY_PHANTOM_FLAP)),
                         new SimpleSkill("falcon_gale", "Phong Dực Cuồng Phong", "Vỗ cánh tạo lốc xoáy gió lao tới hất tung kẻ địch.", 11, 28, Material.FEATHER,
                                 (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 18, 2.3, 10.5, 0.85,
-                                        Particle.CLOUD, null, Sound.ENTITY_ENDER_DRAGON_FLAP, 0))
+                                        Particle.CLOUD, null, Sound.ENTITY_ENDER_DRAGON_FLAP, 0)),
+                        new SimpleSkill("falcon_flight", "Đôi Cánh Tự Do (Falcon Flight)", "Giang rộng đôi cánh ưng bay lượn tự do 7 giây trên không trung kèm tốc độ gió!", 15, 28, Material.WIND_CHARGE,
+                                (plugin, p, prof) -> SkillEffects.grantTemporaryFruitFlight(plugin, p, prof, 7_000L, "ĐÔI CÁNH CHIM ƯNG",
+                                        Particle.CLOUD, null, Sound.ENTITY_ENDER_DRAGON_FLAP,
+                                        new PotionEffect(PotionEffectType.SPEED, 140, 2, false, false)))
                 ));
     }
 
     private static DevilFruit createInuWolf() {
         return new SimpleZoan("inu_wolf", "Inu Inu no Mi, Model: Wolf", "Trái Chó – Sói", "Jabra",
                 FruitType.ZOAN_NORMAL, Material.BONE,
-                "Dạng Bán Sói tăng Tốc độ II và Sức mạnh II cận chiến.",
+                "Hệ Zoan Sói: Dạng Bán Sói tăng Tốc độ II, Sức mạnh II và khả năng hút máu khi xé xác mục tiêu.",
                 p -> {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 1, true, false));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 30, 1, true, false));
@@ -1691,6 +1961,16 @@ public final class ZoanFruits {
                         new SimpleSkill("wolf_claw", "Thập Chỉ Súng (Jusshigan)", "Liên hoàn 5 cú đâm móng vuốt tốc độ cao.", 7, 24, Material.FLINT,
                                 (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 5, 3, 11, 3.6,
                                         Particle.SWEEP_ATTACK, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP)),
+                        new SimpleSkill("wolf_fang", "Sói Điên Xé Xác (Garo Fang)", "Lao vọt 11 block cắn xé gây chảy máu (Wither) đồng thời hồi ngay 3 máu cho bản thân!", 10, 26, Material.IRON_SWORD,
+                                (plugin, p, prof) -> {
+                                    AttributeInstance maxHp = p.getAttribute(Attribute.MAX_HEALTH);
+                                    double cap = maxHp != null ? maxHp.getValue() : 20.0;
+                                    p.setHealth(Math.min(cap, p.getHealth() + 3.0));
+                                    p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 1.6, 0), 5, 0.4, 0.3, 0.4, 0.02);
+                                    return SkillEffects.dashOrBlink(plugin, p, prof, 11, false, 11.0,
+                                            Particle.CRIT, Sound.ENTITY_WOLF_GROWL,
+                                            new PotionEffect(PotionEffectType.WITHER, 60, 1));
+                                }),
                         new SimpleSkill("wolf_howl", "Sói Tru Thiết Khối (Tekkai Kenpo)", "Gầm hú làm yếu đối thủ và bật giáp Thiết Khối hộ thể 4 giây.", 13, 30, Material.BONE_BLOCK,
                                 (plugin, p, prof) -> {
                                     SkillEffects.areaWave(plugin, p, prof, 6.0, 8.5, 0.75,
@@ -1699,14 +1979,19 @@ public final class ZoanFruits {
                                     return SkillEffects.castDefenseShield(plugin, p, prof, 80, 3.5, 3.0,
                                             Particle.LARGE_SMOKE, null, Sound.ITEM_SHIELD_BLOCK,
                                             new PotionEffect(PotionEffectType.RESISTANCE, 80, 2));
-                                })
+                                }),
+                        new SimpleSkill("wolf_moonrush", "Cuồng Phong Lang Tộc (Lupus Fall)", "Phóng cầu xung kích đầu sói nổ tung diện rộng 7 block đẩy văng toàn bộ kẻ địch!", 16, 36, Material.NETHER_STAR,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 19, 2.3, 13.0, 1.25,
+                                        Particle.SONIC_BOOM, null, Sound.ENTITY_WOLF_GROWL, 0, false,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2),
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 60, 1)))
                 ));
     }
 
     private static DevilFruit createUshiGiraffe() {
         return new SimpleZoan("ushi_giraffe", "Ushi Ushi no Mi, Model: Giraffe", "Trái Bò – Hươu Cao Cổ", "Kaku",
                 FruitType.ZOAN_NORMAL, Material.LEATHER,
-                "Dạng Bán Thú tăng phòng thủ (Resistance I) và sức đá Lục Thức.",
+                "Hệ Zoan Hươu Cao Cổ: Kết hợp Lục Thức, tăng Kháng sát thương, Sức mạnh & Thức Tỉnh dải mây đen!",
                 p -> {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 30, 0, true, false));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 30, 1, true, false));
@@ -1715,23 +2000,38 @@ public final class ZoanFruits {
                 List.of(
                         new SimpleSkill("giraffe_hybrid", "Dạng Bán Thú Hươu", "Bật/tắt dạng Hươu Cao Cổ tăng độ cứng.", 2, 10, Material.LEATHER,
                                 (plugin, p, prof) -> SkillEffects.toggleZoanForm(plugin, p, prof, "Dạng Hươu Cao Cổ", Sound.ENTITY_IRON_GOLEM_ATTACK, Particle.CLOUD)),
+                        new SimpleSkill("giraffe_bigan", "Tỵ Thương Xuyên Phá (Bigan)", "Phóng cú đâm mũi siêu tốc xuyên thủng 18 block.", 8, 24, Material.POINTED_DRIPSTONE,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.4, 11.5, 1.0,
+                                        Particle.CRIT, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false)),
+                        new SimpleSkill("giraffe_rankyaku_rain", "Mưa Lam Cước (Kirimanjaro)", "Xả liên hoàn 6 lưỡi đao gió Lục Thức chém xuyên 20 block!", 9, 26, Material.IRON_SWORD,
+                                (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 6, 3, 20, 3.9,
+                                        Particle.SWEEP_ATTACK, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP)),
                         new SimpleSkill("giraffe_amanedachi", "Lam Cước Chu Vi (Amanedachi)", "Xoay người tung trảm khí 360 độ cắt ngang mọi mục tiêu.", 10, 30, Material.IRON_AXE,
                                 (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 7.0, 11.0, 0.85,
                                         Particle.SWEEP_ATTACK, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0, false)),
-                        new SimpleSkill("giraffe_bigan", "Tỵ Thương Xuyên Phá (Bigan)", "Phóng cú đâm mũi siêu tốc xuyên thủng 18 block.", 8, 24, Material.POINTED_DRIPSTONE,
-                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.4, 11.5, 1.0,
-                                        Particle.CRIT, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false))
+                        new SimpleSkill("giraffe_awakening", "Thức Tỉnh Hươu Cao Cổ (Awakened)", "Thức Tỉnh Zoan 12 giây: mây đen Hagoromo 3D, phồng 1.42x, Resistance III + Strength III & sóng trảm 360 độ!", 19, 42, Material.NETHERITE_AXE,
+                                (plugin, p, prof) -> {
+                                    prof.setZoanHybridActive(true);
+                                    return SkillEffects.activateFruitFormWithVisual(plugin, p, prof,
+                                            "giraffe_awakened", 12_000L, "THỨC TỈNH HƯƠU CAO CỔ (AWAKENED)",
+                                            Particle.SWEEP_ATTACK, Color.fromRGB(45, 45, 55), Sound.ENTITY_IRON_GOLEM_ATTACK,
+                                            7.5, 12.5,
+                                            new PotionEffect(PotionEffectType.RESISTANCE, 240, 2, false, false),
+                                            new PotionEffect(PotionEffectType.STRENGTH, 240, 2, false, false),
+                                            new PotionEffect(PotionEffectType.SPEED, 240, 1, false, false));
+                                })
                 ));
     }
 
     private static DevilFruit createRyuPteranodon() {
         return new SimpleZoan("ryu_pteranodon", "Ryu Ryu no Mi, Model: Pteranodon", "Trái Khủng Long – Thằn Lằn Bay", "King",
                 FruitType.ZOAN_ANCIENT, Material.COAL,
-                "Zoan Cổ Đại: Da vảy siêu bền (Resistance II), tốc độ cao và hỏa lực mạnh.",
+                "Zoan Cổ Đại: Da vảy siêu bền (Resistance II), miễn nhiễm rơi & kháng lửa kết hợp không chiến bùng nổ!",
                 p -> {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 30, 1, true, false));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 1, true, false));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 30, 0, true, false));
+                    p.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 30, 0, true, false));
                     p.getWorld().spawnParticle(Particle.FLAME, p.getLocation().add(0, 1.2, 0), 4, 0.35, 0.4, 0.35, 0.02);
                 },
                 List.of(
@@ -1740,19 +2040,28 @@ public final class ZoanFruits {
                         new SimpleSkill("ptera_tempura", "Bắn Mỏ Siêu Tốc (Tempuraudon)", "Phóng cú đâm siêu thanh xuyên 20 block.", 8, 26, Material.ARROW,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 20, 1.5, 11.5, 1.0,
                                         Particle.CRIT, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false)),
-                        new SimpleSkill("ptera_karyudon", "Hỏa Long Hoàng (Karyudon)", "Phóng rồng lửa dung nham xoáy lao tới bùng nổ dữ dội.", 16, 42, Material.BLAZE_POWDER,
-                                (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 21, 2.5, 13.5, 0.65,
-                                        Particle.LAVA, null, Sound.ENTITY_ENDER_DRAGON_GROWL, 120)),
                         new SimpleSkill("ptera_barizodon", "Vũ Tiễn Bão Lửa (Tankyudon)", "Tung 6 đợt trảm khí rực lửa oanh tạc mục tiêu phía trước.", 10, 28, Material.BLAZE_POWDER,
                                 (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 6, 3, 21, 4.0,
-                                        Particle.FLAME, null, Sound.ENTITY_BLAZE_SHOOT))
+                                        Particle.FLAME, null, Sound.ENTITY_BLAZE_SHOOT)),
+                        new SimpleSkill("ptera_skyflight", "Không Chiến Hỏa Dực (Sky Flight)", "Bay thật 7 giây bằng đôi cánh Cổ Đại bốc lửa kèm tốc độ không chiến siêu hạng!", 14, 30, Material.FIRE_CHARGE,
+                                (plugin, p, prof) -> {
+                                    SkillEffects.areaWave(plugin, p, prof, 5.5, 8.0, 0.85,
+                                            Particle.FLAME, null, Sound.ENTITY_ENDER_DRAGON_FLAP, 80, true);
+                                    return SkillEffects.grantTemporaryFruitFlight(plugin, p, prof, 7_000L, "KHÔNG CHIẾN HỎA DỰC",
+                                            Particle.FLAME, null, Sound.ENTITY_ENDER_DRAGON_FLAP,
+                                            new PotionEffect(PotionEffectType.SPEED, 140, 2, false, false),
+                                            new PotionEffect(PotionEffectType.RESISTANCE, 140, 1, false, false));
+                                }),
+                        new SimpleSkill("ptera_karyudon", "Hỏa Long Hoàng (Karyudon)", "Phóng rồng lửa dung nham xoáy lao tới bùng nổ dữ dội.", 16, 42, Material.BLAZE_POWDER,
+                                (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 21, 2.5, 13.5, 0.65,
+                                        Particle.LAVA, null, Sound.ENTITY_ENDER_DRAGON_GROWL, 120))
                 ));
     }
 
     private static DevilFruit createZouMammoth() {
         return new SimpleZoan("zou_mammoth", "Zou Zou no Mi, Model: Mammoth", "Trái Voi – Voi Ma Mút", "Jack",
                 FruitType.ZOAN_ANCIENT, Material.BONE_BLOCK,
-                "Zoan Cổ Đại: Độ bền khủng khiếp (Resistance II + Strength II).",
+                "Zoan Cổ Đại: Độ bền khủng khiếp (Resistance II + Strength II + scale 1.52x) khi bật dạng Voi Ma Mút.",
                 p -> {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 30, 1, true, false));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 30, 1, true, false));
@@ -1770,14 +2079,27 @@ public final class ZoanFruits {
                         new SimpleSkill("mammoth_trunk", "Vòi Voi Quét Hoang", "Vung cánh cung chấn động cực rộng thổi bay kẻ địch phía trước.", 11, 30, Material.ANVIL,
                                 (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 13, 95, 11.5, 1.35,
                                         Particle.CLOUD, null, Sound.ENTITY_IRON_GOLEM_ATTACK, 0,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 50, 2)))
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 50, 2))),
+                        new SimpleSkill("mammoth_roar", "Tiếng Rống Cổ Đại (Mammoth Roar)", "Gầm vang 9 block làm choáng & suy yếu địch đồng thời bật Resistance III + Absorption II trong 8 giây!", 15, 34, Material.BELL,
+                                (plugin, p, prof) -> {
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 160, 2));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 160, 1));
+                                    return SkillEffects.areaWave(plugin, p, prof, 9.0, 9.0, 1.0,
+                                            Particle.SONIC_BOOM, null, Sound.ENTITY_RAVAGER_ROAR, 0, false,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 80, 3),
+                                            new PotionEffect(PotionEffectType.WEAKNESS, 80, 1));
+                                }),
+                        new SimpleSkill("mammoth_meteor_stomp", "Giẫm Nát Đại Địa (Quake Stomp)", "Bật cao rồi giáng siêu địa chấn 9 block hất tung toàn bộ kẻ địch xung quanh!", 18, 42, Material.POLISHED_BLACKSTONE,
+                                (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 9.0, 14.5, 1.35,
+                                        Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE, 0, true,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 80, 3)))
                 ));
     }
 
     private static DevilFruit createToriPhoenix() {
         return new SimpleZoan("tori_phoenix", "Tori Tori no Mi, Model: Phoenix", "Trái Chim – Phượng Hoàng", "Marco",
                 FruitType.ZOAN_MYTHICAL, Material.SOUL_TORCH,
-                "Zoan Thần Thoại: Ngọn lửa xanh tái tạo (Regeneration II + Kháng lửa + Lướt không trung).",
+                "Zoan Thần Thoại: Lửa xanh tái tạo (Regen II + Kháng lửa + Miễn rơi) + Tự hồi 6 máu khi HP dưới 25% (hồi 45s) + Bay Phượng Hoàng!",
                 p -> {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 30, 1, true, false));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 1, true, false));
@@ -1788,6 +2110,9 @@ public final class ZoanFruits {
                 List.of(
                         new SimpleSkill("phoenix_hybrid", "Hóa Phượng Hoàng Lửa Xanh", "Bật/tắt dạng Phượng Hoàng hồi máu liên tục.", 2, 12, Material.SOUL_LANTERN,
                                 (plugin, p, prof) -> SkillEffects.toggleZoanForm(plugin, p, prof, "Phượng Hoàng Lửa Xanh", Sound.ENTITY_BLAZE_SHOOT, Particle.SOUL_FIRE_FLAME)),
+                        new SimpleSkill("phoenix_bluebird", "Xung Kích (Blue Bird)", "Lao như chớp kèm sóng lửa xanh đánh văng đối thủ.", 9, 28, Material.SOUL_CAMPFIRE,
+                                (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 11, false, 11.5,
+                                        Particle.SOUL_FIRE_FLAME, Sound.ENTITY_BLAZE_SHOOT)),
                         new SimpleSkill("phoenix_heal", "Ngọn Lửa Tái Tạo", "Chữa lành tức thì 8 máu cho bản thân và đồng minh gần đó.", 12, 30, Material.GOLDEN_APPLE,
                                 (plugin, p, prof) -> {
                                     AttributeInstance pMax = p.getAttribute(Attribute.MAX_HEALTH);
@@ -1807,21 +2132,31 @@ public final class ZoanFruits {
                                     }
                                     return true;
                                 }),
-                        new SimpleSkill("phoenix_bluebird", "Xung Kích (Blue Bird)", "Lao như chớp kèm sóng lửa xanh đánh văng đối thủ.", 9, 28, Material.SOUL_CAMPFIRE,
-                                (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 11, false, 11.5,
-                                        Particle.SOUL_FIRE_FLAME, Sound.ENTITY_BLAZE_SHOOT)),
                         new SimpleSkill("phoenix_brand", "Khiên Lửa Bất Tử (Fuji Azami)", "Tạo vòng xoay lửa xanh hộ thể 4.5 giây chống chịu và phản đẩy.", 15, 34, Material.SOUL_LANTERN,
                                 (plugin, p, prof) -> SkillEffects.castDefenseShield(plugin, p, prof, 90, 4.2, 3.5,
                                         Particle.SOUL_FIRE_FLAME, null, Sound.ENTITY_BLAZE_SHOOT,
                                         new PotionEffect(PotionEffectType.RESISTANCE, 90, 2),
-                                        new PotionEffect(PotionEffectType.REGENERATION, 90, 2)))
+                                        new PotionEffect(PotionEffectType.REGENERATION, 90, 2))),
+                        new SimpleSkill("phoenix_flight", "Phượng Hoàng Tái Sinh (Phoenix Flight)", "Bay thật 8 giây trên bầu trời với đôi cánh lửa xanh rực sáng, liên tục hồi máu cho bản thân & đồng minh!", 17, 32, Material.SOUL_TORCH,
+                                (plugin, p, prof) -> {
+                                    for (Entity e : p.getWorld().getNearbyEntities(p.getLocation(), 6.0, 4.0, 6.0)) {
+                                        if (e instanceof Player ally && !ally.equals(p)) {
+                                            ally.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 120, 1));
+                                            ally.getWorld().spawnParticle(Particle.HEART, ally.getLocation().add(0, 1.5, 0), 4, 0.3, 0.3, 0.3, 0.02);
+                                        }
+                                    }
+                                    return SkillEffects.grantTemporaryFruitFlight(plugin, p, prof, 8_000L, "PHƯỢNG HOÀNG LỬA XANH PHI HÀNH",
+                                            Particle.SOUL_FIRE_FLAME, null, Sound.ENTITY_BLAZE_SHOOT,
+                                            new PotionEffect(PotionEffectType.REGENERATION, 160, 2, false, false),
+                                            new PotionEffect(PotionEffectType.SPEED, 160, 1, false, false));
+                                })
                 ));
     }
 
     private static DevilFruit createUoSeiryu() {
         return new SimpleZoan("uo_seiryu", "Uo Uo no Mi, Model: Seiryu", "Trái Cá – Thanh Long", "Kaido",
                 FruitType.ZOAN_MYTHICAL, Material.PRISMARINE_CRYSTALS,
-                "Zoan Thần Thoại: Vảy Thanh Long siêu cứng (Resistance II + Strength II + Jump II).",
+                "Zoan Thần Thoại: Vảy Thanh Long siêu cứng (Resistance II + Strength II + scale 1.48x) & Mây Lửa Hỏa Long Đại Cự!",
                 p -> {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 30, 1, true, false));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 30, 1, true, false));
@@ -1832,27 +2167,40 @@ public final class ZoanFruits {
                 List.of(
                         new SimpleSkill("seiryu_hybrid", "Dạng Bán Long", "Bật/tắt dạng Thanh Long tăng vảy giáp và sức mạnh.", 2, 14, Material.HEART_OF_THE_SEA,
                                 (plugin, p, prof) -> SkillEffects.toggleZoanForm(plugin, p, prof, "Dạng Bán Long", Sound.ENTITY_ENDER_DRAGON_GROWL, Particle.FLAME)),
-                        new SimpleSkill("seiryu_bolo", "Hơi Thở Nhiệt (Bolo Breath)", "Phun tia nhiệt hỏa long xoắn ốc tầm 24 block nổ cực mạnh.", 14, 42, Material.FIRE_CHARGE,
-                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 24, 2.2, 14.5, 1.2,
-                                        Particle.FLAME, null, Sound.ENTITY_ENDER_DRAGON_GROWL, 140, false)),
                         new SimpleSkill("seiryu_kaifu", "Lưỡi Gió (Kaifu)", "Bắn liên hoàn 5 lưỡi gió chém xuyên mục tiêu.", 8, 26, Material.WIND_CHARGE,
                                 (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 5, 3, 20, 3.8,
                                         Particle.SWEEP_ATTACK, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP)),
+                        new SimpleSkill("seiryu_bolo", "Hơi Thở Nhiệt (Bolo Breath)", "Phun tia nhiệt hỏa long xoắn ốc tầm 24 block nổ cực mạnh.", 14, 42, Material.FIRE_CHARGE,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 24, 2.2, 14.5, 1.2,
+                                        Particle.FLAME, null, Sound.ENTITY_ENDER_DRAGON_GROWL, 140, false)),
+                        new SimpleSkill("seiryu_raimei", "Lôi Minh Bát Quái (Thunder Bagua)", "Lao vút tốc độ sấm sét 13 block giáng đòn chùy lôi điện hủy diệt.", 14, 38, Material.NETHERITE_AXE,
+                                (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 13, false, 15.0,
+                                        Particle.ELECTRIC_SPARK, Sound.ENTITY_LIGHTNING_BOLT_THUNDER,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2))),
                         new SimpleSkill("seiryu_tatsumaki", "Long Quyển Phong (Tatsumaki)", "Triệu hồi siêu lốc xoáy Thanh Long cuốn phăng kẻ địch.", 16, 40, Material.HEART_OF_THE_SEA,
                                 (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 22, 3.0, 13.0, 0.95,
                                         Particle.DUST, Color.fromRGB(45, 210, 205), Sound.ENTITY_ENDER_DRAGON_FLAP, 0,
                                         new PotionEffect(PotionEffectType.WEAKNESS, 60, 1))),
-                        new SimpleSkill("seiryu_raimei", "Lôi Minh Bát Quái (Thunder Bagua)", "Lao vút tốc độ sấm sét 13 block giáng đòn chùy lôi điện hủy diệt.", 14, 38, Material.NETHERITE_AXE,
-                                (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 13, false, 15.0,
-                                        Particle.ELECTRIC_SPARK, Sound.ENTITY_LIGHTNING_BOLT_THUNDER,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2)))
+                        new SimpleSkill("seiryu_flameclouds", "Hỏa Long Đại Cự (Flaming Drum Dragon)", "Triệu hồi Mây Lửa bay 8 giây & hóa Hỏa Long Đại Cự 12 giây (scale 1.72x + hào quang dung nham thiêu đốt kẻ địch xung quanh)!", 24, 52, Material.MAGMA_CREAM,
+                                (plugin, p, prof) -> {
+                                    prof.setZoanHybridActive(true);
+                                    SkillEffects.grantTemporaryFruitFlight(plugin, p, prof, 8_000L, "MÂY LỬA THANH LONG",
+                                            Particle.FLAME, null, Sound.ENTITY_ENDER_DRAGON_GROWL);
+                                    return SkillEffects.activateFruitFormWithVisual(plugin, p, prof,
+                                            "seiryu_flame_dragon", 12_000L, "HỎA LONG ĐẠI CỰ (FLAMING DRUM DRAGON)",
+                                            Particle.LAVA, Color.fromRGB(255, 85, 25), Sound.ENTITY_ENDER_DRAGON_GROWL,
+                                            8.5, 15.5,
+                                            new PotionEffect(PotionEffectType.RESISTANCE, 240, 2, false, false),
+                                            new PotionEffect(PotionEffectType.STRENGTH, 240, 2, false, false),
+                                            new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 240, 0, false, false));
+                                })
                 ));
     }
 
     private static DevilFruit createHitoDaibutsu() {
         return new SimpleZoan("hito_daibutsu", "Hito Hito no Mi, Model: Daibutsu", "Trái Người – Đại Phật", "Sengoku",
                 FruitType.ZOAN_MYTHICAL, Material.GOLD_BLOCK,
-                "Zoan Thần Thoại: Tượng Đại Phật Vàng tăng phòng thủ tối đa (Resistance III + Strength II).",
+                "Zoan Thần Thoại: Hóa tượng Đại Phật vàng (scale 1.75x) tăng giáp tối đa (Resistance III) và sức mạnh.",
                 p -> {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 30, 2, true, false));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 30, 1, true, false));
@@ -1862,19 +2210,27 @@ public final class ZoanFruits {
                 List.of(
                         new SimpleSkill("daibutsu_hybrid", "Hóa Đại Phật Vàng", "Bật/tắt dạng Đại Phật tăng giáp cực đại.", 2, 14, Material.GOLD_INGOT,
                                 (plugin, p, prof) -> SkillEffects.toggleZoanForm(plugin, p, prof, "Đại Phật Vàng", Sound.BLOCK_AMETHYST_BLOCK_CHIME, Particle.END_ROD)),
+                        new SimpleSkill("daibutsu_palm", "Như Lai Thần Chưởng", "Vung cánh cung kim quang chưởng lực quét sạch 18 block.", 9, 30, Material.GOLD_BLOCK,
+                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 18, 85, 12.0, 1.2,
+                                        Particle.DUST, Color.fromRGB(255, 220, 70), Sound.ENTITY_WARDEN_SONIC_BOOM, 0)),
                         new SimpleSkill("daibutsu_shockwave", "Sóng Xung Kích Đại Phật", "Phóng sóng xung kích vàng khổng lồ thổi bay kẻ địch.", 11, 36, Material.BELL,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 2.8, 13.5, 1.4,
                                         Particle.DUST, Color.fromRGB(255, 215, 65), Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 50, 2))),
-                        new SimpleSkill("daibutsu_palm", "Như Lai Thần Chưởng", "Vung cánh cung kim quang chưởng lực quét sạch 18 block.", 9, 30, Material.GOLD_BLOCK,
-                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 18, 85, 12.0, 1.2,
-                                        Particle.DUST, Color.fromRGB(255, 220, 70), Sound.ENTITY_WARDEN_SONIC_BOOM, 0)),
                         new SimpleSkill("daibutsu_sanctuary", "Kim Thân Hộ Thể", "Triển khai pháp giới ánh vàng 8 block trong 5 giây chấn áp liên tục.", 17, 42, Material.BELL,
                                 (plugin, p, prof) -> {
                                     p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 100, 2));
                                     return SkillEffects.castDomainDome(plugin, p, prof, 8.0, 100, 3.6, 0.0,
                                             Particle.DUST, Color.fromRGB(255, 215, 60), Sound.BLOCK_BEACON_ACTIVATE,
                                             new PotionEffect(PotionEffectType.WEAKNESS, 60, 1));
+                                }),
+                        new SimpleSkill("daibutsu_buddha_wrath", "Phật Nộ Hàng Ma (Golden Wrath)", "Xả liên hoàn 5 sóng xung kích kim quang oanh tạc & bọc giáp Absorption II hộ thể!", 18, 44, Material.ENCHANTED_GOLDEN_APPLE,
+                                (plugin, p, prof) -> {
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 160, 1));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 120, 2));
+                                    return SkillEffects.fireBarrage(plugin, p, prof, 5, 4, 22, 5.2,
+                                            Particle.DUST, Color.fromRGB(255, 218, 70), Sound.ENTITY_WARDEN_SONIC_BOOM,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 50, 2));
                                 })
                 ));
     }
@@ -1882,7 +2238,7 @@ public final class ZoanFruits {
     private static DevilFruit createInuOkuchi() {
         return new SimpleZoan("inu_okuchi", "Inu Inu no Mi, Model: Okuchi no Makami", "Trái Chó – Thần Sói", "Yamato",
                 FruitType.ZOAN_MYTHICAL, Material.ICE,
-                "Zoan Thần Thoại: Thần Sói bảo hộ tăng Tốc độ II, Sức mạnh II và giáp băng.",
+                "Zoan Thần Thoại: Thần Sói bảo hộ Wano tăng Tốc độ II, Sức mạnh II, giáp băng & dải lụa Hagoromo 3D.",
                 p -> {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 1, true, false));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 30, 1, true, false));
@@ -1903,7 +2259,16 @@ public final class ZoanFruits {
                         new SimpleSkill("okuchi_mirror", "Kính Sơn Hộ Giá (Kagamiyama)", "Bao phủ lớp băng pha lê 4.5 giây chống chịu và phản đóng băng.", 14, 30, Material.AMETHYST_CLUSTER,
                                 (plugin, p, prof) -> SkillEffects.castDefenseShield(plugin, p, prof, 90, 4.0, 3.8,
                                         Particle.SNOWFLAKE, null, Sound.BLOCK_GLASS_BREAK,
-                                        new PotionEffect(PotionEffectType.RESISTANCE, 90, 2)))
+                                        new PotionEffect(PotionEffectType.RESISTANCE, 90, 2))),
+                        new SimpleSkill("okuchi_frost_wolf", "Thần Sói Lãnh Địa Băng (Namuji)", "Triển khai lãnh địa băng tuyết Thần Sói 9 block trong 5 giây đóng băng toàn bộ kẻ địch & tăng giáp băng!", 18, 42, Material.PACKED_ICE,
+                                (plugin, p, prof) -> {
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 120, 1));
+                                    SkillEffects.freezeNearbyWaterTemporary(plugin, p.getLocation(), 8);
+                                    return SkillEffects.castDomainDome(plugin, p, prof, 9.0, 100, 4.0, 0.0,
+                                            Particle.SNOWFLAKE, null, Sound.BLOCK_GLASS_BREAK,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 80, 4),
+                                            new PotionEffect(PotionEffectType.WEAKNESS, 80, 1));
+                                })
                 ));
     }
 
@@ -1930,17 +2295,22 @@ public final class ZoanFruits {
       path: 'src/main/java/com/onepiece/fruits/fruit/ParameciaFruits.java',
       language: 'java',
       category: 'java',
-      description: 'Triển khai đầy đủ 12 Trái Ác Quỷ hệ Paramecia (3-5 chiêu mỗi trái, tổng 47 chiêu thức kèm hiệu ứng 3D).',
+      description: 'Triển khai đầy đủ 12 Trái Ác Quỷ hệ Paramecia (5-8 chiêu mỗi trái, tổng 64 chiêu thức — đủ bộ Gear 1-2-3-4-5 cho Gomu).',
       content: `package com.onepiece.fruits.fruit;
 
 import com.onepiece.fruits.fruit.LogiaFruits.SimpleSkill;
 import com.onepiece.fruits.model.FruitType;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
 
 import java.util.List;
 
@@ -1967,53 +2337,213 @@ public final class ParameciaFruits {
     }
 
     private static DevilFruit createGomuGomu() {
-        return new SimpleParamecia("gomu_gomu", "Gomu Gomu no Mi (Hito Hito: Nika)", "Trái Cao Su", "Monkey D. Luffy",
+        return new SimpleParamecia("gomu_gomu", "Hito Hito no Mi, Model: Nika (Gomu Gomu)", "Trái Cao Su (Thần Mặt Trời Nika)", "Monkey D. Luffy",
                 Material.SLIME_BALL,
-                "Cơ thể cao su miễn nhiễm sát thương sét đánh, linh hoạt cận chiến và tầm trung.",
+                "Đủ bộ Gear 1 → 2 → 3 → 4 (Boundman/Snakeman) → 5 (Thần Mặt Trời Nika): Miễn nhiễm sét đánh, giảm 75% sát thương rơi & tự cường hóa Pistol/Gatling theo Gear đang bật!",
                 List.of(
-                        new SimpleSkill("gomu_pistol", "Gomu Gomu no Pistol", "Vươn tay cao su đấm xa 16 block đẩy lùi mạnh.", 4, 16, Material.SLIME_BALL,
-                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 16, 1.5, 8.5, 1.05,
-                                        Particle.CLOUD, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0, false)),
-                        new SimpleSkill("gomu_gatling", "Gomu Gomu no Gatling", "Tung 7 cú đấm cao su liên hoàn tốc độ cao.", 8, 26, Material.MAGMA_CREAM,
-                                (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 7, 2, 12, 3.0,
-                                        Particle.CRIT, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP)),
-                        new SimpleSkill("gomu_gear2", "Gear 2 / Bứt Tốc Cao Su", "Bơm máu tăng Tốc độ III, Sức mạnh II & Nhảy cao II trong 10 giây.", 18, 30, Material.REDSTONE,
+                        // Slot 0 (Lv.0) — Gear 1: Pistol (tự động biến hóa theo Gear 1/2/3/4 Boundman/4 Snakeman/5 Nika!)
+                        new SimpleSkill("gomu_pistol", "Gear 1: Gomu Gomu no Pistol", "Vươn tay cao su đấm xa 16 block; tự biến hóa theo Gear đang bật (Jet Pistol → Gigant Pistol → Kong Gun → Dawn Pistol)!", 4, 16, Material.SLIME_BALL,
                                 (plugin, p, prof) -> {
-                                    p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 200, 2));
-                                    p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 200, 1));
-                                    p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 200, 1));
-                                    SkillEffects.spawnRing(p.getWorld(), p.getLocation(), 2.6, 22, Particle.CLOUD, null);
-                                    p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation().add(0, 1, 0), 34, 0.7, 0.9, 0.7, 0.06);
-                                    p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.95f, 1.35f);
+                                    int gear = prof.getActiveGomuGear();
+                                    if (gear == 2) {
+                                        p.sendActionBar(Component.text("★ GEAR 2: GOMU GOMU NO JET PISTOL!", NamedTextColor.RED));
+                                        return SkillEffects.fireBeam(plugin, p, prof, 20, 1.7, 10.5, 1.2,
+                                                Particle.DUST, Color.fromRGB(255, 110, 130), Sound.ENTITY_BLAZE_SHOOT, 0, false);
+                                    }
+                                    if (gear == 3) {
+                                        p.sendActionBar(Component.text("★ GEAR 3: GOMU GOMU NO GIGANT PISTOL!", NamedTextColor.GOLD));
+                                        return SkillEffects.fireBeam(plugin, p, prof, 19, 2.5, 12.5, 1.5,
+                                                Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE, 0, false,
+                                                new PotionEffect(PotionEffectType.SLOWNESS, 50, 2));
+                                    }
+                                    if (gear == 4) {
+                                        if (prof.isGomuSnakeman()) {
+                                            p.sendActionBar(Component.text("★ GEAR 4 SNAKEMAN: GOMU GOMU NO CULVERIN!", NamedTextColor.DARK_RED));
+                                            return SkillEffects.fireBeam(plugin, p, prof, 24, 1.8, 12.0, 1.25,
+                                                    Particle.DUST, Color.fromRGB(220, 25, 45), Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
+                                                    new PotionEffect(PotionEffectType.WEAKNESS, 50, 1));
+                                        }
+                                        p.sendActionBar(Component.text("★ GEAR 4 BOUNDMAN: GOMU GOMU NO KONG GUN!", NamedTextColor.DARK_RED));
+                                        return SkillEffects.fireBeam(plugin, p, prof, 22, 2.6, 13.5, 1.7,
+                                                Particle.SONIC_BOOM, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
+                                                new PotionEffect(PotionEffectType.SLOWNESS, 60, 2));
+                                    }
+                                    if (gear == 5) {
+                                        p.sendActionBar(Component.text("☀ GEAR 5 NIKA: GOMU GOMU NO DAWN PISTOL!", NamedTextColor.WHITE));
+                                        return SkillEffects.fireBeam(plugin, p, prof, 24, 2.5, 14.5, 1.65,
+                                                Particle.END_ROD, null, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0, true,
+                                                new PotionEffect(PotionEffectType.SLOWNESS, 60, 2));
+                                    }
+                                    return SkillEffects.fireBeam(plugin, p, prof, 16, 1.5, 8.5, 1.05,
+                                            Particle.CLOUD, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0, false);
+                                }),
+                        // Slot 1 (Lv.0) — Gear 1: Gatling (tự động nâng cấp theo Gear 1/2/3/4/5!)
+                        new SimpleSkill("gomu_gatling", "Gear 1: Gomu Gomu no Gatling", "Tung 7 cú đấm cao su liên hoàn; tự nâng cấp theo Gear (Jet Gatling → Elephant Gatling → Kong Organ/Mamba → Dawn Gatling)!", 8, 26, Material.MAGMA_CREAM,
+                                (plugin, p, prof) -> {
+                                    int gear = prof.getActiveGomuGear();
+                                    if (gear == 2) {
+                                        p.sendActionBar(Component.text("★ GEAR 2: GOMU GOMU NO JET GATLING!", NamedTextColor.RED));
+                                        return SkillEffects.fireBarrage(plugin, p, prof, 9, 2, 16, 3.4,
+                                                Particle.DUST, Color.fromRGB(255, 120, 140), Sound.ENTITY_BLAZE_SHOOT);
+                                    }
+                                    if (gear == 3) {
+                                        p.sendActionBar(Component.text("★ GEAR 3: GOMU GOMU NO ELEPHANT GATLING!", NamedTextColor.GOLD));
+                                        return SkillEffects.fireBarrage(plugin, p, prof, 8, 3, 17, 4.4,
+                                                Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE,
+                                                new PotionEffect(PotionEffectType.SLOWNESS, 40, 1));
+                                    }
+                                    if (gear == 4) {
+                                        if (prof.isGomuSnakeman()) {
+                                            p.sendActionBar(Component.text("★ GEAR 4 SNAKEMAN: BLACK MAMBA!", NamedTextColor.DARK_RED));
+                                            return SkillEffects.fireBarrage(plugin, p, prof, 12, 1, 20, 3.6,
+                                                    Particle.DUST, Color.fromRGB(215, 25, 45), Sound.ENTITY_PLAYER_ATTACK_SWEEP);
+                                        }
+                                        p.sendActionBar(Component.text("★ GEAR 4 BOUNDMAN: KONG ORGAN!", NamedTextColor.DARK_RED));
+                                        return SkillEffects.fireBarrage(plugin, p, prof, 9, 2, 19, 4.6,
+                                                Particle.CRIT, null, Sound.ENTITY_WARDEN_SONIC_BOOM,
+                                                new PotionEffect(PotionEffectType.SLOWNESS, 45, 2));
+                                    }
+                                    if (gear == 5) {
+                                        p.sendActionBar(Component.text("☀ GEAR 5 NIKA: DAWN GATLING!", NamedTextColor.WHITE));
+                                        return SkillEffects.fireBarrage(plugin, p, prof, 11, 2, 22, 4.8,
+                                                Particle.END_ROD, null, Sound.ENTITY_LIGHTNING_BOLT_THUNDER,
+                                                new PotionEffect(PotionEffectType.WEAKNESS, 50, 1));
+                                    }
+                                    return SkillEffects.fireBarrage(plugin, p, prof, 7, 2, 12, 3.0,
+                                            Particle.CRIT, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP);
+                                }),
+                        // Slot 2 (Lv.1) — Gear 2
+                        new SimpleSkill("gomu_gear2", "Gear 2: Tăng Tốc Hơi Nước", "Kích hoạt Gear 2 trong 15 giây: toàn thân bốc hơi nước hồng 3D, Speed III + Strength II + giảm 20% hồi chiêu Gomu!", 14, 26, Material.REDSTONE,
+                                (plugin, p, prof) -> {
+                                    prof.activateGomuGear(2, 15_000L);
+                                    if (plugin.getVisualAuraManager() != null) {
+                                        plugin.getVisualAuraManager().updatePlayerScale(p, prof);
+                                    }
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 300, 2, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 300, 1, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 300, 1, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 300, 1, false, false));
+                                    SkillEffects.spawnRing(p.getWorld(), p.getLocation(), 2.8, 24, Particle.CLOUD, null);
+                                    SkillEffects.spawnFx(p.getWorld(), p.getLocation().add(0, 1.0, 0), Particle.DUST,
+                                            new Particle.DustOptions(Color.fromRGB(255, 115, 135), 1.5f), 32, 0.7, 0.9, 0.7, 0.04);
+                                    p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1.0f, 1.35f);
+                                    p.sendActionBar(Component.text("★ KÍCH HOẠT GEAR 2 (15s) — Giảm 20% hồi chiêu & Tăng tốc!", NamedTextColor.RED));
                                     return true;
                                 }),
-                        new SimpleSkill("gomu_redhawk", "Hỏa Ưng Quyền (Red Hawk)", "Lao vọt 11 block tung cú đấm Haki bốc cháy gây vụ nổ lửa.", 11, 32, Material.FIRE_CORAL,
-                                (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 11, false, 12.5,
-                                        Particle.FLAME, Sound.ENTITY_GENERIC_EXPLODE)),
-                        new SimpleSkill("gomu_bajrang", "Gear 5: Bajrang Gun (Nika)", "Giáng nắm đấm khổng lồ Thần Mặt Trời từ bầu trời nghiền nát khu vực.", 22, 52, Material.SUNFLOWER,
-                                (plugin, p, prof) -> SkillEffects.summonMeteor(plugin, p, prof, 1, 16.0, 7.5, Particle.CLOUD))
+                        // Slot 3 (Lv.2) — Gear 2: Red Hawk
+                        new SimpleSkill("gomu_redhawk", "Gear 2: Hỏa Ưng Quyền (Red Hawk)", "Lao vọt 12 block tung cú đấm Haki bốc cháy gây vụ nổ lửa đẩy bay kẻ địch.", 11, 32, Material.FIRE_CORAL,
+                                (plugin, p, prof) -> {
+                                    if (prof.getActiveGomuGear() < 2) {
+                                        prof.activateGomuGear(2, 6_000L);
+                                    }
+                                    return SkillEffects.dashOrBlink(plugin, p, prof, 12, false, 12.5,
+                                            Particle.FLAME, Sound.ENTITY_GENERIC_EXPLODE);
+                                }),
+                        // Slot 4 (Lv.3) — Gear 3: Bone Balloon + Elephant Gun
+                        new SimpleSkill("gomu_gear3", "Gear 3: Bóng Xương (Elephant Gun)", "Kích hoạt Gear 3 trong 12 giây: phồng cơ thể 1.28x bọc Haki đen-đỏ, Resistance II + Strength III & giáng Elephant Gun nghiền nát 7.5 block!", 16, 36, Material.ANVIL,
+                                (plugin, p, prof) -> {
+                                    prof.activateGomuGear(3, 12_000L);
+                                    if (plugin.getVisualAuraManager() != null) {
+                                        plugin.getVisualAuraManager().updatePlayerScale(p, prof);
+                                    }
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 240, 2, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 240, 1, false, false));
+                                    p.sendActionBar(Component.text("★ GEAR 3: ELEPHANT GUN (12s — Phồng Khổng Lồ 1.28x)!", NamedTextColor.GOLD));
+                                    return SkillEffects.areaWave(plugin, p, prof, 7.5, 13.5, 1.45,
+                                            Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE, 0, true,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 60, 2));
+                                }),
+                        // Slot 5 (Lv.4) — Gear 4: Boundman / Snakeman (Shift + Dùng để chuyển dạng)
+                        new SimpleSkill("gomu_gear4", "Gear 4: Boundman / Snakeman", "Kích hoạt Gear 4 trong 15 giây (Ngồi + Dùng để đổi Boundman ↔ Snakeman): phồng cơ bắp 1.38x bọc Haki đỏ-đen + mây hơi nước + bay 5s + phóng King Kong Gun / Python!", 20, 44, Material.NETHERITE_INGOT,
+                                (plugin, p, prof) -> {
+                                    boolean snakeman = p.isSneaking() ? prof.toggleGomuSnakeman() : prof.isGomuSnakeman();
+                                    prof.activateGomuGear(4, 15_000L);
+                                    if (plugin.getVisualAuraManager() != null) {
+                                        plugin.getVisualAuraManager().updatePlayerScale(p, prof);
+                                    }
+                                    SkillEffects.grantTemporaryFruitFlight(plugin, p, prof, 5_000L,
+                                            snakeman ? "GEAR 4: SNAKEMAN" : "GEAR 4: BOUNDMAN",
+                                            Particle.CLOUD, null, Sound.ENTITY_WARDEN_SONIC_BOOM);
+                                    if (snakeman) {
+                                        p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 300, 3, false, false));
+                                        p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 300, 2, false, false));
+                                        p.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 300, 2, false, false));
+                                        p.sendActionBar(Component.text("★ GEAR 4: SNAKEMAN (15s) — Tốc Độ Tối Thượng & Python! (Shift+Dùng để đổi Boundman)", NamedTextColor.RED));
+                                        return SkillEffects.fireBarrage(plugin, p, prof, 8, 2, 22, 4.2,
+                                                Particle.DUST, Color.fromRGB(220, 25, 45), Sound.ENTITY_WARDEN_SONIC_BOOM,
+                                                new PotionEffect(PotionEffectType.SLOWNESS, 50, 2));
+                                    }
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 300, 2, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 300, 2, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 300, 2, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 300, 1, false, false));
+                                    p.sendActionBar(Component.text("★ GEAR 4: BOUNDMAN (15s) — King Kong Gun! (Shift+Dùng để đổi Snakeman)", NamedTextColor.DARK_RED));
+                                    return SkillEffects.fireBeam(plugin, p, prof, 22, 2.8, 14.5, 1.75,
+                                            Particle.SONIC_BOOM, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 70, 3),
+                                            new PotionEffect(PotionEffectType.WEAKNESS, 60, 1));
+                                }),
+                        // Slot 6 (Lv.5) — Gear 5: Sun God Nika Awakening
+                        new SimpleSkill("gomu_gear5", "Gear 5: Thức Tỉnh Thần Mặt Trời Nika", "Thức Tỉnh Gear 5 trong 18 giây: dải mây trắng Hagoromo + tóc trắng + sét Nika 3D, bay mây 6s, Nhịp Trống Giải Phóng hồi máu/Stamina & giáng sét Dawn Whip!", 24, 48, Material.END_ROD,
+                                (plugin, p, prof) -> {
+                                    prof.activateGomuGear(5, 18_000L);
+                                    if (plugin.getVisualAuraManager() != null) {
+                                        plugin.getVisualAuraManager().updatePlayerScale(p, prof);
+                                    }
+                                    AttributeInstance maxHp = p.getAttribute(Attribute.MAX_HEALTH);
+                                    double cap = maxHp != null ? maxHp.getValue() : 20.0;
+                                    p.setHealth(Math.min(cap, p.getHealth() + 6.0));
+                                    prof.addStamina(25.0);
+                                    SkillEffects.grantTemporaryFruitFlight(plugin, p, prof, 6_000L, "GEAR 5: THẦN MẶT TRỜI NIKA",
+                                            Particle.CLOUD, null, Sound.UI_TOAST_CHALLENGE_COMPLETE);
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 360, 3, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 360, 3, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 360, 2, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 360, 3, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 360, 1, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 360, 2, false, false));
+                                    p.getWorld().strikeLightningEffect(p.getLocation());
+                                    p.sendActionBar(Component.text("☀ GEAR 5: THỨC TỈNH THẦN MẶT TRỜI NIKA (18s) — NHỊP TRỐNG GIẢI PHÓNG! ☀", NamedTextColor.WHITE));
+                                    return SkillEffects.areaWave(plugin, p, prof, 8.5, 14.0, 1.35,
+                                            Particle.END_ROD, null, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0, true,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 70, 2),
+                                            new PotionEffect(PotionEffectType.GLOWING, 100, 0));
+                                }),
+                        // Slot 7 (Lv.6) — Gear 5 Ultimate: Bajrang Gun
+                        new SimpleSkill("gomu_bajrang", "Gear 5: Bajrang Gun (Nika)", "Tuyệt kỹ tối thượng giáng nắm đấm khổng lồ Thần Mặt Trời Nika từ bầu trời nghiền nát 8.5 block (+30% uy lực khi đang bật Gear 5)!", 26, 54, Material.SUNFLOWER,
+                                (plugin, p, prof) -> {
+                                    double dmg = prof.getActiveGomuGear() == 5 ? 21.5 : 16.5;
+                                    p.sendActionBar(Component.text("☀ GOMU GOMU NO BAJRANG GUN! ☀", NamedTextColor.GOLD));
+                                    return SkillEffects.summonMeteor(plugin, p, prof, 1, dmg, 8.5, Particle.CLOUD);
+                                })
                 ));
     }
 
     private static DevilFruit createOpeOpe() {
         return new SimpleParamecia("ope_ope", "Ope Ope no Mi", "Trái Phẫu Thuật", "Trafalgar D. Water Law",
                 Material.HEART_OF_THE_SEA,
-                "Tạo không gian ROOM, hoán đổi vị trí Shambles và nhát đâm Gamma Knife xuyên giáp.",
+                "Bậc thầy không gian phẫu thuật ROOM: Khi ROOM đang kích hoạt tăng +20% sát thương & giảm 15% hồi chiêu Ope!",
                 List.of(
-                        new SimpleSkill("ope_room", "Không Gian ROOM", "Triển khai mái vòm cầu xanh lam 12 block trong 5 giây gây sát thương cắt.", 12, 26, Material.ENDER_PEARL,
-                                (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 12.0, 100, 3.0, 0.0,
-                                        Particle.DUST, Color.fromRGB(60, 195, 255), Sound.BLOCK_AMETHYST_BLOCK_CHIME,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 50, 1))),
                         new SimpleSkill("ope_shambles", "Hoán Đổi (Shambles)", "Hoán đổi tức thời vị trí với mục tiêu trong tầm nhìn.", 8, 22, Material.CHORUS_FRUIT,
                                 (plugin, p, prof) -> SkillEffects.shamblesSwap(plugin, p, prof, 18.0)),
-                        new SimpleSkill("ope_gamma", "Dao Xung Điện (Gamma Knife)", "Lao tới đâm nhát năng lượng xanh sát thương cực lớn.", 16, 40, Material.DIAMOND_SWORD,
-                                (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 10, false, 13.5,
-                                        Particle.ELECTRIC_SPARK, Sound.ENTITY_WARDEN_SONIC_BOOM,
-                                        new PotionEffect(PotionEffectType.WITHER, 80, 1))),
                         new SimpleSkill("ope_injection", "Mũi Tiêm Chấn Động (Injection Shot)", "Phóng lưỡi kiếm phẫu thuật xuyên thẳng 18 block kèm xung điện.", 9, 26, Material.TRIDENT,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.5, 11.0, 0.9,
                                         Particle.DUST, Color.fromRGB(80, 235, 210), Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
                                         new PotionEffect(PotionEffectType.WEAKNESS, 60, 1))),
+                        new SimpleSkill("ope_room", "Không Gian ROOM", "Triển khai mái vòm cầu xanh lam 12 block trong 6 giây gây sát thương cắt & cường hóa toàn bộ chiêu Ope!", 12, 26, Material.ENDER_PEARL,
+                                (plugin, p, prof) -> {
+                                    prof.activateOpeRoom(6_000L);
+                                    p.sendActionBar(Component.text("✦ ROOM! (+20% Sát thương & -15% Hồi chiêu Ope trong 6s)", NamedTextColor.AQUA));
+                                    return SkillEffects.castDomainDome(plugin, p, prof, 12.0, 120, 3.2, 0.0,
+                                            Particle.DUST, Color.fromRGB(60, 195, 255), Sound.BLOCK_AMETHYST_BLOCK_CHIME,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 50, 1));
+                                }),
+                        new SimpleSkill("ope_takt", "Phẫu Thuật Nâng Vật (Takt & Scan)", "Nhấc bổng mọi kẻ địch trong 10 block lên không trung rồi đập mạnh xuống đất + tự hồi 6 máu phẫu thuật!", 13, 32, Material.HEART_OF_THE_SEA,
+                                (plugin, p, prof) -> SkillEffects.castTaktLift(plugin, p, prof, 10.0, 11.5, 6.0)),
+                        new SimpleSkill("ope_gamma", "Dao Xung Điện (Gamma Knife)", "Lao tới đâm nhát năng lượng xanh sát thương cực lớn.", 16, 40, Material.DIAMOND_SWORD,
+                                (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 10, false, 13.5,
+                                        Particle.ELECTRIC_SPARK, Sound.ENTITY_WARDEN_SONIC_BOOM,
+                                        new PotionEffect(PotionEffectType.WITHER, 80, 1))),
                         new SimpleSkill("ope_puncture", "Thức Tỉnh: Puncture Wille", "Giáng cột sóng không gian xuyên đất trời oanh tạc diện rộng.", 20, 48, Material.BEACON,
                                 (plugin, p, prof) -> SkillEffects.castOrbitalStrike(plugin, p, prof, 1, 0.5, 15.5,
                                         Particle.DUST, Color.fromRGB(70, 200, 255), Sound.ENTITY_WARDEN_SONIC_BOOM, true, 0,
@@ -2025,17 +2555,12 @@ public final class ParameciaFruits {
     private static DevilFruit createGuraGura() {
         return new SimpleParamecia("gura_gura", "Gura Gura no Mi", "Trái Chấn Động", "Edward Newgate (Râu Trắng)",
                 Material.NETHER_STAR,
-                "Tạo sóng chấn động phá vỡ không gian với sức công phá cực đại.",
+                "Trái Paramecia công phá mạnh nhất: 25% đòn đánh thường tạo sóng chấn động nhỏ lan 3 block quanh mục tiêu!",
                 List.of(
                         new SimpleSkill("gura_punch", "Đấm Nứt Không Gian", "Đấm vỡ không khí tạo sóng chấn động tầm 14 block.", 8, 28, Material.QUARTZ,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 14, 2.5, 11.5, 1.35,
                                         Particle.SONIC_BOOM, null, Sound.BLOCK_GLASS_BREAK, 0, false,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 50, 2))),
-                        new SimpleSkill("gura_seaquake", "Đại Chấn Động (Seaquake)", "Gây địa chấn 10 block hất tung toàn bộ kẻ địch.", 18, 48, Material.ECHO_SHARD,
-                                (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 10.0, 14.5, 1.25,
-                                        Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE, 0, true,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 80, 3),
-                                        new PotionEffect(PotionEffectType.WEAKNESS, 80, 1))),
                         new SimpleSkill("gura_helm", "Chấn Động Bọc Quyền (Kabutowari)", "Tạo vùng chấn động liên hoàn 7 block rung chuyển mặt đất.", 13, 34, Material.COBBLESTONE,
                                 (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 7.0, 80, 3.8, 0.0,
                                         Particle.CLOUD, null, Sound.BLOCK_GLASS_BREAK,
@@ -2043,14 +2568,25 @@ public final class ParameciaFruits {
                         new SimpleSkill("gura_tsunami", "Sóng Thần Chấn Hải (Tsunami)", "Phóng cơn sóng chấn động khổng lồ cuốn phăng 20 block phía trước.", 16, 42, Material.PRISMARINE_CRYSTALS,
                                 (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 20, 95, 13.5, 1.4,
                                         Particle.DUST, Color.fromRGB(140, 225, 255), Sound.ENTITY_GENERIC_EXPLODE, 0,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2)))
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2))),
+                        new SimpleSkill("gura_seaquake", "Đại Chấn Động (Seaquake)", "Gây địa chấn 10 block hất tung toàn bộ kẻ địch.", 18, 48, Material.ECHO_SHARD,
+                                (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 10.0, 14.5, 1.25,
+                                        Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE, 0, true,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 80, 3),
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 80, 1))),
+                        new SimpleSkill("gura_aircrack", "Nứt Vỡ Bầu Trời (Heaven & Earth)", "Chấn nghiêng cả không gian 12 block hất văng toàn bộ mục tiêu lên không trung kèm mù & choáng nặng!", 22, 52, Material.NETHER_STAR,
+                                (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 12.0, 15.5, 1.55,
+                                        Particle.SONIC_BOOM, null, Sound.BLOCK_GLASS_BREAK, 0, true,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 90, 4),
+                                        new PotionEffect(PotionEffectType.BLINDNESS, 60, 0),
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 80, 1)))
                 ));
     }
 
     private static DevilFruit createItoIto() {
         return new SimpleParamecia("ito_ito", "Ito Ito no Mi", "Trái Tơ", "Donquixote Doflamingo",
                 Material.STRING,
-                "Điều khiển tơ siêu sắc để chém tầm xa, đu tơ trên không và khống chế diện rộng.",
+                "Điều khiển tơ siêu sắc: Miễn nhiễm sát thương rơi khi đu tơ trên không & tự khâu nội tạng chữa thương bằng Thức Tỉnh!",
                 List.of(
                         new SimpleSkill("ito_fivecolor", "Tơ Ngũ Sắc (Goshikito)", "Quất cánh cung 5 sợi tơ siêu sắc chém xuyên 18 block.", 6, 22, Material.STRING,
                                 (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 18, 65, 10.0, 0.65,
@@ -2058,45 +2594,69 @@ public final class ParameciaFruits {
                         new SimpleSkill("ito_skywalk", "Đu Tơ Trên Mây", "Bắn tơ móc lên không trung phóng bản thân về trước.", 7, 18, Material.COBWEB,
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 12, false, 0,
                                         Particle.CLOUD, Sound.ENTITY_PHANTOM_FLAP)),
+                        new SimpleSkill("ito_overheat", "Roi Tơ Quá Nhiệt (Overheat)", "Quất roi tơ rực cháy tầm xa 24 block thiêu đốt kẻ địch.", 10, 30, Material.LEAD,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 24, 1.5, 12.0, 0.9,
+                                        Particle.FLAME, null, Sound.ENTITY_BLAZE_SHOOT, 100, false)),
                         new SimpleSkill("ito_birdcage", "Lồng Chim (Torikago)", "Triển khai mái vòm lưới tơ 8 block trói chặt và cắt liên tục.", 16, 38, Material.WHITE_WOOL,
                                 (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 8.0, 100, 3.8, 0.18,
                                         Particle.CRIT, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 70, 4))),
-                        new SimpleSkill("ito_overheat", "Roi Tơ Quá Nhiệt (Overheat)", "Quất roi tơ rực cháy tầm xa 24 block thiêu đốt kẻ địch.", 10, 30, Material.LEAD,
-                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 24, 1.5, 12.0, 0.9,
-                                        Particle.FLAME, null, Sound.ENTITY_BLAZE_SHOOT, 100, false))
+                        new SimpleSkill("ito_awakening", "Thức Tỉnh: Thập Lục Thần Tơ (God Thread)", "Triệu hồi 6 mũi tơ khổng lồ oanh tạc khu vực ngắm đồng thời tự khâu nội tạng hồi ngay 5 máu!", 19, 44, Material.END_ROD,
+                                (plugin, p, prof) -> {
+                                    AttributeInstance maxHp = p.getAttribute(Attribute.MAX_HEALTH);
+                                    double cap = maxHp != null ? maxHp.getValue() : 20.0;
+                                    p.setHealth(Math.min(cap, p.getHealth() + 5.0));
+                                    p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 1.7, 0), 6, 0.4, 0.3, 0.4, 0.02);
+                                    return SkillEffects.castOrbitalStrike(plugin, p, prof, 6, 5.0, 10.5,
+                                            Particle.SWEEP_ATTACK, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP, false, 0,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 60, 2));
+                                })
                 ));
     }
 
     private static DevilFruit createZushiZushi() {
         return new SimpleParamecia("zushi_zushi", "Zushi Zushi no Mi", "Trái Trọng Lực", "Issho (Fujitora)",
                 Material.AMETHYST_SHARD,
-                "Thao túng trường trọng lực ghim chặt đối thủ và gọi thiên thạch từ vũ trụ.",
+                "Thao túng trường trọng lực: Giảm 50% sát thương rơi, bay lượn bằng trọng lực và kéo thiên thạch từ vũ trụ.",
                 List.of(
                         new SimpleSkill("zushi_press", "Đè Trọng Lực (Gravity Press)", "Ép trọng lực cực đại ghim kẻ địch xuống đất.", 9, 26, Material.AMETHYST_SHARD,
                                 (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 8.0, 9.5, 0.05,
                                         Particle.PORTAL, null, Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 90, 4),
                                         new PotionEffect(PotionEffectType.WEAKNESS, 90, 1))),
-                        new SimpleSkill("zushi_meteor", "Gọi Thiên Thạch (Meteor)", "Kéo thiên thạch rực lửa giáng thẳng xuống điểm ngắm.", 20, 48, Material.MAGMA_BLOCK,
-                                (plugin, p, prof) -> SkillEffects.summonMeteor(plugin, p, prof, 1, 15.0, 7.0, Particle.FLAME)),
                         new SimpleSkill("zushi_ragingtiger", "Mãnh Hổ Trọng Lực (Moko)", "Vung làn sóng trọng lực tím ngang đẩy văng đối thủ trong 20 block.", 10, 28, Material.AMETHYST_SHARD,
                                 (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 20, 80, 11.5, 1.45,
                                         Particle.DUST, Color.fromRGB(160, 75, 255), Sound.ENTITY_WARDEN_SONIC_BOOM, 0,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 50, 2))),
+                        new SimpleSkill("zushi_float", "Phi Hành Trọng Lực (Gravity Flight)", "Tạo trường trọng lực nâng bản thân bay tự do 7 giây đồng thời hất tung kẻ địch xung quanh!", 15, 30, Material.CHORUS_FRUIT,
+                                (plugin, p, prof) -> {
+                                    SkillEffects.areaWave(plugin, p, prof, 6.5, 8.0, 0.7,
+                                            Particle.PORTAL, Color.fromRGB(165, 85, 255), Sound.ENTITY_WARDEN_SONIC_BOOM, 0, true,
+                                            new PotionEffect(PotionEffectType.LEVITATION, 40, 1));
+                                    return SkillEffects.grantTemporaryFruitFlight(plugin, p, prof, 7_000L, "PHI HÀNH TRỌNG LỰC",
+                                            Particle.DUST, Color.fromRGB(165, 85, 255), Sound.BLOCK_BEACON_ACTIVATE);
+                                }),
                         new SimpleSkill("zushi_gravwell", "Vực Sâu Trọng Lực (Gravity Well)", "Triển khai trường trọng lực 9 block trong 5 giây đè bẹp kẻ địch.", 16, 38, Material.RESPAWN_ANCHOR,
                                 (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 9.0, 100, 3.6, 0.25,
                                         Particle.PORTAL, null, Sound.ENTITY_WARDEN_SONIC_BOOM,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 80, 4),
-                                        new PotionEffect(PotionEffectType.WEAKNESS, 80, 1)))
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 80, 1))),
+                        new SimpleSkill("zushi_meteor", "Gọi Thiên Thạch (Meteor)", "Kéo thiên thạch rực lửa giáng thẳng xuống điểm ngắm.", 20, 48, Material.MAGMA_BLOCK,
+                                (plugin, p, prof) -> SkillEffects.summonMeteor(plugin, p, prof, 1, 15.0, 7.0, Particle.FLAME))
                 ));
     }
 
     private static DevilFruit createMochiMochi() {
         return new SimpleParamecia("mochi_mochi", "Mochi Mochi no Mi (Đặc biệt)", "Trái Bánh Dày", "Charlotte Katakuri",
                 Material.SUGAR,
-                "Paramecia Đặc biệt: Liên hoàn quyền Mochi, trói dính và né đòn linh hoạt.",
+                "Paramecia Đặc biệt: Khi bật Haki Quan Sát có thêm 18% xác suất tự tách cơ thể Mochi né đòn vật lý miễn phí!",
                 List.of(
+                        new SimpleSkill("mochi_dodge", "Lách Mochi Tức Thời", "Biến dạng cơ thể lướt né nhanh 8 block.", 6, 16, Material.FEATHER,
+                                (plugin, p, prof) -> {
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 50, 1));
+                                    return SkillEffects.dashOrBlink(plugin, p, prof, 8, true, 0,
+                                            Particle.CLOUD, Sound.ENTITY_SLIME_SQUISH);
+                                }),
                         new SimpleSkill("mochi_barrage", "Liên Hoàn Quyền Mochi", "Xả 6 cú đấm mochi tầm xa liên tiếp.", 7, 24, Material.SUGAR,
                                 (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 6, 3, 14, 3.3,
                                         Particle.CLOUD, null, Sound.ENTITY_SLIME_SQUISH)),
@@ -2104,23 +2664,21 @@ public final class ParameciaFruits {
                                 (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 7.0, 7.5, 0.1,
                                         Particle.ITEM_SLIME, null, Sound.ENTITY_SLIME_SQUISH, 0, false,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 70, 5))),
-                        new SimpleSkill("mochi_dodge", "Lách Mochi Tức Thời", "Biến dạng cơ thể lướt né nhanh 8 block.", 6, 16, Material.FEATHER,
-                                (plugin, p, prof) -> {
-                                    p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 50, 1));
-                                    return SkillEffects.dashOrBlink(plugin, p, prof, 8, true, 0,
-                                            Particle.CLOUD, Sound.ENTITY_SLIME_SQUISH);
-                                }),
                         new SimpleSkill("mochi_buzzcut", "Cắt Mochi Bọc Haki (Buzz Cut)", "Xoáy tròn bánh xe mochi bọc Haki lao tới nghiền nát mục tiêu.", 13, 34, Material.SLIME_BLOCK,
                                 (plugin, p, prof) -> SkillEffects.fireSpiralVortex(plugin, p, prof, 16, 2.2, 13.0, 0.65,
                                         Particle.DUST, Color.fromRGB(235, 225, 240), Sound.ENTITY_SLIME_SQUISH, 0,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 3)))
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 3))),
+                        new SimpleSkill("mochi_awakening", "Thức Tỉnh: Vô Song Bánh Dày (Peerless Donuts)", "Triệu hồi vòng bánh mochi nổi không trung xả liên hoàn 8 nắm đấm bọc Haki cực uy lực!", 17, 42, Material.NETHERITE_INGOT,
+                                (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 8, 2, 20, 4.4,
+                                        Particle.DUST, Color.fromRGB(235, 220, 245), Sound.ENTITY_WARDEN_SONIC_BOOM,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 50, 2)))
                 ));
     }
 
     private static DevilFruit createNikyuNikyu() {
         return new SimpleParamecia("nikyu_nikyu", "Nikyu Nikyu no Mi", "Trái Đệm Chân Gấu", "Bartholomew Kuma",
                 Material.PINK_DYE,
-                "Đệm chân gấu đẩy lùi không khí và mục tiêu ở tốc độ siêu thanh.",
+                "Đệm chân gấu: Phản 20% sát thương cận chiến & đẩy nhẹ kẻ đánh mình + Bong Bóng Đau Đớn tự chữa lành!",
                 List.of(
                         new SimpleSkill("nikyu_padcannon", "Đạn Áp Suất (Pad Cannon)", "Bắn sóng áp suất tầm xa 20 block hất văng mạnh.", 5, 20, Material.PINK_DYE,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 20, 1.6, 9.0, 1.35,
@@ -2128,69 +2686,103 @@ public final class ParameciaFruits {
                         new SimpleSkill("nikyu_repel", "Đẩy Lùi Ánh Sáng", "Dịch chuyển chớp nhoáng 14 block kèm đẩy văng kẻ địch.", 9, 22, Material.WIND_CHARGE,
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 14, true, 6.5,
                                         Particle.CLOUD, Sound.ENTITY_ENDERMAN_TELEPORT)),
-                        new SimpleSkill("nikyu_ursus", "Bom Khí (Ursus Shock)", "Kích nổ sóng áp suất bán kính 10 block cực uy lực.", 19, 46, Material.END_CRYSTAL,
-                                (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 10.0, 14.5, 1.45,
-                                        Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE, 0, true)),
                         new SimpleSkill("nikyu_tsuppari", "Liên Pháo Đệm Thịt (Tsuppari)", "Xả liên hoàn 7 đợt sóng áp suất chân gấu áp đảo đối thủ.", 10, 28, Material.QUARTZ,
                                 (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 7, 2, 18, 3.4,
-                                        Particle.CLOUD, null, Sound.ENTITY_WARDEN_SONIC_BOOM))
+                                        Particle.CLOUD, null, Sound.ENTITY_WARDEN_SONIC_BOOM)),
+                        new SimpleSkill("nikyu_painbubble", "Bong Bóng Đau Đớn (Pain Repel)", "Đẩy thương tích ra ngoài hồi ngay 10 máu + xóa hiệu ứng xấu rồi phóng bong bóng đau đớn nổ vào địch!", 16, 36, Material.HEART_OF_THE_SEA,
+                                (plugin, p, prof) -> SkillEffects.castPainBubble(plugin, p, prof, 10.0, 11.5)),
+                        new SimpleSkill("nikyu_ursus", "Bom Khí (Ursus Shock)", "Kích nổ sóng áp suất bán kính 10 block cực uy lực.", 19, 46, Material.END_CRYSTAL,
+                                (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 10.0, 14.5, 1.45,
+                                        Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE, 0, true))
                 ));
     }
 
     private static DevilFruit createBariBari() {
         return new SimpleParamecia("bari_bari", "Bari Bari no Mi", "Trái Kết Giới", "Bartolomeo",
                 Material.LIGHT_BLUE_STAINED_GLASS,
-                "Tạo khiên kết giới bất khả xâm phạm chống chịu cực mạnh.",
+                "Chuyên gia phòng thủ: Màng kết giới mỏng giảm 12% mọi sát thương vật lý nhận vào!",
                 List.of(
+                        new SimpleSkill("bari_pistol", "Kết Giới Quyền (Barrier Pistol)", "Bọc nắm đấm kết giới ngọc bích vung cú đấm xung kích cực mạnh.", 7, 22, Material.LIME_STAINED_GLASS,
+                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 13, 60, 11.5, 1.35,
+                                        Particle.DUST, Color.fromRGB(95, 240, 180), Sound.ITEM_SHIELD_BLOCK, 0)),
+                        new SimpleSkill("bari_crash", "Đập Kết Giới (Barrier Crash)", "Phóng tường kết giới đẩy ủi và nghiền nát kẻ địch.", 8, 24, Material.GLASS,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 16, 2.2, 10.5, 1.25,
+                                        Particle.DUST, Color.fromRGB(110, 235, 220), Sound.ITEM_SHIELD_BLOCK, 0, false)),
+                        new SimpleSkill("bari_stairs", "Bậc Thang Kết Giới (Barrier Vault)", "Tạo bệ kết giới phóng bản thân lao vọt 12 block lên không trung & nhận Absorption II trong 6 giây!", 10, 22, Material.LIGHT_BLUE_STAINED_GLASS,
+                                (plugin, p, prof) -> {
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 120, 1));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 100, 0));
+                                    return SkillEffects.dashOrBlink(plugin, p, prof, 12, false, 6.0,
+                                            Particle.END_ROD, Sound.ITEM_SHIELD_BLOCK);
+                                }),
                         new SimpleSkill("bari_shield", "Khiên Kết Giới", "Bọc quả cầu kết giới (Resistance IV) 4.5 giây và phản đẩy kẻ địch gần.", 14, 28, Material.SHIELD,
                                 (plugin, p, prof) -> SkillEffects.castDefenseShield(plugin, p, prof, 90, 4.5, 4.0,
                                         Particle.DUST, Color.fromRGB(115, 245, 205), Sound.ITEM_SHIELD_BLOCK,
                                         new PotionEffect(PotionEffectType.RESISTANCE, 90, 3))),
-                        new SimpleSkill("bari_crash", "Đập Kết Giới (Barrier Crash)", "Phóng tường kết giới đẩy ủi và nghiền nát kẻ địch.", 8, 24, Material.GLASS,
-                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 16, 2.2, 10.5, 1.25,
-                                        Particle.DUST, Color.fromRGB(110, 235, 220), Sound.ITEM_SHIELD_BLOCK, 0, false)),
-                        new SimpleSkill("bari_pistol", "Kết Giới Quyền (Barrier Pistol)", "Bọc nắm đấm kết giới ngọc bích vung cú đấm xung kích cực mạnh.", 7, 22, Material.LIME_STAINED_GLASS,
-                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 13, 60, 11.5, 1.35,
-                                        Particle.DUST, Color.fromRGB(95, 240, 180), Sound.ITEM_SHIELD_BLOCK, 0))
+                        new SimpleSkill("bari_dome", "Lồng Kết Giới Nghiền Ép (Barrier Dome)", "Nhốt kẻ địch trong lồng kết giới ngọc bích 7.5 block ép sát gây sát thương nghiền nát liên tục!", 17, 38, Material.BEACON,
+                                (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 7.5, 100, 3.8, 0.35,
+                                        Particle.DUST, Color.fromRGB(90, 245, 200), Sound.ITEM_SHIELD_BLOCK,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 70, 4)))
                 ));
     }
 
     private static DevilFruit createDokuDoku() {
         return new SimpleParamecia("doku_doku", "Doku Doku no Mi", "Trái Độc Dược", "Magellan",
                 Material.FERMENTED_SPIDER_EYE,
-                "Miễn nhiễm hoàn toàn với hiệu ứng Độc (Poison) và Wither.",
+                "Miễn nhiễm hoàn toàn Độc (Poison) & Wither + Biến thân Ác Quỷ Độc Dược Venom Demon ăn mòn mọi thứ!",
                 List.of(
                         new SimpleSkill("doku_hydra", "Tam Đầu Xà Độc (Hydra)", "Phóng luồng độc tím xoắn ốc gây Poison II và Wither.", 7, 24, Material.FERMENTED_SPIDER_EYE,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 1.7, 9.0, 0.55,
                                         Particle.WITCH, null, Sound.ENTITY_WITHER_SHOOT, 0, false,
                                         new PotionEffect(PotionEffectType.POISON, 100, 1),
                                         new PotionEffect(PotionEffectType.WITHER, 60, 0))),
-                        new SimpleSkill("doku_venom", "Địa Ngục Độc (Venom Demon)", "Phun sóng độc bán kính 8 block rút máu liên tục.", 13, 34, Material.SPIDER_EYE,
-                                (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 8.0, 9.5, 0.3,
-                                        Particle.WITCH, null, Sound.ENTITY_SLIME_SQUISH, 0, false,
-                                        new PotionEffect(PotionEffectType.POISON, 120, 1),
-                                        new PotionEffect(PotionEffectType.WEAKNESS, 100, 1))),
                         new SimpleSkill("doku_chloroball", "Cầu Độc Cay Mắt (Chloro Ball)", "Xả 5 quả cầu khí độc liên hoàn làm mù và nhiễm độc.", 8, 22, Material.FERMENTED_SPIDER_EYE,
                                 (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 5, 3, 18, 3.4,
                                         Particle.WITCH, null, Sound.ENTITY_SLIME_SQUISH,
                                         new PotionEffect(PotionEffectType.POISON, 80, 1),
                                         new PotionEffect(PotionEffectType.BLINDNESS, 40, 0))),
-                        new SimpleSkill("doku_swamp", "Đầm Lầy Độc Tố (Venom Road)", "Triển khai mái vòm đầm lầy độc 8 block ăn mòn liên tục kẻ địch.", 16, 38, Material.SLIME_BALL,
+                        new SimpleSkill("doku_venom", "Địa Ngục Độc (Venom Road)", "Phun sóng độc bán kính 8 block rút máu liên tục.", 13, 34, Material.SPIDER_EYE,
+                                (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 8.0, 9.5, 0.3,
+                                        Particle.WITCH, null, Sound.ENTITY_SLIME_SQUISH, 0, false,
+                                        new PotionEffect(PotionEffectType.POISON, 120, 1),
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 100, 1))),
+                        new SimpleSkill("doku_swamp", "Đầm Lầy Độc Tố (Venom Swamp)", "Triển khai mái vòm đầm lầy độc 8 block ăn mòn liên tục kẻ địch.", 16, 38, Material.SLIME_BALL,
                                 (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 8.0, 100, 3.5, 0.0,
                                         Particle.WITCH, null, Sound.ENTITY_SLIME_SQUISH,
                                         new PotionEffect(PotionEffectType.POISON, 90, 1),
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2)))
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 60, 2))),
+                        new SimpleSkill("doku_demonform", "Ác Quỷ Độc Dược (Venom Demon)", "Hóa thân Khổng Lồ Độc Đỏ 14 giây (scale 1.42x + hào quang độc 3D + Resistance II + Strength II + hào quang ăn mòn Poison II & Wither)!", 21, 46, Material.WITHER_SKELETON_SKULL,
+                                (plugin, p, prof) -> SkillEffects.activateFruitFormWithVisual(plugin, p, prof,
+                                        "doku_demon", 14_000L, "ÁC QUỶ ĐỘC DƯỢC (VENOM DEMON)",
+                                        Particle.WITCH, Color.fromRGB(185, 25, 65), Sound.ENTITY_WITHER_SPAWN,
+                                        7.5, 12.0,
+                                        new PotionEffect(PotionEffectType.RESISTANCE, 280, 1, false, false),
+                                        new PotionEffect(PotionEffectType.STRENGTH, 280, 1, false, false),
+                                        new PotionEffect(PotionEffectType.SPEED, 280, 0, false, false)))
                 ));
     }
 
     private static DevilFruit createBomuBomu() {
         return new SimpleParamecia("bomu_bomu", "Bomu Bomu no Mi", "Trái Bom", "Gem (Mr. 5)",
                 Material.GUNPOWDER,
-                "Miễn nhiễm hoàn toàn với sát thương từ mọi vụ nổ (TNT, Creeper, chiêu nổ).",
+                "Miễn nhiễm hoàn toàn với mọi vụ nổ (TNT, Creeper, chiêu nổ) + 25% đòn đánh thường phát nổ nhỏ (+3 sát thương)!",
                 List.of(
                         new SimpleSkill("bomu_breath", "Đạn Bom Hơi Thở", "Bắn tia kích nổ (không phá block) tầm 18 block.", 6, 22, Material.GUNPOWDER,
                                 (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 2.0, 10.0, 1.0,
                                         Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE, 40, false)),
+                        new SimpleSkill("bomu_nosecannon", "Liên Pháo Đạn Nổ (Nose Cannon)", "Xả liên hoàn 6 viên đạn kích nổ tầm xa 20 block oanh tạc mục tiêu!", 8, 24, Material.FIRE_CHARGE,
+                                (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 6, 3, 20, 3.8,
+                                        Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE)),
+                        new SimpleSkill("bomu_jetblast", "Bộc Phá Phản Lực (Blast Jump)", "Kích nổ dưới chân phóng bản thân vọt lên 14 block đồng thời hất tung kẻ địch xung quanh!", 10, 24, Material.BLAZE_POWDER,
+                                (plugin, p, prof) -> {
+                                    SkillEffects.areaWave(plugin, p, prof, 5.5, 9.0, 1.15,
+                                            Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE, 40, true);
+                                    Vector launch = p.getEyeLocation().getDirection().normalize().multiply(1.55);
+                                    launch.setY(Math.max(0.95, launch.getY() + 0.55));
+                                    p.setVelocity(launch);
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 70, 0));
+                                    return true;
+                                }),
                         new SimpleSkill("bomu_kick", "Bộc Phá Toàn Thân", "Kích nổ sóng xung kích quanh người bán kính 7 block.", 13, 34, Material.TNT,
                                 (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 7.0, 12.5, 1.3,
                                         Particle.EXPLOSION, null, Sound.ENTITY_GENERIC_EXPLODE, 60, true)),
@@ -2203,13 +2795,8 @@ public final class ParameciaFruits {
     private static DevilFruit createMeroMero() {
         return new SimpleParamecia("mero_mero", "Mero Mero no Mi", "Trái Mê Hoặc", "Boa Hancock",
                 Material.ROSE_BUSH,
-                "Chuyên gia khống chế hóa đá làm bất động đối thủ.",
+                "Khống chế hóa đá cực mạnh trong giao tranh PvP và PvE với hàng loạt chiêu hóa đá đơn & diện rộng.",
                 List.of(
-                        new SimpleSkill("mero_mellow", "Tia Hóa Đá (Mero Mellow)", "Bắn chùm tia trái tim hóa đá làm bất động 3.5 giây.", 11, 28, Material.RED_TULIP,
-                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 2.0, 8.0, 0.1,
-                                        Particle.HEART, null, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0, false,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 70, 5),
-                                        new PotionEffect(PotionEffectType.WEAKNESS, 70, 2))),
                         new SimpleSkill("mero_arrow", "Mũi Tên Nô Lệ (Slave Arrow)", "Xả loạt 6 mũi tên hồng xuyên thấu tầm xa.", 7, 22, Material.ARROW,
                                 (plugin, p, prof) -> SkillEffects.fireBarrage(plugin, p, prof, 6, 3, 20, 3.4,
                                         Particle.DUST, Color.fromRGB(255, 105, 180), Sound.ENTITY_PLAYER_ATTACK_SWEEP,
@@ -2218,29 +2805,53 @@ public final class ParameciaFruits {
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 11, false, 11.0,
                                         Particle.HEART, Sound.BLOCK_AMETHYST_BLOCK_CHIME,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 70, 4),
-                                        new PotionEffect(PotionEffectType.WEAKNESS, 60, 1)))
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 60, 1))),
+                        new SimpleSkill("mero_pistol_kiss", "Nụ Hôn Đạn Trái Tim (Pistol Kiss)", "Bắn tia nụ hôn hồng siêu tốc 22 block gây sát thương chí mạng & hóa đá mục tiêu!", 10, 26, Material.PINK_DYE,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 22, 1.7, 11.5, 0.4,
+                                        Particle.HEART, null, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0, false,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 70, 4),
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 60, 1))),
+                        new SimpleSkill("mero_mellow", "Tia Hóa Đá (Mero Mellow)", "Bắn chùm tia trái tim hóa đá làm bất động 3.5 giây.", 11, 28, Material.RED_TULIP,
+                                (plugin, p, prof) -> SkillEffects.fireBeam(plugin, p, prof, 18, 2.0, 8.0, 0.1,
+                                        Particle.HEART, null, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0, false,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 70, 5),
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 70, 2))),
+                        new SimpleSkill("mero_domain", "Lãnh Địa Mê Hoặc (Empress Charm)", "Giải phóng trường hào quang Nữ Hoàng 8.5 block hóa đá toàn bộ kẻ địch xung quanh trong 4.5 giây!", 17, 40, Material.ROSE_BUSH,
+                                (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 8.5, 90, 4.0, 0.1,
+                                        Particle.HEART, Color.fromRGB(255, 115, 185), Sound.BLOCK_AMETHYST_BLOCK_CHIME,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 80, 5),
+                                        new PotionEffect(PotionEffectType.WEAKNESS, 80, 2)))
                 ));
     }
 
     private static DevilFruit createYomiYomi() {
         return new SimpleParamecia("yomi_yomi", "Yomi Yomi no Mi", "Trái Hồi Sinh", "Brook",
                 Material.SOUL_SAND,
-                "Nội tại Hồi Sinh Linh Hồn: Tự cứu sống 1 lần khi nhận đòn chí tử (hồi 50% máu, hồi chiêu 180s)!",
+                "Hồi Sinh Linh Hồn (tự cứu sống 1 lần khi nhận đòn chí tử, hồi 50% máu, hồi 180s) + Chạy Nhanh Trên Mặt Nước (Water Sprint)!",
                 List.of(
                         new SimpleSkill("yomi_soulsolid", "Nhát Chém Cõi Âm (Soul Solid)", "Lao lướt 10 block chém băng cõi âm làm chậm nặng.", 7, 24, Material.IRON_SWORD,
                                 (plugin, p, prof) -> SkillEffects.dashOrBlink(plugin, p, prof, 10, false, 10.5,
                                         Particle.SOUL_FIRE_FLAME, Sound.ENTITY_PLAYER_ATTACK_SWEEP,
                                         new PotionEffect(PotionEffectType.SLOWNESS, 70, 3))),
+                        new SimpleSkill("yomi_hanauta", "Ca Khúc Tam Bộ Trảm (Hanauta)", "Vung lưỡi kiếm linh hồn hình cánh cung chém xuyên 18 block.", 9, 26, Material.SOUL_TORCH,
+                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 18, 70, 11.5, 0.75,
+                                        Particle.SOUL_FIRE_FLAME, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0,
+                                        new PotionEffect(PotionEffectType.SLOWNESS, 70, 3))),
+                        new SimpleSkill("yomi_astral", "Xuất Hồn Xuyên Thấu (Soul Projection)", "Hóa linh hồn tàng hình 5 giây (Invisibility + Speed IV + Slow Falling) lướt qua kẻ địch đóng băng chúng!", 13, 28, Material.PHANTOM_MEMBRANE,
+                                (plugin, p, prof) -> {
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 100, 0, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 100, 3, false, false));
+                                    p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 100, 0, false, false));
+                                    return SkillEffects.dashOrBlink(plugin, p, prof, 13, false, 9.0,
+                                            Particle.SOUL_FIRE_FLAME, Sound.BLOCK_AMETHYST_BLOCK_CHIME,
+                                            new PotionEffect(PotionEffectType.SLOWNESS, 80, 3));
+                                }),
                         new SimpleSkill("yomi_lullaby", "Khúc Hồn Ca Cõi Âm", "Giải phóng sóng linh hồn ru ngủ kẻ địch trong 8 block.", 14, 32, Material.MUSIC_DISC_13,
                                 (plugin, p, prof) -> SkillEffects.areaWave(plugin, p, prof, 8.0, 8.5, 0.25,
                                         Particle.SOUL_FIRE_FLAME, null, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0, false,
                                         new PotionEffect(PotionEffectType.BLINDNESS, 70, 0),
                                         new PotionEffect(PotionEffectType.SLOWNESS, 80, 3),
                                         new PotionEffect(PotionEffectType.WEAKNESS, 80, 1))),
-                        new SimpleSkill("yomi_hanauta", "Ca Khúc Tam Bộ Trảm (Hanauta)", "Vung lưỡi kiếm linh hồn hình cánh cung chém xuyên 18 block.", 9, 26, Material.SOUL_TORCH,
-                                (plugin, p, prof) -> SkillEffects.fireSlashArc(plugin, p, prof, 18, 70, 11.5, 0.75,
-                                        Particle.SOUL_FIRE_FLAME, null, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0,
-                                        new PotionEffect(PotionEffectType.SLOWNESS, 70, 3))),
                         new SimpleSkill("yomi_soulking", "Hồn Vương Xuất Khiếu (Soul King)", "Triển khai lãnh địa linh hồn 8 block trong 5 giây làm tê cóng kẻ địch.", 16, 38, Material.SOUL_CAMPFIRE,
                                 (plugin, p, prof) -> SkillEffects.castDomainDome(plugin, p, prof, 8.0, 100, 3.5, 0.0,
                                         Particle.SOUL_FIRE_FLAME, null, Sound.BLOCK_AMETHYST_BLOCK_CHIME,
@@ -2274,6 +2885,8 @@ import com.onepiece.fruits.fruit.ZoanFruits;
 import com.onepiece.fruits.model.FruitRarity;
 import com.onepiece.fruits.model.HakiType;
 import com.onepiece.fruits.model.PlayerProfile;
+import com.onepiece.fruits.race.RaceProgress;
+import com.onepiece.fruits.race.RaceType;
 import com.onepiece.fruits.storage.SQLiteStorage;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -2403,8 +3016,12 @@ public final class FruitManager {
                             storage.saveProfileAsync(loaded);
                         }
                         profiles.put(player.getUniqueId(), loaded);
+                        if (plugin.getRaceManager() != null) {
+                            plugin.getRaceManager().loadAllProgressForPlayer(player.getUniqueId(), loaded.getRaceId());
+                        }
                         applyPhysicalStats(player, loaded);
                         syncPlayerPluginItems(player, loaded);
+                        promptRaceSelectionIfNeeded(player, loaded);
                     } else {
                         // Giai đoạn 1: Người chơi mới tự động nhận ngẫu nhiên 1 Trái (70% Thường / 25% Hiếm / 5% Huyền Thoại) ở Thông Thạo 0
                         DevilFruit picked = getWeightedRandomFruit();
@@ -2417,31 +3034,61 @@ public final class FruitManager {
                         );
                         profiles.put(player.getUniqueId(), created);
                         storage.saveProfileAsync(created);
+                        if (plugin.getRaceManager() != null) {
+                            plugin.getRaceManager().loadAllProgressForPlayer(player.getUniqueId(), created.getRaceId());
+                        }
                         applyPhysicalStats(player, created);
                         syncPlayerPluginItems(player, created);
                         announceFruitReceived(player, picked, true);
+                        promptRaceSelectionIfNeeded(player, created);
                     }
                 })
         );
     }
 
+    private void promptRaceSelectionIfNeeded(Player player, PlayerProfile profile) {
+        if (profile.hasChosenRace() && profile.hasRace()) {
+            return;
+        }
+        player.sendMessage(plugin.prefix().append(
+                Component.text("Bạn chưa chọn Chủng Tộc! Đang mở bảng chọn 1 trong 10 Chủng Tộc MIỄN PHÍ 1 LẦN (hoặc gõ /race bất cứ lúc nào).", NamedTextColor.GOLD)
+        ));
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (player.isOnline() && plugin.getRaceGUI() != null) {
+                PlayerProfile latest = profiles.get(player.getUniqueId());
+                if (latest != null && (!latest.hasChosenRace() || !latest.hasRace())) {
+                    plugin.getRaceGUI().openSelection(player, false);
+                }
+            }
+        }, 30L);
+    }
+
     /**
-     * Đồng bộ Thuộc Tính Thể Lực (Thể Chất -> Máu tối đa, Thể Lực -> Stamina tối đa).
+     * Đồng bộ Thuộc Tính Thể Lực (Thể Chất -> Máu tối đa, Thể Lực -> Stamina tối đa) & Chỉ số Chủng Tộc.
      */
     public void applyPhysicalStats(Player player, PlayerProfile profile) {
         double baseMaxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
         double targetMaxStamina = baseMaxStamina + (profile.getStaminaStat() * 15.0);
         profile.setMaxStamina(targetMaxStamina);
 
+        double raceHpMult = plugin.getRaceManager() != null
+                ? plugin.getRaceManager().getRaceMaxHealthMultiplier(profile)
+                : 1.0;
+
         AttributeInstance maxHpAttr = player.getAttribute(Attribute.MAX_HEALTH);
         if (maxHpAttr != null) {
-            double targetMaxHp = 20.0 + (profile.getVitality() * 2.0);
+            double targetMaxHp = Math.round((20.0 + (profile.getVitality() * 2.0)) * raceHpMult * 2.0) / 2.0;
             if (Math.abs(maxHpAttr.getBaseValue() - targetMaxHp) > 0.01) {
                 maxHpAttr.setBaseValue(targetMaxHp);
                 if (player.getHealth() > targetMaxHp) {
                     player.setHealth(targetMaxHp);
                 }
             }
+        }
+        if (plugin.getRaceManager() != null) {
+            plugin.getRaceManager().applyRaceAttributes(player, profile);
+        } else if (plugin.getVisualAuraManager() != null) {
+            plugin.getVisualAuraManager().updatePlayerScale(player, profile);
         }
     }
 
@@ -2603,6 +3250,22 @@ public final class FruitManager {
             }
         }
 
+        // Cấp các kỹ năng Chủng Tộc đã mở khóa theo bậc Tiến Hóa (I..IV) & Công tắc Flame Mode (Lunarian)
+        if (profile.hasRace() && plugin.getRaceManager() != null) {
+            RaceType race = RaceType.fromId(profile.getRaceId());
+            if (race != null) {
+                RaceProgress rp = plugin.getRaceManager().getRaceProgress(player.getUniqueId(), race.getId());
+                for (int slot = 1; slot <= 4; slot++) {
+                    if (rp.isSkillSlotUnlocked(slot)) {
+                        giveOrDropSafe(player, itemFactory.createRaceSkillItem(race, slot));
+                    }
+                }
+                if (race == RaceType.LUNARIAN) {
+                    giveOrDropSafe(player, itemFactory.createFlameModeToggleItem());
+                }
+            }
+        }
+
         if (plugin.getConfig().getBoolean("general.give-encyclopedia-book-on-join", true)) {
             giveOrDropSafe(player, itemFactory.createEncyclopediaBookItem());
         }
@@ -2647,6 +3310,9 @@ public final class FruitManager {
     }
 
     public void unloadAndSavePlayer(UUID uuid) {
+        if (plugin.getRaceManager() != null) {
+            plugin.getRaceManager().unloadPlayer(uuid);
+        }
         PlayerProfile profile = profiles.remove(uuid);
         if (profile != null) {
             storage.saveProfileAsync(profile);

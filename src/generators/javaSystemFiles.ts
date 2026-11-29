@@ -26,6 +26,7 @@ import com.onepiece.fruits.OnePiecePlugin;
 import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.fruit.Skill;
 import com.onepiece.fruits.model.HakiType;
+import com.onepiece.fruits.race.RaceType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -48,6 +49,8 @@ public final class ItemFactory {
     private final NamespacedKey keyItemRole;
     private final NamespacedKey keyLootRole;
     private final NamespacedKey keyWeaponType;
+    private final NamespacedKey keyRaceSkillSlot;
+    private final NamespacedKey keyRaceMaterialId;
 
     public ItemFactory(OnePiecePlugin plugin) {
         this.plugin = plugin;
@@ -57,6 +60,8 @@ public final class ItemFactory {
         this.keyItemRole = new NamespacedKey(plugin, "item_role");
         this.keyLootRole = new NamespacedKey(plugin, "loot_role");
         this.keyWeaponType = new NamespacedKey(plugin, "weapon_type");
+        this.keyRaceSkillSlot = new NamespacedKey(plugin, "race_skill_slot");
+        this.keyRaceMaterialId = new NamespacedKey(plugin, "race_material_id");
     }
 
     @SuppressWarnings("deprecation")
@@ -443,6 +448,148 @@ public final class ItemFactory {
         return item.getItemMeta().getPersistentDataContainer().get(keySkillId, PersistentDataType.STRING);
     }
 
+    /**
+     * Vật phẩm Kỹ Năng Chủng Tộc (slot 1..3 kỹ năng thường, slot 4 Thức Tỉnh) — soulbound chống rơi/dupe.
+     */
+    public ItemStack createRaceSkillItem(RaceType race, int slot) {
+        Material mat = switch (slot) {
+            case 1 -> Material.EMERALD;
+            case 2 -> Material.DIAMOND;
+            case 3 -> Material.AMETHYST_SHARD;
+            default -> Material.ECHO_SHARD;
+        };
+        String cmdKey = switch (slot) {
+            case 1 -> "race_skill_1";
+            case 2 -> "race_skill_2";
+            case 3 -> "race_skill_3";
+            default -> "race_awakening";
+        };
+        int fallbackCmd = switch (slot) {
+            case 1 -> 3301;
+            case 2 -> 3302;
+            case 3 -> 3303;
+            default -> 3304;
+        };
+        String prefix = slot == 4 ? "★ THỨC TỈNH: " : "[Tộc " + slot + "] ";
+        ItemStack item = new ItemStack(mat);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text(prefix + race.getSkillName(slot), slot == 4 ? NamedTextColor.GOLD : race.getColor(), TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Chủng Tộc: " + race.getViName() + " (" + race.getEnName() + ")", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text(race.getSkillDesc(slot), NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text(String.format("Hồi chiêu gốc: %.0fs (giảm thêm theo Race Mastery)", race.getSkillCooldown(slot)), NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để kích hoạt]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
+
+            int cmd = plugin.getConfig().getInt("custom-model-data.races." + cmdKey, fallbackCmd);
+            applyResourcePackModel(meta, cmd, cmdKey);
+
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyItemRole, PersistentDataType.STRING, "RACE_SKILL");
+            pdc.set(keyRaceSkillSlot, PersistentDataType.INTEGER, slot);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Công tắc chuyển đổi Flame Mode (Defense Mode <-> Speed Mode) cho Lunarian.
+     */
+    public ItemStack createFlameModeToggleItem() {
+        ItemStack item = new ItemStack(Material.BLAZE_POWDER);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Flame Mode: Phòng Thủ / Tốc Độ", NamedTextColor.RED, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Chuyển đổi trạng thái Ngọn Lửa Cổ Đại của Lunarian:", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("• Defense Mode: +20% Thủ, -10% Tốc độ (Lửa lưng bùng lớn)", NamedTextColor.GOLD)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("• Speed Mode: +15% Tốc độ, tắt giảm sát thương (Lửa thu nhỏ)", NamedTextColor.AQUA)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để chuyển Mode]", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+            int cmd = plugin.getConfig().getInt("custom-model-data.races.race_flame_toggle", 3307);
+            applyResourcePackModel(meta, cmd, "race_flame_toggle");
+            meta.getPersistentDataContainer().set(keyItemRole, PersistentDataType.STRING, "RACE_MODE");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Vé Đổi Chủng Tộc (Race Reroll Ticket) — mua ở /shop, sự kiện hoặc Admin cấp.
+     */
+    public ItemStack createRaceRerollTicketItem() {
+        ItemStack item = new ItemStack(Material.NAME_TAG);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Vé Đổi Chủng Tộc (Race Reroll Ticket)", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Cho phép chọn lại 1 trong 10 Chủng Tộc One Piece.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("✔ Giữ nguyên Mastery & tiến độ nhiệm vụ tộc cũ trong SQLite!", NamedTextColor.GREEN)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để mở bảng đổi tộc]", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+            int cmd = plugin.getConfig().getInt("custom-model-data.races.race_reroll_ticket", 3305);
+            applyResourcePackModel(meta, cmd, "race_reroll_ticket");
+            meta.getPersistentDataContainer().set(keyLootRole, PersistentDataType.STRING, "RACE_REROLL_TICKET");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Nguyên Liệu Tiến Hóa Chủng Tộc (Ocean Crystal, Electro Crystal, Flame Core, Cloud Fragment, ...).
+     */
+    public ItemStack createRaceMaterialItem(String materialId, String displayName, int amount) {
+        ItemStack item = new ItemStack(Material.QUARTZ, Math.max(1, Math.min(64, amount)));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text(displayName, NamedTextColor.AQUA, TextDecoration.BOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Nguyên liệu đặc thù dùng cho Nhiệm Vụ & Tiến Hóa Chủng Tộc.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Rơi từ quái vật, Boss Chủng Tộc & Daily Race Quest (/race).", NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+            int cmd = plugin.getConfig().getInt("custom-model-data.races.race_material", 3306);
+            applyResourcePackModel(meta, cmd, "race_material");
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyLootRole, PersistentDataType.STRING, "RACE_MATERIAL");
+            pdc.set(keyRaceMaterialId, PersistentDataType.STRING, materialId);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public int getRaceSkillSlot(ItemStack item) {
+        if (!isPluginProtectedItem(item)) return -1;
+        Integer slot = item.getItemMeta().getPersistentDataContainer().get(keyRaceSkillSlot, PersistentDataType.INTEGER);
+        return slot != null ? slot : -1;
+    }
+
+    public String getRaceMaterialId(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) return null;
+        return item.getItemMeta().getPersistentDataContainer().get(keyRaceMaterialId, PersistentDataType.STRING);
+    }
+
     public HakiType getHakiType(ItemStack item) {
         if (!isPluginProtectedItem(item)) return null;
         String raw = item.getItemMeta().getPersistentDataContainer().get(keyHakiType, PersistentDataType.STRING);
@@ -570,6 +717,7 @@ public final class HakiManager {
         double cd = plugin.getConfig().getDouble("haki.conqueror.cooldown-seconds", 45.0);
         double radius = plugin.getConfig().getDouble("haki.conqueror.radius", 12.0);
         profile.setCooldownSeconds("haki_conqueror", cd);
+        profile.setConquerorAuraUntilMs(System.currentTimeMillis() + 6_000L);
 
         Location center = player.getLocation();
         World world = player.getWorld();
@@ -644,14 +792,47 @@ public final class HakiManager {
         if (fruitManager.getFruit(profile.getFruitId()) != null) {
             status.append(" | TT.").append(profile.getFruitMastery());
         }
+        if (profile.hasRace()) {
+            com.onepiece.fruits.race.RaceType r = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+            if (r != null) {
+                status.append(" | [").append(r.getEnName()).append("]");
+            }
+        }
         if (profile.isArmamentActive()) status.append(" | [Vu Trang]");
         if (profile.isObservationActive()) status.append(" | [Quan Sat: ").append(profile.getObservationDodges()).append("]");
         if (profile.isZoanHybridActive()) status.append(" | [Ban Thu]");
+        if ("gomu_gomu".equalsIgnoreCase(profile.getFruitId()) && profile.getActiveGomuGear() >= 2) {
+            int g = profile.getActiveGomuGear();
+            String gTag = switch (g) {
+                case 2 -> "Gear 2";
+                case 3 -> "Gear 3";
+                case 4 -> profile.isGomuSnakeman() ? "Gear 4: Snakeman" : "Gear 4: Boundman";
+                case 5 -> "Gear 5: NIKA";
+                default -> "Gear " + g;
+            };
+            status.append(" | [").append(gTag).append("]");
+        }
+        String activeForm = profile.getActiveFruitForm();
+        if (!activeForm.isEmpty()) {
+            String formLabel = switch (activeForm) {
+                case "goro_amaru" -> "Amaru";
+                case "doku_demon" -> "Venom Demon";
+                case "yuki_monster" -> "Yeu Quai Tuyet";
+                case "gasu_shinokuni" -> "Shinokuni";
+                case "pika_lightform" -> "Quang Hoa";
+                case "neko_awakened", "giraffe_awakened" -> "Thuc Tinh";
+                case "seiryu_flame_dragon" -> "Hoa Long";
+                default -> activeForm;
+            };
+            status.append(" | [").append(formLabel).append("]");
+        }
         if (profile.isSubmergedInDeepWater()) status.append(" | [BI KHOA NUOC]");
 
         BossBar.Color barColor = profile.isSubmergedInDeepWater()
                 ? BossBar.Color.BLUE
-                : (profile.isArmamentActive() ? BossBar.Color.RED : BossBar.Color.YELLOW);
+                : (("gomu_gomu".equalsIgnoreCase(profile.getFruitId()) && profile.getActiveGomuGear() == 5)
+                        ? BossBar.Color.WHITE
+                        : (profile.isArmamentActive() ? BossBar.Color.RED : BossBar.Color.YELLOW));
 
         BossBar bar = staminaBars.computeIfAbsent(player.getUniqueId(), id -> {
             BossBar created = BossBar.bossBar(Component.text(status.toString()), (float) ratio, barColor, BossBar.Overlay.NOTCHED_10);
@@ -666,6 +847,9 @@ public final class HakiManager {
         // Radar Haki Quan Sát hiển thị khoảng cách kẻ địch gần nhất lên ActionBar (KHÔNG dùng Glowing vì Bedrock không thấy)
         if (profile.isObservationActive() && !profile.isSubmergedInDeepWater()) {
             double range = plugin.getConfig().getDouble("haki.observation.radar-range", 32.0);
+            if ("goro_goro".equalsIgnoreCase(profile.getFruitId())) {
+                range *= 1.5; // Mantra của Enel tăng +50% phạm vi Haki Quan Sát!
+            }
             LivingEntity nearest = null;
             double bestDistSq = range * range;
             Location loc = player.getLocation();
@@ -1101,6 +1285,10 @@ public final class PlayerLifecycleListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
+        if (profile != null && plugin.getRaceManager() != null) {
+            plugin.getRaceManager().disableTemporaryFlightSafe(player, profile);
+        }
         hakiManager.removeBossBar(player);
         if (plugin.getScoreboardManager() != null) {
             plugin.getScoreboardManager().removePlayer(player);
@@ -1129,15 +1317,23 @@ public final class PlayerLifecycleListener implements Listener {
     }
 
     /**
-     * Người chơi chết KHÔNG mất Trái Ác Quỷ, KHÔNG mất Haki, và toàn bộ Item Chiêu/Haki/Sách bị lọc khỏi drops.
+     * Người chơi chết KHÔNG mất Trái Ác Quỷ, KHÔNG mất Haki/Chủng Tộc, và toàn bộ Item Chiêu/Haki/Sách bị lọc khỏi drops.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
         event.getDrops().removeIf(itemFactory::isPluginProtectedItem);
-        PlayerProfile profile = fruitManager.getCachedProfile(event.getEntity().getUniqueId());
+        Player player = event.getEntity();
+        PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
         if (profile != null) {
             profile.setArmamentActive(false);
             profile.setZoanHybridActive(false);
+            profile.clearFruitFormStates();
+            if (plugin.getRaceManager() != null) {
+                plugin.getRaceManager().disableTemporaryFlightSafe(player, profile);
+            }
+            if (plugin.getVisualAuraManager() != null) {
+                plugin.getVisualAuraManager().updatePlayerScale(player, profile);
+            }
         }
     }
 
@@ -1373,6 +1569,11 @@ public final class SkillInteractListener implements Listener {
                         progressionManager.unlockConquerorFromScroll(player, profile, item);
                     }
                 }
+                case "RACE_REROLL_TICKET" -> {
+                    if (plugin.getRaceGUI() != null) {
+                        plugin.getRaceGUI().openSelection(player, true);
+                    }
+                }
                 default -> {
                 }
             }
@@ -1389,7 +1590,7 @@ public final class SkillInteractListener implements Listener {
             return;
         }
 
-        // 2. Xử lý vật phẩm soulbound (Chiêu, Haki, Sách, Đá Hải Lâu Creative)
+        // 2. Xử lý vật phẩm soulbound (Chiêu, Haki, Chủng Tộc, Sách, Đá Hải Lâu Creative)
         if (!itemFactory.isPluginProtectedItem(item)) {
             return;
         }
@@ -1408,6 +1609,17 @@ public final class SkillInteractListener implements Listener {
                 }
             }
             case "SKILL" -> handleFruitSkill(player, item);
+            case "RACE_SKILL" -> {
+                int slot = itemFactory.getRaceSkillSlot(item);
+                if (slot >= 1 && plugin.getRaceManager() != null) {
+                    plugin.getRaceManager().executeRaceSkill(player, slot);
+                }
+            }
+            case "RACE_MODE" -> {
+                if (plugin.getRaceManager() != null) {
+                    plugin.getRaceManager().toggleRaceMode(player);
+                }
+            }
             default -> {
             }
         }
@@ -1496,7 +1708,13 @@ public final class SkillInteractListener implements Listener {
         if (executed) {
             profile.consumeStamina(staminaCost);
             double baseCd = DevilFruit.getTierAdjustedBaseCooldown(skill, Math.max(0, skillIndex));
-            double effectiveCd = Math.max(0.8, baseCd * profile.getMasteryCooldownMultiplier());
+            double cdMult = profile.getMasteryCooldownMultiplier();
+            if ("gomu_gomu".equalsIgnoreCase(fruit.getId()) && profile.getActiveGomuGear() == 2) {
+                cdMult *= 0.80; // Gear 2 tăng tốc tuần hoàn: giảm thêm 20% hồi chiêu Gomu!
+            } else if ("ope_ope".equalsIgnoreCase(fruit.getId()) && profile.isOpeRoomActive()) {
+                cdMult *= 0.85; // Trong không gian ROOM: giảm thêm 15% hồi chiêu Ope!
+            }
+            double effectiveCd = Math.max(0.8, baseCd * cdMult);
             profile.setCooldownSeconds(skill.getId(), effectiveCd);
             if (plugin.getScoreboardManager() != null) {
                 plugin.getScoreboardManager().updatePlayer(player, profile);
@@ -1520,8 +1738,11 @@ import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ProgressionManager;
 import com.onepiece.fruits.manager.WeaponManager;
 import com.onepiece.fruits.model.PlayerProfile;
+import com.onepiece.fruits.race.RaceType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import com.onepiece.fruits.fruit.SkillEffects;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -1539,7 +1760,10 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.projectiles.ProjectileSource;
+import org.bukkit.util.Vector;
 
 public final class CombatListener implements Listener {
 
@@ -1602,6 +1826,96 @@ public final class CombatListener implements Listener {
             if (directMelee && event.getEntity() instanceof LivingEntity && !event.getEntity().equals(attacker)) {
                 progressionManager.recordMeleeDamage(attacker, attackerProfile, event.getDamage());
             }
+
+            // Nội tại & Buff tấn công của 10 Chủng Tộc
+            RaceType atkRace = RaceType.fromId(attackerProfile.getRaceId());
+            if (atkRace != null) {
+                double raceDmgMult = 1.0;
+                if (directMelee) {
+                    if (atkRace == RaceType.FISHMAN && attacker.isInWater()) {
+                        raceDmgMult *= 1.10;
+                    } else if (atkRace == RaceType.GIANT) {
+                        raceDmgMult *= attackerProfile.isTitanFormActive() ? 1.16 : 1.08;
+                    } else if (atkRace == RaceType.BUCCANEER) {
+                        raceDmgMult *= attackerProfile.isAncientBloodActive() ? 1.18 : 1.10;
+                    } else if (atkRace == RaceType.ONI) {
+                        raceDmgMult *= 1.08;
+                    }
+                }
+                if (attackerProfile.isAdaptationActive()) raceDmgMult *= 1.10;
+                if (attackerProfile.isLimitBreakActive()) raceDmgMult *= 1.10;
+                if (attackerProfile.isOniRageActive()) raceDmgMult *= 1.15;
+                if (attackerProfile.isAwakenedDemonActive()) raceDmgMult *= 1.10;
+                if (raceDmgMult > 1.0) {
+                    event.setDamage(event.getDamage() * raceDmgMult);
+                }
+
+                // Nội tại Electro Body của Tộc Mink: xác suất giật điện + làm chậm ngắn
+                if (atkRace == RaceType.MINK && directMelee && event.getEntity() instanceof LivingEntity target && !target.equals(attacker)) {
+                    double procChance = attackerProfile.isSulongActive() ? 0.38 : 0.22;
+                    if (Math.random() < procChance) {
+                        double electroBonus = attackerProfile.isSulongActive() ? 4.0 : 2.5;
+                        event.setDamage(event.getDamage() + electroBonus);
+                        target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 0));
+                        target.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, target.getLocation().add(0, 1.0, 0), 12, 0.35, 0.45, 0.35, 0.06, null, true);
+                        target.getWorld().playSound(target.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.35f, 1.85f);
+                    }
+                }
+                if (plugin.getRaceManager() != null && event.getEntity() instanceof LivingEntity && !event.getEntity().equals(attacker)) {
+                    plugin.getRaceManager().recordCombatDamageAndHit(attacker, attackerProfile, event.getDamage());
+                }
+            }
+
+            // Nội tại tấn công đặc trưng của các Trái Ác Quỷ (khi không bị khóa bởi nước / Yami)
+            if (directMelee && !attackerProfile.isSubmergedInDeepWater() && !attackerProfile.isFruitNullified()
+                    && event.getEntity() instanceof LivingEntity target && !target.equals(attacker)) {
+                String atkFruit = attackerProfile.getFruitId();
+                if ("gomu_gomu".equalsIgnoreCase(atkFruit)) {
+                    int g = attackerProfile.getActiveGomuGear();
+                    if (g == 2) event.setDamage(event.getDamage() * 1.12);
+                    else if (g == 3) {
+                        event.setDamage(event.getDamage() * 1.24);
+                        target.setVelocity(attacker.getLocation().getDirection().normalize().multiply(0.95).setY(0.35));
+                    } else if (g == 4) {
+                        event.setDamage(event.getDamage() * (attackerProfile.isGomuSnakeman() ? 1.22 : 1.30));
+                        if (!attackerProfile.isGomuSnakeman()) {
+                            target.setVelocity(attacker.getLocation().getDirection().normalize().multiply(1.15).setY(0.4));
+                        }
+                    } else if (g == 5) {
+                        event.setDamage(event.getDamage() * 1.38);
+                        target.setVelocity(attacker.getLocation().getDirection().normalize().multiply(1.25).setY(0.55));
+                        target.getWorld().spawnParticle(Particle.CLOUD, target.getLocation().add(0, 1, 0), 10, 0.35, 0.35, 0.35, 0.05, null, true);
+                    }
+                } else if ("mera_mera".equalsIgnoreCase(atkFruit) || "magu_magu".equalsIgnoreCase(atkFruit)) {
+                    target.setFireTicks(Math.max(target.getFireTicks(), "magu_magu".equalsIgnoreCase(atkFruit) ? 90 : 60));
+                } else if ("goro_goro".equalsIgnoreCase(atkFruit) && Math.random() < 0.25) {
+                    event.setDamage(event.getDamage() + 2.5);
+                    target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 35, 1));
+                    target.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, target.getLocation().add(0, 1, 0), 10, 0.35, 0.45, 0.35, 0.06, null, true);
+                } else if ("suna_suna".equalsIgnoreCase(atkFruit)) {
+                    Material below = attacker.getLocation().clone().add(0, -0.5, 0).getBlock().getType();
+                    if (below == Material.SAND || below == Material.RED_SAND || below == Material.SANDSTONE) {
+                        event.setDamage(event.getDamage() * 1.15);
+                    }
+                } else if ("yami_yami".equalsIgnoreCase(atkFruit)) {
+                    attackerProfile.addStamina(8.0);
+                    if (target instanceof Player vp) {
+                        PlayerProfile vpProf = fruitManager.getCachedProfile(vp.getUniqueId());
+                        if (vpProf != null) vpProf.nullifyFruitForSeconds(3);
+                    }
+                } else if ("gura_gura".equalsIgnoreCase(atkFruit) && Math.random() < 0.25) {
+                    event.setDamage(event.getDamage() + 3.0);
+                    target.getWorld().spawnParticle(Particle.EXPLOSION, target.getLocation().add(0, 1, 0), 1, 0.1, 0.1, 0.1, 0, null, true);
+                    target.getWorld().playSound(target.getLocation(), Sound.BLOCK_GLASS_BREAK, 0.65f, 0.75f);
+                    target.setVelocity(attacker.getLocation().getDirection().normalize().multiply(0.85).setY(0.32));
+                } else if ("bomu_bomu".equalsIgnoreCase(atkFruit) && Math.random() < 0.25) {
+                    event.setDamage(event.getDamage() + 3.0);
+                    target.getWorld().spawnParticle(Particle.EXPLOSION, target.getLocation().add(0, 1, 0), 1, 0.15, 0.15, 0.15, 0, null, true);
+                    target.getWorld().playSound(target.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.55f, 1.35f);
+                } else if ("yuki_yuki".equalsIgnoreCase(atkFruit) && "yuki_monster".equals(attackerProfile.getActiveFruitForm())) {
+                    target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 50, 2));
+                }
+            }
         }
 
         if (!(event.getEntity() instanceof Player defender)) {
@@ -1614,6 +1928,22 @@ public final class CombatListener implements Listener {
         if (hakiManager.tryObservationDodge(defender, defenderProfile)) {
             event.setCancelled(true);
             return;
+        }
+
+        // 1b. Kiểm tra tỷ lệ né đòn từ Chủng Tộc (Mink Sulong, Tộc Dài Body Control, Tộc Ba Mắt Mind Focus)
+        RaceType defRace = RaceType.fromId(defenderProfile.getRaceId());
+        if (defRace != null) {
+            double dodgeChance = 0.0;
+            if (defRace == RaceType.MINK && defenderProfile.isSulongActive()) dodgeChance += 0.18;
+            if (defRace == RaceType.LONG_TRIBE) dodgeChance += defenderProfile.isBodyControlActive() ? 0.18 : 0.06;
+            if (defRace == RaceType.THREE_EYE && defenderProfile.isMindFocusActive()) dodgeChance += 0.14;
+            if (dodgeChance > 0.0 && Math.random() < Math.min(0.35, dodgeChance)) {
+                event.setCancelled(true);
+                defender.getWorld().spawnParticle(Particle.CLOUD, defender.getLocation().add(0, 1.0, 0), 10, 0.35, 0.4, 0.35, 0.04, null, true);
+                defender.getWorld().playSound(defender.getLocation(), Sound.ENTITY_PHANTOM_FLAP, 0.7f, 1.55f);
+                defender.sendActionBar(Component.text("★ Phản xạ Chủng Tộc: Né đòn thành công!", defRace.getColor()));
+                return;
+            }
         }
 
         DevilFruit defenderFruit = fruitManager.getFruit(defenderProfile.getFruitId());
@@ -1647,10 +1977,75 @@ public final class CombatListener implements Listener {
             event.setDamage(event.getDamage() * 1.35);
         }
 
+        // 3b. Nội tại phòng thủ & phản đòn của các Trái Ác Quỷ (Mochi né, Nikyu phản, Bari giáp, Magu gai lửa, Gomu Gear 4/5)
+        if (defenderFruit != null && !defenderProfile.isSubmergedInDeepWater() && !defenderProfile.isFruitNullified()) {
+            String defFruitId = defenderFruit.getId();
+            if ("mochi_mochi".equalsIgnoreCase(defFruitId) && Math.random() < 0.18) {
+                event.setCancelled(true);
+                defender.getWorld().spawnParticle(Particle.CLOUD, defender.getLocation().add(0, 1.0, 0), 12, 0.4, 0.45, 0.4, 0.04, null, true);
+                defender.getWorld().playSound(defender.getLocation(), Sound.ENTITY_SLIME_SQUISH, 0.8f, 1.35f);
+                defender.sendActionBar(Component.text("★ Mochi Biến Dạng: Đã né đòn bằng Paramecia Đặc Biệt!", NamedTextColor.WHITE));
+                return;
+            }
+            if ("gomu_gomu".equalsIgnoreCase(defFruitId)) {
+                int gear = defenderProfile.getActiveGomuGear();
+                if (gear == 4 && defenderProfile.isGomuSnakeman() && Math.random() < 0.18) {
+                    event.setCancelled(true);
+                    defender.getWorld().spawnParticle(Particle.CLOUD, defender.getLocation().add(0, 1.0, 0), 10, 0.35, 0.4, 0.35, 0.05, null, true);
+                    defender.sendActionBar(Component.text("★ Gear 4 Snakeman: Né đòn siêu tốc!", NamedTextColor.LIGHT_PURPLE));
+                    return;
+                }
+                if (gear == 4 && !defenderProfile.isGomuSnakeman()) {
+                    event.setDamage(event.getDamage() * 0.80); // Boundman đàn hồi giảm 20%
+                } else if (gear == 5) {
+                    event.setDamage(event.getDamage() * 0.78); // Nika cơ thể hoạt hình đàn hồi giảm 22%
+                }
+            }
+            if ("bari_bari".equalsIgnoreCase(defFruitId)) {
+                event.setDamage(event.getDamage() * 0.88); // -12% sát thương vật lý nội tại
+            }
+            if ("magu_magu".equalsIgnoreCase(defFruitId) && event.getDamager() instanceof LivingEntity meleeAtk && !meleeAtk.equals(defender)) {
+                meleeAtk.setFireTicks(Math.max(meleeAtk.getFireTicks(), 60));
+            }
+            if ("nikyu_nikyu".equalsIgnoreCase(defFruitId) && event.getDamager() instanceof LivingEntity meleeAtk && !meleeAtk.equals(defender) && Math.random() < 0.20) {
+                Vector repel = meleeAtk.getLocation().toVector().subtract(defender.getLocation().toVector());
+                if (repel.lengthSquared() < 0.01) repel = defender.getLocation().getDirection();
+                meleeAtk.setVelocity(repel.normalize().multiply(1.15).setY(0.35));
+                meleeAtk.damage(Math.min(4.0, event.getDamage() * 0.25), defender);
+                defender.getWorld().playSound(defender.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.45f, 1.6f);
+            }
+        }
+
         // 4. Giảm sát thương nhận vào khi người phòng thủ bật Haki Vũ Trang
         if (defenderProfile.isArmamentActive()) {
             double reduction = plugin.getConfig().getDouble("haki.armament.damage-reduction", 0.25);
             event.setDamage(event.getDamage() * (1.0 - reduction));
+        }
+
+        // 5. Phòng thủ & nội tại giảm sát thương của Chủng Tộc (không bao giờ miễn nhiễm 100%)
+        if (defRace != null) {
+            double defMult = 1.0;
+            if (defRace == RaceType.LUNARIAN) {
+                if (!defenderProfile.isLunarianSpeedMode()) defMult *= 0.80; // Defense Mode -20%
+                if (defenderProfile.isFlameGuardActive()) defMult *= 0.75;   // Flame Guard -25%
+            } else if (defRace == RaceType.BUCCANEER) {
+                defMult *= 0.92; // -8% physical
+                if (defenderProfile.isIronWillActive()) defMult *= 0.80;
+            } else if (defRace == RaceType.GIANT) {
+                if (defenderProfile.isIronBodyActive()) defMult *= 0.80;
+                if (defenderProfile.isTitanFormActive()) defMult *= 0.88;
+            } else if (defRace == RaceType.ONI) {
+                if (defenderProfile.isOniRageActive()) defMult *= 1.10; // Nhận thêm +10% dmg khi cuồng nộ
+                if (defenderProfile.isDemonSpiritActive()) {
+                    AttributeInstance maxAttr = defender.getAttribute(Attribute.MAX_HEALTH);
+                    double maxHp = maxAttr != null ? maxAttr.getValue() : 20.0;
+                    defMult *= (defender.getHealth() / Math.max(1.0, maxHp) <= 0.35) ? 0.65 : 0.75;
+                }
+            } else if (defRace == RaceType.LONG_TRIBE) {
+                if (defenderProfile.isBodyControlActive()) defMult *= 0.85;
+            }
+            defMult = Math.max(0.35, defMult);
+            event.setDamage(event.getDamage() * defMult);
         }
     }
 
@@ -1662,6 +2057,18 @@ public final class CombatListener implements Listener {
         DevilFruit fruit = fruitManager.getFruit(profile.getFruitId());
 
         EntityDamageEvent.DamageCause cause = event.getCause();
+
+        // Nội tại môi trường Chủng Tộc: Lunarian kháng lửa/dung nham, Skypiean giảm sát thương rơi
+        RaceType race = RaceType.fromId(profile.getRaceId());
+        if (race == RaceType.LUNARIAN && (cause == EntityDamageEvent.DamageCause.FIRE
+                || cause == EntityDamageEvent.DamageCause.FIRE_TICK
+                || cause == EntityDamageEvent.DamageCause.LAVA)) {
+            event.setCancelled(true);
+            return;
+        }
+        if (race == RaceType.SKYPIEAN && cause == EntityDamageEvent.DamageCause.FALL) {
+            event.setDamage(event.getDamage() * 0.55);
+        }
 
         // Miễn nhiễm nguyên tố theo từng Trái Ác Quỷ
         if (fruit != null) {
@@ -1685,8 +2092,60 @@ public final class CombatListener implements Listener {
                 event.setCancelled(true);
                 return;
             }
-            if ("gomu_gomu".equals(fruit.getId()) && cause == EntityDamageEvent.DamageCause.FALL) {
-                event.setDamage(event.getDamage() * 0.25);
+            if (cause == EntityDamageEvent.DamageCause.FALL) {
+                if (fruit.isImmuneToFall()
+                        || "gasu_gasu".equals(fruit.getId())
+                        || "tori_falcon".equals(fruit.getId())
+                        || "ryu_pteranodon".equals(fruit.getId())
+                        || "tori_phoenix".equals(fruit.getId())
+                        || ("gomu_gomu".equals(fruit.getId()) && profile.getActiveGomuGear() == 5)
+                        || profile.isFruitFlightActive()) {
+                    event.setCancelled(true);
+                    return;
+                }
+                if ("gomu_gomu".equals(fruit.getId())) {
+                    event.setDamage(event.getDamage() * 0.25);
+                } else if ("zushi_zushi".equals(fruit.getId())) {
+                    event.setDamage(event.getDamage() * 0.50);
+                }
+            }
+
+            // Nội tại Goro Goro no Mi: Tự kích tim bằng điện (Enel Heart Restart) khi nhận đòn chí tử (hồi chiêu 240s)
+            if ("goro_goro".equals(fruit.getId())
+                    && !profile.isSubmergedInDeepWater()
+                    && !profile.isFruitNullified()
+                    && profile.canUseGoroRevive()
+                    && player.getHealth() - event.getFinalDamage() <= 0.0) {
+                event.setCancelled(true);
+                profile.markGoroReviveUsed(240);
+                AttributeInstance maxAttr = player.getAttribute(Attribute.MAX_HEALTH);
+                double maxHp = maxAttr != null ? maxAttr.getValue() : 20.0;
+                player.setHealth(Math.max(4.0, maxHp * 0.35));
+                player.getWorld().strikeLightningEffect(player.getLocation());
+                player.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, player.getLocation().add(0, 1, 0), 36, 0.7, 1.0, 0.7, 0.08, null, true);
+                player.getWorld().playSound(player.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1.0f, 1.3f);
+                player.sendMessage(plugin.prefix().append(
+                        Component.text("★ Goro Goro no Mi: Tự kích nhịp tim bằng dòng điện 200 triệu vôn! (Hồi chiêu 240s)", NamedTextColor.AQUA)
+                ));
+                return;
+            }
+
+            // Nội tại Tori Phoenix: Tự bùng lửa xanh tái sinh hồi 40% máu khi tụt xuống dưới 25% HP (hồi chiêu 45s)
+            if ("tori_phoenix".equals(fruit.getId())
+                    && !profile.isSubmergedInDeepWater()
+                    && !profile.isFruitNullified()
+                    && profile.canUsePhoenixAutoHeal()) {
+                AttributeInstance maxAttr = player.getAttribute(Attribute.MAX_HEALTH);
+                double maxHp = maxAttr != null ? maxAttr.getValue() : 20.0;
+                double afterHp = player.getHealth() - event.getFinalDamage();
+                if (afterHp > 0.0 && afterHp <= maxHp * 0.25) {
+                    profile.markPhoenixAutoHealUsed(45);
+                    player.setHealth(Math.min(maxHp, Math.max(4.0, afterHp) + (maxHp * 0.40)));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 80, 2, true, false));
+                    SkillEffects.spawnRing(player.getWorld(), player.getLocation(), 3.2, 22, Particle.SOUL_FIRE_FLAME, null);
+                    player.getWorld().playSound(player.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.9f, 1.4f);
+                    player.sendActionBar(Component.text("★ Ngọn Lửa Tái Sinh Phượng Hoàng tự chữa lành!", NamedTextColor.AQUA));
+                }
             }
 
             // Nội tại Yomi Yomi no Mi: Tự hồi sinh 1 lần khi nhận đòn chí tử (cooldown 180s)
@@ -1734,16 +2193,22 @@ public final class CombatListener implements Listener {
 
 import com.onepiece.fruits.OnePiecePlugin;
 import com.onepiece.fruits.fruit.DevilFruit;
+import com.onepiece.fruits.fruit.SkillEffects;
 import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -1780,18 +2245,54 @@ public final class PassiveTickTask extends BukkitRunnable {
             if (profile == null) continue;
 
             // 1. Nhược điểm nước sâu > 1 block (chỉ áp dụng nếu người chơi đang sở hữu Trái Ác Quỷ)
+            // LƯU Ý CANON: Người Cá ăn Trái Ác Quỷ vẫn thở được dưới nước nhưng VẪN CHỊU lời nguyền biển (yếu, chậm, khóa chiêu, chìm)!
             boolean hasDevilFruit = fruitManager.getFruit(profile.getFruitId()) != null;
             boolean deepWater = waterEnabled && hasDevilFruit && isInDeepWater(player);
             profile.setSubmergedInDeepWater(deepWater);
             if (deepWater) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 2, true, false));
                 player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 30, 2, true, false));
-                profile.setZoanHybridActive(false);
+                if (profile.isZoanHybridActive() || profile.getActiveGomuGear() > 1 || !profile.getActiveFruitForm().isEmpty()) {
+                    profile.setZoanHybridActive(false);
+                    profile.clearFruitFormStates();
+                    if (plugin.getVisualAuraManager() != null) {
+                        plugin.getVisualAuraManager().updatePlayerScale(player, profile);
+                    }
+                }
+                if (profile.isFruitFlightGranted()) {
+                    profile.setFruitFlightGranted(false);
+                    if (!profile.isFlameFlightActive()
+                            && player.getGameMode() != GameMode.CREATIVE
+                            && player.getGameMode() != GameMode.SPECTATOR) {
+                        player.setFlying(false);
+                        player.setAllowFlight(false);
+                    }
+                }
                 Vector v = player.getVelocity();
                 if (v.getY() > -sinkVel) {
                     v.setY(-sinkVel);
                     player.setVelocity(v);
                 }
+            }
+
+            // 1a. Quản lý hết giờ bay của Trái Ác Quỷ (an toàn tuyệt đối, không ảnh hưởng Creative hay Lunarian)
+            if (profile.isFruitFlightGranted() && !profile.isFruitFlightActive()) {
+                profile.setFruitFlightGranted(false);
+                if (!profile.isFlameFlightActive()
+                        && player.getGameMode() != GameMode.CREATIVE
+                        && player.getGameMode() != GameMode.SPECTATOR) {
+                    player.setFlying(false);
+                    player.setAllowFlight(false);
+                }
+            } else if (profile.isFruitFlightActive() && !deepWater && !profile.isFruitNullified()) {
+                if (!player.getAllowFlight()) {
+                    player.setAllowFlight(true);
+                }
+            }
+
+            // 1b. Nội tại & nhiệm vụ di chuyển của 10 Chủng Tộc (chạy mỗi 0.5 giây)
+            if (plugin.getRaceManager() != null) {
+                plugin.getRaceManager().tickRacePassives(player, profile, hasDevilFruit);
             }
 
             // 2. Quản lý Stamina (tốc độ hồi tăng theo Thuộc Tính Thể Lực)
@@ -1812,6 +2313,9 @@ public final class PassiveTickTask extends BukkitRunnable {
                     }
                     if (profile.isZoanHybridActive()) {
                         profile.setZoanHybridActive(false);
+                        if (plugin.getVisualAuraManager() != null) {
+                            plugin.getVisualAuraManager().updatePlayerScale(player, profile);
+                        }
                         player.sendMessage(plugin.prefix().append(
                                 Component.text("Cạn Stamina! Đã trở về dạng người thường.", NamedTextColor.RED)));
                     }
@@ -1837,18 +2341,131 @@ public final class PassiveTickTask extends BukkitRunnable {
                 profile.setLastDodgeRechargeMs(now);
             }
 
-            // 4. Hiệu ứng Zoan Bán Thú định kỳ
-            if (profile.isZoanHybridActive() && !deepWater && !profile.isFruitNullified()) {
-                DevilFruit fruit = fruitManager.getFruit(profile.getFruitId());
-                if (fruit != null) {
-                    fruit.onZoanHybridTick(player, profile);
+            // 4. Hiệu ứng Zoan Bán Thú & Nội tại định kỳ của 32 Trái Ác Quỷ
+            DevilFruit activeFruit = fruitManager.getFruit(profile.getFruitId());
+            if (activeFruit != null && !deepWater && !profile.isFruitNullified()) {
+                if (profile.isZoanHybridActive()) {
+                    activeFruit.onZoanHybridTick(player, profile);
                 }
+                tickDevilFruitPassives(player, profile, activeFruit);
             }
 
             // 5. Cập nhật BossBar Stamina + ActionBar Radar + Bảng chỉ số & đếm ngược hồi chiêu cạnh phải
             hakiManager.updateStaminaHud(player, profile);
             if (plugin.getScoreboardManager() != null) {
                 plugin.getScoreboardManager().updatePlayer(player, profile);
+            }
+        }
+    }
+
+    private void tickDevilFruitPassives(Player player, PlayerProfile profile, DevilFruit fruit) {
+        String id = fruit.getId();
+        Location loc = player.getLocation();
+
+        // 1. Gomu Gear 2/3/4/5 buffs định kỳ
+        if ("gomu_gomu".equalsIgnoreCase(id)) {
+            int gear = profile.getActiveGomuGear();
+            if (gear == 2) {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 2, true, false));
+                player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 30, 1, true, false));
+            } else if (gear == 3) {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 30, 1, true, false));
+                player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 30, 0, true, false));
+            } else if (gear == 4) {
+                if (profile.isGomuSnakeman()) {
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 3, true, false));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 30, 1, true, false));
+                } else {
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 30, 2, true, false));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 30, 1, true, false));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 30, 2, true, false));
+                }
+            } else if (gear == 5) {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 2, true, false));
+                player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 30, 2, true, false));
+                player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 30, 1, true, false));
+                player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 30, 2, true, false));
+                player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 30, 1, true, false));
+                // Nhịp Trống Giải Phóng: tự hồi thêm +3 Stamina/0.5s
+                profile.addStamina(3.0);
+            }
+            return;
+        }
+
+        // 2. Hie Hie no Mi: Ice Walk — đóng băng mặt nước dưới chân khi đi trên biển (chỉ khi không lặn sâu)
+        if ("hie_hie".equalsIgnoreCase(id) && !player.isSneaking()) {
+            Block below = loc.clone().add(0, -1.0, 0).getBlock();
+            if (below.getType() == Material.WATER && loc.getBlock().getType() != Material.WATER) {
+                SkillEffects.freezeNearbyWaterTemporary(plugin, loc, 2);
+            }
+        }
+
+        // 3. Pika Pika: Tốc độ ánh sáng thường trực
+        if ("pika_pika".equalsIgnoreCase(id)) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 0, true, false));
+        }
+
+        // 4. Magu Magu: Bơi cực nhanh trong dung nham + Mera hồi stamina gần lửa/lava
+        if ("magu_magu".equalsIgnoreCase(id)) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 40, 0, true, false));
+            if (loc.getBlock().getType() == Material.LAVA) {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 1, true, false));
+            }
+        } else if ("mera_mera".equalsIgnoreCase(id)) {
+            Material cur = loc.getBlock().getType();
+            Material below = loc.clone().add(0, -1.0, 0).getBlock().getType();
+            if (cur == Material.FIRE || cur == Material.LAVA || below == Material.MAGMA_BLOCK || below == Material.CAMPFIRE) {
+                profile.addStamina(3.5);
+            }
+        }
+
+        // 5. Suna Suna: Tăng tốc độ khi đứng trên cát / sa mạc
+        if ("suna_suna".equalsIgnoreCase(id)) {
+            Material below = loc.clone().add(0, -0.5, 0).getBlock().getType();
+            if (below == Material.SAND || below == Material.RED_SAND || below == Material.SANDSTONE) {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 0, true, false));
+            }
+        }
+
+        // 6. Yomi Yomi: Chạy trên mặt nước khi đang nước rút (Brook's lightweight sprint)
+        if ("yomi_yomi".equalsIgnoreCase(id) && player.isSprinting() && !player.isSneaking()) {
+            Block below = loc.clone().add(0, -0.45, 0).getBlock();
+            if (below.getType() == Material.WATER && loc.getBlock().getType() != Material.WATER) {
+                Vector v = player.getVelocity();
+                if (v.getY() < 0.08) {
+                    v.setY(0.10);
+                    player.setVelocity(v);
+                }
+                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 25, 1, true, false));
+                player.getWorld().spawnParticle(Particle.SPLASH, loc.clone().add(0, 0.1, 0), 4, 0.25, 0.05, 0.25, 0.02, null, true);
+            }
+        }
+
+        // 7. Hào quang chiến đấu định kỳ cho các Hình Thái Đặc Biệt (mỗi 1 giây)
+        String form = profile.getActiveFruitForm();
+        if (tickCycle % 2 == 0 && !form.isEmpty()) {
+            if ("doku_demon".equals(form)) {
+                for (Entity e : player.getWorld().getNearbyEntities(loc, 4.2, 3.0, 4.2)) {
+                    if (e instanceof LivingEntity target && !target.equals(player)) {
+                        SkillEffects.dealSkillDamage(plugin, player, profile, target, 2.5, 0.15,
+                                new PotionEffect(PotionEffectType.POISON, 60, 1),
+                                new PotionEffect(PotionEffectType.WITHER, 45, 0));
+                    }
+                }
+            } else if ("seiryu_flame_dragon".equals(form)) {
+                for (Entity e : player.getWorld().getNearbyEntities(loc, 4.8, 3.5, 4.8)) {
+                    if (e instanceof LivingEntity target && !target.equals(player)) {
+                        SkillEffects.dealSkillDamage(plugin, player, profile, target, 3.2, 0.35);
+                        target.setFireTicks(Math.max(target.getFireTicks(), 80));
+                    }
+                }
+            } else if ("gasu_shinokuni".equals(form)) {
+                for (Entity e : player.getWorld().getNearbyEntities(loc, 4.0, 3.0, 4.0)) {
+                    if (e instanceof LivingEntity target && !target.equals(player)) {
+                        target.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 50, 1));
+                        target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 50, 0));
+                    }
+                }
             }
         }
     }
@@ -2309,6 +2926,18 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
 
         sender.sendMessage(Component.text("• Tiền Truy Nã: ", NamedTextColor.GRAY)
                 .append(Component.text(ProgressionManager.formatBounty(profile.getBounty()), NamedTextColor.GOLD)));
+        if (profile.hasRace() && plugin.getRaceManager() != null) {
+            com.onepiece.fruits.race.RaceType race = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+            if (race != null) {
+                com.onepiece.fruits.race.RaceProgress rp = plugin.getRaceManager().getRaceProgress(target.getUniqueId(), race.getId());
+                sender.sendMessage(Component.text("• Chủng Tộc: ", NamedTextColor.GRAY)
+                        .append(Component.text(race.getViName() + " [" + rp.getEvolutionName() + " · Mastery Lv." + rp.getMasteryLevel() + "]", race.getColor()))
+                        .append(Component.text(profile.getActiveTitle().isEmpty() ? "" : " | Danh hiệu: " + profile.getActiveTitle(), NamedTextColor.LIGHT_PURPLE)));
+            }
+        } else {
+            sender.sendMessage(Component.text("• Chủng Tộc: ", NamedTextColor.GRAY)
+                    .append(Component.text("Chưa chọn (Gõ /race để chọn miễn phí 1 lần!)", NamedTextColor.YELLOW)));
+        }
         sender.sendMessage(Component.text("• Thuộc Tính Thể Lực (Vĩnh Viễn): ", NamedTextColor.GRAY)
                 .append(Component.text("Thể Chất " + profile.getVitality()
                         + " | Thể Lực " + profile.getStaminaStat()
@@ -2490,11 +3119,14 @@ import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.RaceManager;
 import com.onepiece.fruits.manager.ResourcePackManager;
 import com.onepiece.fruits.manager.SupplyDropManager;
 import com.onepiece.fruits.manager.StructureManager;
 import com.onepiece.fruits.model.FruitType;
 import com.onepiece.fruits.model.PlayerProfile;
+import com.onepiece.fruits.race.RaceProgress;
+import com.onepiece.fruits.race.RaceType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -2507,13 +3139,14 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
 public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "help", "inspect", "givefruit", "givefruititem", "randomfruit", "clearfruit",
+            "help", "inspect", "race", "givefruit", "givefruititem", "randomfruit", "clearfruit",
             "giveessence", "givescroll", "giveweapon", "structure", "supplydrop",
             "setmastery", "addpoints", "setbounty",
             "sethaki", "setstamina", "heal", "resetcd", "sync",
@@ -2556,6 +3189,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase()) {
             case "help" -> sendHelp(sender);
             case "inspect" -> handleInspect(sender, args);
+            case "race" -> handleRace(sender, args);
             case "givefruit" -> handleGiveFruit(sender, args);
             case "givefruititem" -> handleGiveFruitItem(sender, args);
             case "randomfruit" -> handleRandomFruit(sender, args);
@@ -3130,6 +3764,156 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void handleRace(CommandSender sender, String[] args) {
+        RaceManager rm = plugin.getRaceManager();
+        if (rm == null) return;
+        if (args.length < 2) {
+            sender.sendMessage(Component.text("====== QUẢN TRỊ CHỦNG TỘC (/opadmin race) ======", NamedTextColor.GOLD));
+            sender.sendMessage(Component.text("  /opadmin race set <player> <race_id> - Gán Chủng Tộc cho người chơi", NamedTextColor.YELLOW));
+            sender.sendMessage(Component.text("  /opadmin race reset <player> - Reset quyền chọn Chủng Tộc miễn phí 1 lần", NamedTextColor.AQUA));
+            sender.sendMessage(Component.text("  /opadmin race setevo <player> <1-4> - Chỉnh bậc Tiến Hóa (I..IV)", NamedTextColor.GREEN));
+            sender.sendMessage(Component.text("  /opadmin race setmastery <player> <1-6> - Chỉnh cấp Race Mastery (1..6)", NamedTextColor.GREEN));
+            sender.sendMessage(Component.text("  /opadmin race giveticket <player> - Trao Vé Đổi Chủng Tộc", NamedTextColor.LIGHT_PURPLE));
+            sender.sendMessage(Component.text("  /opadmin race givemat <player> <race_id> [amount] - Trao Nguyên Liệu Tiến Hóa Tộc", NamedTextColor.AQUA));
+            sender.sendMessage(Component.text("  /opadmin race spawnboss <race_id> [awakening] - Triệu hồi Boss Chủng Tộc", NamedTextColor.RED));
+            return;
+        }
+        String action = args[1].toLowerCase();
+        switch (action) {
+            case "set" -> {
+                if (args.length < 4) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin race set <player> <race_id>", NamedTextColor.YELLOW)));
+                    return;
+                }
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race set <player> <race_id>");
+                if (target == null) return;
+                RaceType race = RaceType.fromId(args[3]);
+                if (race == null) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Không tồn tại chủng tộc: " + args[3], NamedTextColor.RED)));
+                    return;
+                }
+                rm.changeRace(target, race, true);
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã gán Chủng Tộc " + race.getViName() + " cho " + target.getName() + ".", NamedTextColor.GREEN)
+                ));
+            }
+            case "reset" -> {
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race reset <player>");
+                if (target == null) return;
+                rm.resetRaceChoiceForPlayer(target);
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã reset quyền chọn Chủng Tộc của " + target.getName() + " (họ có thể chọn miễn phí 1 lần bằng /race).", NamedTextColor.AQUA)
+                ));
+            }
+            case "setevo" -> {
+                if (args.length < 4) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin race setevo <player> <1-4>", NamedTextColor.YELLOW)));
+                    return;
+                }
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race setevo <player> <1-4>");
+                if (target == null) return;
+                PlayerProfile prof = requireProfile(sender, target);
+                if (prof == null || !prof.hasRace()) {
+                    sender.sendMessage(plugin.prefix().append(Component.text(target.getName() + " chưa chọn Chủng Tộc!", NamedTextColor.RED)));
+                    return;
+                }
+                int tier;
+                try { tier = Integer.parseInt(args[3]); } catch (NumberFormatException ex) { tier = -1; }
+                if (tier < 1 || tier > 4) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Bậc Tiến Hóa hợp lệ từ 1 đến 4.", NamedTextColor.RED)));
+                    return;
+                }
+                RaceType race = RaceType.fromId(prof.getRaceId());
+                RaceProgress rp = rm.getRaceProgress(target.getUniqueId(), prof.getRaceId());
+                rp.setEvolutionTier(tier);
+                if (race != null) {
+                    prof.setActiveTitle(rm.buildTitleForProgress(race, rp));
+                }
+                plugin.getStorage().saveRaceProgressAsync(target.getUniqueId(), rp);
+                fruitManager.saveProfileAsync(prof);
+                fruitManager.syncPlayerPluginItems(target, prof);
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã đặt bậc Tiến Hóa Chủng Tộc của " + target.getName() + " thành Bậc " + tier + " (" + rp.getEvolutionName() + ").", NamedTextColor.GREEN)
+                ));
+            }
+            case "setmastery" -> {
+                if (args.length < 4) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin race setmastery <player> <1-6>", NamedTextColor.YELLOW)));
+                    return;
+                }
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race setmastery <player> <1-6>");
+                if (target == null) return;
+                PlayerProfile prof = requireProfile(sender, target);
+                if (prof == null || !prof.hasRace()) {
+                    sender.sendMessage(plugin.prefix().append(Component.text(target.getName() + " chưa chọn Chủng Tộc!", NamedTextColor.RED)));
+                    return;
+                }
+                int lvl;
+                try { lvl = Integer.parseInt(args[3]); } catch (NumberFormatException ex) { lvl = -1; }
+                if (lvl < 1 || lvl > 6) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Race Mastery hợp lệ từ 1 đến 6.", NamedTextColor.RED)));
+                    return;
+                }
+                RaceProgress rp = rm.getRaceProgress(target.getUniqueId(), prof.getRaceId());
+                rp.setMasteryLevel(lvl);
+                rp.setMasteryXp(0.0);
+                plugin.getStorage().saveRaceProgressAsync(target.getUniqueId(), rp);
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã đặt Race Mastery của " + target.getName() + " lên Lv." + lvl + " (" + rp.getMasteryTitle() + ").", NamedTextColor.GREEN)
+                ));
+            }
+            case "giveticket" -> {
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race giveticket <player>");
+                if (target == null) return;
+                target.getInventory().addItem(itemFactory.createRaceRerollTicketItem());
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã trao Vé Đổi Chủng Tộc cho " + target.getName() + ".", NamedTextColor.LIGHT_PURPLE)
+                ));
+            }
+            case "givemat" -> {
+                if (args.length < 4) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin race givemat <player> <race_id> [amount]", NamedTextColor.YELLOW)));
+                    return;
+                }
+                Player target = requireOnlinePlayer(sender, args, 2, "/opadmin race givemat <player> <race_id> [amount]");
+                if (target == null) return;
+                RaceType race = RaceType.fromId(args[3]);
+                if (race == null) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Không tồn tại chủng tộc: " + args[3], NamedTextColor.RED)));
+                    return;
+                }
+                int qty = 5;
+                if (args.length >= 5) {
+                    try { qty = Math.max(1, Math.min(64, Integer.parseInt(args[4]))); } catch (NumberFormatException ignored) {}
+                }
+                target.getInventory().addItem(itemFactory.createRaceMaterialItem(race.getMaterialId(), race.getMaterialName(), qty));
+                sender.sendMessage(plugin.prefix().append(
+                        Component.text("Đã trao " + qty + "x " + race.getMaterialName() + " cho " + target.getName() + ".", NamedTextColor.AQUA)
+                ));
+            }
+            case "spawnboss" -> {
+                if (!(sender instanceof Player p)) {
+                    sender.sendMessage("Chỉ người chơi trong game mới có thể triệu hồi Boss Chủng Tộc.");
+                    return;
+                }
+                if (args.length < 3) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Cách dùng: /opadmin race spawnboss <race_id> [awakening]", NamedTextColor.YELLOW)));
+                    return;
+                }
+                RaceType race = RaceType.fromId(args[2]);
+                if (race == null) {
+                    sender.sendMessage(plugin.prefix().append(Component.text("Không tồn tại chủng tộc: " + args[2], NamedTextColor.RED)));
+                    return;
+                }
+                boolean awake = args.length >= 4 && args[3].equalsIgnoreCase("awakening");
+                rm.summonRaceBoss(p, race, awake);
+            }
+            default -> sender.sendMessage(plugin.prefix().append(
+                    Component.text("Lệnh race không hợp lệ! Dùng /opadmin race để xem hướng dẫn.", NamedTextColor.RED)
+            ));
+        }
+    }
+
     private void handleReload(CommandSender sender) {
         plugin.reloadConfig();
         resourcePackManager.reloadMeta();
@@ -3162,6 +3946,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(Component.text("====== HỆ THỐNG LỆNH ADMIN (/opadmin) ======", NamedTextColor.GOLD));
         sender.sendMessage(Component.text("  /opadmin inspect <player> - Soi hồ sơ RPG, Thông Thạo, Bounty & Haki", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("  /opadmin race <set|reset|setevo|setmastery|giveticket|givemat|spawnboss> - Quản trị Chủng Tộc", NamedTextColor.LIGHT_PURPLE));
         sender.sendMessage(Component.text("  /opadmin givefruit|givefruititem <player> <fruit_id> - Gán hoặc trao Trái vật lý", NamedTextColor.YELLOW));
         sender.sendMessage(Component.text("  /opadmin giveessence|givescroll <player> - Trao Tinh Chất Đá Biển / Cuộn Bá Vương", NamedTextColor.AQUA));
         sender.sendMessage(Component.text("  /opadmin giveweapon <player> <dagger|pistol|musket|bullet> [n] - Trao Vũ Khí & Đạn", NamedTextColor.RED));
@@ -3189,6 +3974,11 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                     "sethaki", "setstamina", "heal", "resetcd", "giveremover", "resetplayer").contains(sub)) {
                 return matchOnlinePlayers(args[1]);
             }
+            if ("race".equals(sub)) {
+                String p = args[1].toLowerCase();
+                return List.of("set", "reset", "setevo", "setmastery", "giveticket", "givemat", "spawnboss")
+                        .stream().filter(s -> s.startsWith(p)).toList();
+            }
             if ("structure".equals(sub)) {
                 String p = args[1].toLowerCase();
                 return List.of("spawn", "list", "toggle").stream().filter(s -> s.startsWith(p)).toList();
@@ -3206,6 +3996,13 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 3) {
             String p = args[2].toLowerCase();
+            if ("race".equals(sub)) {
+                String act = args[1].toLowerCase();
+                if ("spawnboss".equals(act)) {
+                    return Arrays.stream(RaceType.values()).map(RaceType::getId).filter(id -> id.startsWith(p)).toList();
+                }
+                return matchOnlinePlayers(args[2]);
+            }
             if ("structure".equals(sub) && "spawn".equalsIgnoreCase(args[1])) {
                 return List.of("pirate_house", "abandoned_village", "marine_outpost", "pirate_ship", "marine_ship")
                         .stream().filter(s -> s.startsWith(p)).toList();
@@ -3242,6 +4039,21 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 4) {
             String p = args[3].toLowerCase();
+            if ("race".equals(sub)) {
+                String act = args[1].toLowerCase();
+                if ("set".equals(act) || "givemat".equals(act)) {
+                    return Arrays.stream(RaceType.values()).map(RaceType::getId).filter(id -> id.startsWith(p)).toList();
+                }
+                if ("setevo".equals(act)) {
+                    return List.of("1", "2", "3", "4").stream().filter(v -> v.startsWith(p)).toList();
+                }
+                if ("setmastery".equals(act)) {
+                    return List.of("1", "2", "3", "4", "5", "6").stream().filter(v -> v.startsWith(p)).toList();
+                }
+                if ("spawnboss".equals(act)) {
+                    return List.of("awakening").stream().filter(v -> v.startsWith(p)).toList();
+                }
+            }
             if ("giveweapon".equals(sub) && "bullet".equalsIgnoreCase(args[2])) {
                 return List.of("4", "8", "16", "32").stream().filter(v -> v.startsWith(p)).toList();
             }
@@ -3251,6 +4063,10 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             if ("setstamina".equals(sub)) {
                 return List.of("100", "200", "500").stream().filter(v -> v.startsWith(p)).toList();
             }
+        }
+        if (args.length == 5 && "race".equals(sub) && "givemat".equalsIgnoreCase(args[1])) {
+            String p = args[4].toLowerCase();
+            return List.of("3", "5", "15", "20").stream().filter(v -> v.startsWith(p)).toList();
         }
         return List.of();
     }

@@ -8,8 +8,10 @@ import com.onepiece.fruits.command.HakiCommand;
 import com.onepiece.fruits.command.PackCommand;
 import com.onepiece.fruits.command.PlayerCommand;
 import com.onepiece.fruits.command.BoardCommand;
+import com.onepiece.fruits.command.RaceCommand;
 import com.onepiece.fruits.command.ShopCommand;
 import com.onepiece.fruits.command.StatsCommand;
+import com.onepiece.fruits.gui.RaceGUI;
 import com.onepiece.fruits.gui.SeaPrismConfirmGUI;
 import com.onepiece.fruits.gui.ShopGUI;
 import com.onepiece.fruits.gui.StatsGUI;
@@ -22,10 +24,12 @@ import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.RaceManager;
 import com.onepiece.fruits.manager.ResourcePackManager;
 import com.onepiece.fruits.manager.ScoreboardManager;
 import com.onepiece.fruits.manager.StructureManager;
 import com.onepiece.fruits.manager.SupplyDropManager;
+import com.onepiece.fruits.manager.VisualAuraManager;
 import com.onepiece.fruits.manager.WeaponManager;
 import com.onepiece.fruits.storage.SQLiteStorage;
 import com.onepiece.fruits.task.PassiveTickTask;
@@ -52,10 +56,13 @@ public final class OnePiecePlugin extends JavaPlugin {
     private ScoreboardManager scoreboardManager;
     private WeaponManager weaponManager;
     private StructureManager structureManager;
+    private VisualAuraManager visualAuraManager;
+    private RaceManager raceManager;
     private EncyclopediaGUI encyclopediaGUI;
     private StatsGUI statsGUI;
     private SeaPrismConfirmGUI seaPrismConfirmGUI;
     private ShopGUI shopGUI;
+    private RaceGUI raceGUI;
     private BukkitTask passiveTask;
     private BukkitTask autosaveTask;
 
@@ -76,10 +83,13 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.scoreboardManager = new ScoreboardManager(this, fruitManager);
         this.weaponManager = new WeaponManager(this, fruitManager, hakiManager, itemFactory);
         this.structureManager = new StructureManager(this, fruitManager, itemFactory);
+        this.visualAuraManager = new VisualAuraManager(this, fruitManager);
+        this.raceManager = new RaceManager(this, storage, fruitManager, itemFactory);
         this.encyclopediaGUI = new EncyclopediaGUI(this, fruitManager);
         this.statsGUI = new StatsGUI(this, fruitManager, progressionManager);
         this.seaPrismConfirmGUI = new SeaPrismConfirmGUI(this, fruitManager, itemFactory);
         this.shopGUI = new ShopGUI(this, itemFactory);
+        this.raceGUI = new RaceGUI(this, fruitManager, raceManager);
 
         // Tự động đồng bộ gói PE (.mcpack) & Geyser mapping nếu server có cài Geyser
         this.resourcePackManager.syncGeyserPacks();
@@ -87,7 +97,7 @@ public final class OnePiecePlugin extends JavaPlugin {
         registerListeners();
         registerCommands();
 
-        // Tác vụ chạy mỗi 10 tick (0.5 giây): kiểm tra nước, Haki, Stamina, hồi máu Thể Chất, Zoan
+        // Tác vụ chạy mỗi 10 tick (0.5 giây): kiểm tra nước, Haki, Stamina, hồi máu Thể Chất, Zoan & Chủng Tộc
         this.passiveTask = new PassiveTickTask(this, fruitManager, hakiManager)
                 .runTaskTimer(this, 20L, 10L);
 
@@ -95,10 +105,11 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.autosaveTask = Bukkit.getScheduler().runTaskTimer(this, () ->
                 fruitManager.saveAllOnlineProfilesAsync(), 20L * 180L, 20L * 180L);
 
-        // Khởi chạy lịch thả Rương Sự Kiện, hàng đợi dựng Công Trình & AI bắn súng cho Cướp Biển/Hải Quân
+        // Khởi chạy lịch thả Rương Sự Kiện, hàng đợi dựng Công Trình, AI bắn súng & Hiệu ứng biến hình 3D
         this.supplyDropManager.startScheduler();
         this.structureManager.startBuildQueue();
         this.weaponManager.startNpcGunnerAi();
+        this.visualAuraManager.start();
 
         // Nạp lại dữ liệu cho người chơi đang online (hỗ trợ reload an toàn)
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -106,7 +117,7 @@ public final class OnePiecePlugin extends JavaPlugin {
         }
 
         getLogger().info("OnePieceFruits (Paper 26.3 RPG) enabled with "
-                + fruitManager.getRegisteredFruitCount() + " playable Devil Fruits!");
+                + fruitManager.getRegisteredFruitCount() + " playable Devil Fruits & 10 Races!");
     }
 
     @Override
@@ -116,6 +127,9 @@ public final class OnePiecePlugin extends JavaPlugin {
         }
         if (autosaveTask != null) {
             autosaveTask.cancel();
+        }
+        if (visualAuraManager != null) {
+            visualAuraManager.stop();
         }
         if (supplyDropManager != null) {
             supplyDropManager.stopScheduler();
@@ -131,6 +145,9 @@ public final class OnePiecePlugin extends JavaPlugin {
         }
         if (scoreboardManager != null) {
             scoreboardManager.cleanupAll();
+        }
+        if (raceManager != null) {
+            raceManager.saveAllOnlineProgressBlocking();
         }
         if (fruitManager != null) {
             fruitManager.saveAllOnlineProfilesBlocking();
@@ -154,6 +171,7 @@ public final class OnePiecePlugin extends JavaPlugin {
         pm.registerEvents(statsGUI, this);
         pm.registerEvents(seaPrismConfirmGUI, this);
         pm.registerEvents(shopGUI, this);
+        pm.registerEvents(raceGUI, this);
     }
 
     private void registerCommands() {
@@ -178,6 +196,12 @@ public final class OnePiecePlugin extends JavaPlugin {
         PluginCommand boardCmd = getCommand("board");
         if (boardCmd != null) {
             boardCmd.setExecutor(new BoardCommand(this, scoreboardManager));
+        }
+        PluginCommand raceCmd = getCommand("race");
+        if (raceCmd != null) {
+            RaceCommand raceExecutor = new RaceCommand(this, fruitManager, raceManager, raceGUI);
+            raceCmd.setExecutor(raceExecutor);
+            raceCmd.setTabCompleter(raceExecutor);
         }
 
         PluginCommand fruitCmd = getCommand("fruit");
@@ -255,11 +279,23 @@ public final class OnePiecePlugin extends JavaPlugin {
         return structureManager;
     }
 
+    public VisualAuraManager getVisualAuraManager() {
+        return visualAuraManager;
+    }
+
+    public RaceManager getRaceManager() {
+        return raceManager;
+    }
+
     public EncyclopediaGUI getEncyclopediaGUI() {
         return encyclopediaGUI;
     }
 
     public StatsGUI getStatsGUI() {
         return statsGUI;
+    }
+
+    public RaceGUI getRaceGUI() {
+        return raceGUI;
     }
 }

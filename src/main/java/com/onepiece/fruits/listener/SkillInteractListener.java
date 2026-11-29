@@ -92,6 +92,11 @@ public final class SkillInteractListener implements Listener {
                         progressionManager.unlockConquerorFromScroll(player, profile, item);
                     }
                 }
+                case "RACE_REROLL_TICKET" -> {
+                    if (plugin.getRaceGUI() != null) {
+                        plugin.getRaceGUI().openSelection(player, true);
+                    }
+                }
                 default -> {
                 }
             }
@@ -108,7 +113,7 @@ public final class SkillInteractListener implements Listener {
             return;
         }
 
-        // 2. Xử lý vật phẩm soulbound (Chiêu, Haki, Sách, Đá Hải Lâu Creative)
+        // 2. Xử lý vật phẩm soulbound (Chiêu, Haki, Chủng Tộc, Sách, Đá Hải Lâu Creative)
         if (!itemFactory.isPluginProtectedItem(item)) {
             return;
         }
@@ -127,6 +132,17 @@ public final class SkillInteractListener implements Listener {
                 }
             }
             case "SKILL" -> handleFruitSkill(player, item);
+            case "RACE_SKILL" -> {
+                int slot = itemFactory.getRaceSkillSlot(item);
+                if (slot >= 1 && plugin.getRaceManager() != null) {
+                    plugin.getRaceManager().executeRaceSkill(player, slot);
+                }
+            }
+            case "RACE_MODE" -> {
+                if (plugin.getRaceManager() != null) {
+                    plugin.getRaceManager().toggleRaceMode(player);
+                }
+            }
             default -> {
             }
         }
@@ -215,7 +231,13 @@ public final class SkillInteractListener implements Listener {
         if (executed) {
             profile.consumeStamina(staminaCost);
             double baseCd = DevilFruit.getTierAdjustedBaseCooldown(skill, Math.max(0, skillIndex));
-            double effectiveCd = Math.max(0.8, baseCd * profile.getMasteryCooldownMultiplier());
+            double cdMult = profile.getMasteryCooldownMultiplier();
+            if ("gomu_gomu".equalsIgnoreCase(fruit.getId()) && profile.getActiveGomuGear() == 2) {
+                cdMult *= 0.80; // Gear 2 tăng tốc tuần hoàn: giảm thêm 20% hồi chiêu Gomu!
+            } else if ("ope_ope".equalsIgnoreCase(fruit.getId()) && profile.isOpeRoomActive()) {
+                cdMult *= 0.85; // Trong không gian ROOM: giảm thêm 15% hồi chiêu Ope!
+            }
+            double effectiveCd = Math.max(0.8, baseCd * cdMult);
             profile.setCooldownSeconds(skill.getId(), effectiveCd);
             if (plugin.getScoreboardManager() != null) {
                 plugin.getScoreboardManager().updatePlayer(player, profile);

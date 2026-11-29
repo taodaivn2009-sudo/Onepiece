@@ -7,12 +7,15 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -39,6 +42,29 @@ public final class SkillEffects {
         if (profile.isArmamentActive()) {
             mult *= plugin.getConfig().getDouble("haki.armament.damage-multiplier", 1.35);
             mult += (profile.getArmamentLevel() - 1) * 0.05;
+        }
+        if (profile.isAdaptationActive()) {
+            mult *= 1.10;
+        }
+        if (profile.isLimitBreakActive()) {
+            mult *= 1.10;
+        }
+        if (profile.isOniRageActive()) {
+            mult *= 1.15;
+        }
+        // Cường hóa sát thương theo Gear (Gomu), ROOM (Ope) & Hình thái đặc biệt (32 Trái)
+        if ("gomu_gomu".equalsIgnoreCase(profile.getFruitId())) {
+            int gear = profile.getActiveGomuGear();
+            if (gear == 2) mult *= 1.15;
+            else if (gear == 3) mult *= 1.25;
+            else if (gear == 4) mult *= 1.32;
+            else if (gear == 5) mult *= 1.42;
+        } else if ("ope_ope".equalsIgnoreCase(profile.getFruitId()) && profile.isOpeRoomActive()) {
+            mult *= 1.20;
+        }
+        String activeForm = profile.getActiveFruitForm();
+        if (activeForm != null && !activeForm.isEmpty()) {
+            mult *= 1.20;
         }
         return baseDamage * mult;
     }
@@ -989,6 +1015,9 @@ public final class SkillEffects {
                                          String formName, Sound sound, Particle particle) {
         boolean next = !profile.isZoanHybridActive();
         profile.setZoanHybridActive(next);
+        if (plugin.getVisualAuraManager() != null) {
+            plugin.getVisualAuraManager().updatePlayerScale(caster, profile);
+        }
         World world = caster.getWorld();
         world.playSound(caster.getLocation(), sound, 1.05f, next ? 1.05f : 0.7f);
         spawnRing(world, caster.getLocation(), 2.2, 20, particle, null);
@@ -1020,5 +1049,137 @@ public final class SkillEffects {
                         next ? NamedTextColor.GREEN : NamedTextColor.GRAY)
         ));
         return true;
+    }
+
+    /**
+     * Cấp bay thật tạm thời cho các Trái Ác Quỷ có năng lực phi hành (Moku, Gasu, Pika, Falcon, Ptera, Phoenix, Seiryu, Zushi, Gomu Gear 4/5).
+     */
+    public static boolean grantTemporaryFruitFlight(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                                    long durationMs, String label, Particle particle, Color dustColor,
+                                                    Sound sound, PotionEffect... selfEffects) {
+        profile.grantFruitFlight(durationMs);
+        GameMode gm = caster.getGameMode();
+        if (gm != GameMode.CREATIVE && gm != GameMode.SPECTATOR) {
+            if (!caster.getAllowFlight()) {
+                caster.setAllowFlight(true);
+            }
+            profile.setFruitFlightGranted(true);
+            caster.setFlying(true);
+        }
+        Vector lift = caster.getLocation().getDirection().multiply(0.35);
+        lift.setY(Math.max(0.55, lift.getY() + 0.45));
+        caster.setVelocity(lift);
+
+        if (selfEffects != null) {
+            for (PotionEffect effect : selfEffects) {
+                if (effect != null) {
+                    caster.addPotionEffect(effect);
+                }
+            }
+        }
+        World world = caster.getWorld();
+        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.45f) : null;
+        world.playSound(caster.getLocation(), sound, 1.05f, 1.15f);
+        spawnRing(world, caster.getLocation(), 2.4, 22, particle, dust);
+        spawnFx(world, caster.getLocation().add(0, 1.0, 0), particle, dust, 28, 0.7, 0.8, 0.7, 0.05);
+        caster.sendActionBar(Component.text("✦ " + label + " (" + (durationMs / 1000L) + "s)", NamedTextColor.AQUA));
+        return true;
+    }
+
+    /**
+     * Kích hoạt Hình Thái / Thức Tỉnh đặc biệt kèm thay đổi kích thước 3D & sóng xung kích mở màn.
+     */
+    public static boolean activateFruitFormWithVisual(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                                      String formId, long durationMs, String displayLabel,
+                                                      Particle particle, Color dustColor, Sound sound,
+                                                      double burstRadius, double burstDamage,
+                                                      PotionEffect... selfEffects) {
+        profile.activateFruitForm(formId, durationMs);
+        if (plugin.getVisualAuraManager() != null) {
+            plugin.getVisualAuraManager().updatePlayerScale(caster, profile);
+        }
+        if (selfEffects != null) {
+            for (PotionEffect effect : selfEffects) {
+                if (effect != null) {
+                    caster.addPotionEffect(effect);
+                }
+            }
+        }
+        World world = caster.getWorld();
+        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.6f) : null;
+        world.playSound(caster.getLocation(), sound, 1.15f, 0.95f);
+        spawnRing(world, caster.getLocation(), 2.8, 24, particle, dust);
+        spawnFx(world, caster.getLocation().add(0, 1.1, 0), particle, dust, 38, 0.85, 1.0, 0.85, 0.06);
+        if (burstRadius > 0 && burstDamage > 0) {
+            areaWave(plugin, caster, profile, burstRadius, burstDamage, 1.0, particle, dustColor, sound, 0, true);
+        }
+        caster.sendActionBar(Component.text("★ " + displayLabel + " (" + (durationMs / 1000L) + "s)!", NamedTextColor.GOLD));
+        return true;
+    }
+
+    /**
+     * Ope Ope no Mi — Takt & Scan: Nhấc bổng toàn bộ kẻ địch trong bán kính rồi giáng mạnh xuống đất + tự hồi máu phẫu thuật.
+     */
+    public static boolean castTaktLift(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                       double radius, double slamDamage, double selfHeal) {
+        Location center = caster.getLocation().clone();
+        World world = caster.getWorld();
+        Particle.DustOptions cyan = new Particle.DustOptions(Color.fromRGB(65, 225, 255), 1.55f);
+        world.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.1f, 1.25f);
+        spawnRing(world, center, radius * 0.75, 28, Particle.DUST, cyan);
+
+        AttributeInstance maxHp = caster.getAttribute(Attribute.MAX_HEALTH);
+        double cap = maxHp != null ? maxHp.getValue() : 20.0;
+        caster.setHealth(Math.min(cap, caster.getHealth() + selfHeal));
+        world.spawnParticle(Particle.HEART, caster.getLocation().add(0, 1.8, 0), 8, 0.5, 0.3, 0.5, 0.02);
+
+        Set<LivingEntity> lifted = new HashSet<>();
+        for (Entity e : world.getNearbyEntities(center, radius, radius * 0.8, radius)) {
+            if (e instanceof LivingEntity target && !target.equals(caster) && !target.isDead()) {
+                lifted.add(target);
+                target.setVelocity(new Vector(0, 1.05, 0));
+                target.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 16, 1));
+                spawnRing(world, target.getLocation(), 1.6, 14, Particle.DUST, cyan);
+            }
+        }
+        if (!lifted.isEmpty()) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                for (LivingEntity target : lifted) {
+                    if (!target.isValid() || target.isDead()) continue;
+                    target.removePotionEffect(PotionEffectType.LEVITATION);
+                    target.setVelocity(new Vector(0, -1.35, 0));
+                    dealSkillDamage(plugin, caster, profile, target, slamDamage, 0.2,
+                            new PotionEffect(PotionEffectType.SLOWNESS, 60, 2));
+                    world.spawnParticle(Particle.EXPLOSION, target.getLocation(), 1, 0.2, 0.2, 0.2, 0);
+                    world.playSound(target.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.75f, 1.1f);
+                }
+            }, 18L);
+        }
+        caster.sendActionBar(Component.text("✚ TAKT & SCAN: Phẫu thuật hồi +" + (int) selfHeal + " HP & Đập Trọng Không!", NamedTextColor.AQUA));
+        return true;
+    }
+
+    /**
+     * Nikyu Nikyu no Mi — Bong Bóng Đau Đớn (Pain Repel): Hồi máu + giải hiệu ứng xấu rồi phóng bong bóng đau đớn nổ vào địch.
+     */
+    public static boolean castPainBubble(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                         double healAmount, double damage) {
+        AttributeInstance maxHp = caster.getAttribute(Attribute.MAX_HEALTH);
+        double cap = maxHp != null ? maxHp.getValue() : 20.0;
+        caster.setHealth(Math.min(cap, caster.getHealth() + healAmount));
+        caster.removePotionEffect(PotionEffectType.POISON);
+        caster.removePotionEffect(PotionEffectType.WITHER);
+        caster.removePotionEffect(PotionEffectType.SLOWNESS);
+        caster.removePotionEffect(PotionEffectType.WEAKNESS);
+        caster.removePotionEffect(PotionEffectType.BLINDNESS);
+        caster.setFireTicks(0);
+
+        World world = caster.getWorld();
+        world.spawnParticle(Particle.HEART, caster.getLocation().add(0, 1.7, 0), 10, 0.5, 0.4, 0.5, 0.02);
+        caster.sendActionBar(Component.text("✦ PAIN REPEL: Đẩy thương tích (+" + (int) healAmount + " HP) & Giải độc!", NamedTextColor.LIGHT_PURPLE));
+        return fireBeam(plugin, caster, profile, 20, 2.0, damage, 1.25,
+                Particle.DUST, Color.fromRGB(255, 85, 130), Sound.ENTITY_WARDEN_SONIC_BOOM, 0, false,
+                new PotionEffect(PotionEffectType.WITHER, 80, 1),
+                new PotionEffect(PotionEffectType.SLOWNESS, 60, 2));
     }
 }

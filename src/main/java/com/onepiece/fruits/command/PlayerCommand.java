@@ -94,6 +94,18 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
 
         sender.sendMessage(Component.text("• Tiền Truy Nã: ", NamedTextColor.GRAY)
                 .append(Component.text(ProgressionManager.formatBounty(profile.getBounty()), NamedTextColor.GOLD)));
+        if (profile.hasRace() && plugin.getRaceManager() != null) {
+            com.onepiece.fruits.race.RaceType race = com.onepiece.fruits.race.RaceType.fromId(profile.getRaceId());
+            if (race != null) {
+                com.onepiece.fruits.race.RaceProgress rp = plugin.getRaceManager().getRaceProgress(target.getUniqueId(), race.getId());
+                sender.sendMessage(Component.text("• Chủng Tộc: ", NamedTextColor.GRAY)
+                        .append(Component.text(race.getViName() + " [" + rp.getEvolutionName() + " · Mastery Lv." + rp.getMasteryLevel() + "]", race.getColor()))
+                        .append(Component.text(profile.getActiveTitle().isEmpty() ? "" : " | Danh hiệu: " + profile.getActiveTitle(), NamedTextColor.LIGHT_PURPLE)));
+            }
+        } else {
+            sender.sendMessage(Component.text("• Chủng Tộc: ", NamedTextColor.GRAY)
+                    .append(Component.text("Chưa chọn (Gõ /race để chọn miễn phí 1 lần!)", NamedTextColor.YELLOW)));
+        }
         sender.sendMessage(Component.text("• Thuộc Tính Thể Lực (Vĩnh Viễn): ", NamedTextColor.GRAY)
                 .append(Component.text("Thể Chất " + profile.getVitality()
                         + " | Thể Lực " + profile.getStaminaStat()

@@ -423,7 +423,8 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
   - **Nhược điểm nước sâu:** Người ăn Trái Ác Quỷ khi chạm nước sâu hơn 1 block sẽ bị làm chậm, yếu, khóa toàn bộ kỹ năng và bị kéo chìm.
 - **Lưu trữ SQLite bất đồng bộ:** Tự động lưu hồ sơ RPG, chỉ số, Thông Thạo, Haki và Tiền Truy Nã không gây tụt TPS.
 - **Công trình thế giới, Tàu ngoài khơi & Hệ thống Vũ Khí One Piece:** Tự sinh cân bằng **Nhà Gỗ Cướp Biển, Làng Bỏ Hoang, Tháp Canh Hải Quân** trên đất liền và **Chiến Thuyền Hải Tặc, Chiến Hạm Hải Quân** ngoài đại dương; Cướp Biển dùng **Dao Hải Tặc** & một số cầm **Súng Hỏa Mai**, Hải Quân cầm **Súng Trường Hải Quân**; rương kho báu chứa lương thực, nguyên liệu, Trái Ác Quỷ, **Tinh Chất Đá Biển** cùng tỷ lệ cực hiếm loot được **Súng & Đạn Chì** (hỗ trợ bắn Đạn Phủ Haki Vũ Trang xuyên Logia!).
-- **Trọn bộ Resource Pack 16×16 Pixel Art (166 vật phẩm):** Có sẵn bản **Java (\`.zip\`)**, **Bedrock/PE (\`.mcpack\`)** và file ánh xạ **Geyser v2 (\`onepiece_mappings.json\`)** được đóng gói tự động trên GitHub Releases.
+- **Hệ Thống 10 Chủng Tộc (GrandLine Race System) & Ngoại Hình 3D (PC & PE):** Chọn miễn phí 1 lần bằng \`/race\` (**Nhân Tộc, Người Cá, Tộc Thú Mink, Nguyệt Nhân Lunarian, Người Trời Skypiean, Tộc Ba Mắt, Người Khổng Lồ, Buccaneer, Tộc Quỷ Oni, Tộc Dài**), tiến hóa 4 bậc (I→IV), Thông Thạo Tộc Lv.1–6, 5 Nhiệm Vụ Chính + Daily + Boss + Thức Tỉnh + Nhiệm Vụ Bí Mật, và Vé Đổi Chủng Tộc (giữ nguyên tiến độ tộc cũ). Đồng thời hiển thị thật ngoại hình 3D bằng kích thước \`Attribute.SCALE\` & tạo hình hạt cho toàn bộ 10 Zoan, 3 loại Haki, Logia và 10 Chủng Tộc!
+- **Trọn bộ Resource Pack 16×16 Pixel Art (173 vật phẩm):** Có sẵn bản **Java (\`.zip\`)**, **Bedrock/PE (\`.mcpack\`)** và file ánh xạ **Geyser v2 (\`onepiece_mappings.json\`)** được đóng gói tự động trên GitHub Releases.
 
 ---
 
@@ -465,6 +466,7 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | \`/haki <armament\\|observation\\|conqueror>\` | — | Bật/tắt nhanh Haki Vũ Trang, Haki Quan Sát hoặc bùng phát Haki Bá Vương (khi đã mở khóa). |
 | \`/fruit info\` | — | Xem tóm tắt Trái Ác Quỷ hiện tại, nội tại, chiêu thức và cấp Haki. |
 | \`/fruit book\` | — | Mở Sách Bách Khoa 126 Trái Ác Quỷ. |
+| \`/race [info\\|quests\\|evolve\\|mode\\|boss\\|reroll]\` | \`/toc\`, \`/chungtoc\` | Mở bảng chọn Chủng Tộc miễn phí 1 lần, quản lý tiến hóa 4 bậc, nhiệm vụ tộc, đổi chế độ và gọi Boss tộc. |
 | \`/fruit list\` | — | Liệt kê danh sách 32 \`fruit_id\` đang kích hoạt trên server. |
 
 > **Chế độ Sáng tạo (Creative):** Người chơi ở chế độ Creative (hoặc có quyền Admin) dùng được thêm \`/fruit remover\` (nhận Đá Hải Lâu Tẩy Trái Creative) và \`/fruit clear\` (tự xóa Trái Ác Quỷ của mình).
@@ -500,6 +502,7 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 | \`/opadmin structure <spawn <loại>\\|list\\|toggle>\` | Triệu hồi ngay Nhà Cướp Biển, Làng Bỏ Hoang, Tháp Canh Hải Quân, Tàu Hải Tặc hoặc Chiến Hạm Hải Quân, xem thống kê hoặc bật/tắt tự sinh. |
 | \`/opadmin giveweapon <player> <dagger\\|pistol\\|musket\\|bullet> [số_lượng]\` | Trao Dao Hải Tặc, Súng Lục Hỏa Mai, Súng Trường Hải Quân hoặc Đạn Chì cho người chơi. |
 | \`/opadmin pack <status\\|syncgeyser\\|push <player\\|all>>\` | Xem trạng thái tự nạp Resource Pack PC/PE, ép đồng bộ gói PE sang Geyser hoặc gửi lại pack cho PC online. |
+| \`/opadmin race <set\\|reset\\|setevo\\|setmastery\\|giveticket\\|givemat\\|spawnboss>\` | Quản trị toàn bộ Chủng Tộc: gán tộc, reset quyền chọn tộc, chỉnh bậc tiến hóa/Thông Thạo, cấp Vé Đổi Tộc, cấp nguyên liệu tộc & triệu hồi Boss tộc. |
 | \`/opadmin reload\` | Tải lại \`config.yml\`, metadata Resource Pack và khởi động lại lịch thả Rương Sự Kiện. |
 
 #### 2. Lệnh Admin mở rộng trên \`/fruit\` & \`/myprofile\`
@@ -600,10 +603,15 @@ commands:
     aliases: [hud, sidebar]
     usage: /board
     permission: onepiece.use
+  race:
+    description: Hệ Thống 10 Chủng Tộc One Piece (chọn miễn phí 1 lần, tiến hóa 4 bậc, nhiệm vụ, Boss & đổi tộc)
+    aliases: [toc, chungtoc]
+    usage: /race [info|quests|evolve|mode|boss|reroll]
+    permission: onepiece.use
   opadmin:
-    description: Hệ thống lệnh quản trị OnePieceFruits (Trái, Công trình, Vũ khí, Pack, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
+    description: Hệ thống lệnh quản trị OnePieceFruits (Chủng Tộc, Trái, Công trình, Vũ khí, Pack, Supply Drop, Thông Thạo, Haki, Bounty, Stats)
     aliases: [opa, onepieceadmin]
-    usage: /opadmin <help|inspect|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|giveweapon|structure|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|pack|reload>
+    usage: /opadmin <help|inspect|race|givefruit|randomfruit|clearfruit|givefruititem|giveessence|givescroll|giveweapon|structure|supplydrop|setmastery|addpoints|setbounty|sethaki|setstamina|heal|resetcd|sync|giveremover|resetplayer|stats|pack|reload>
     permission: onepiece.admin
 
 permissions:
@@ -732,6 +740,18 @@ bounty:
 
 shop:
   seaprism-essence-diamond-cost: 16
+  race-reroll-ticket-diamond-cost: 32
+
+# =============================================================
+# Hệ thống 10 Chủng Tộc (GrandLine Race System) & Ngoại Hình 3D
+# =============================================================
+races:
+  # Hiển thị hiệu ứng biến hình 3D cho Zoan, Haki (Vũ Trang/Quan Sát/Bá Vương), Logia & 10 Chủng Tộc (PC & PE)
+  visual-aura-enabled: true
+  # Cho phép người chơi dùng Beli (Bounty) để đổi chủng tộc sau khi đã chọn 1 lần miễn phí
+  allow-beli-reroll: true
+  reroll-beli-cost: 25000000
+  boss-cooldown-seconds: 180
 
 # =============================================================
 # Hệ thống Công trình Thế giới (Đất liền & Tàu Ngoài Khơi)
@@ -808,6 +828,14 @@ custom-model-data:
     flintlock_pistol: ${config.weaponCmds?.flintlockPistol ?? 3202}
     marine_musket: ${config.weaponCmds?.marineMusket ?? 3203}
     lead_bullet: ${config.weaponCmds?.leadBullet ?? 3204}
+  races:
+    race_skill_1: ${config.raceCmds?.raceSkill1 ?? 3301}
+    race_skill_2: ${config.raceCmds?.raceSkill2 ?? 3302}
+    race_skill_3: ${config.raceCmds?.raceSkill3 ?? 3303}
+    race_awakening: ${config.raceCmds?.raceAwakening ?? 3304}
+    race_reroll_ticket: ${config.raceCmds?.raceRerollTicket ?? 3305}
+    race_material: ${config.raceCmds?.raceMaterial ?? 3306}
+    race_flame_toggle: ${config.raceCmds?.raceFlameToggle ?? 3307}
   fruits:
 ${fruitCmdYaml}
   skills:
@@ -829,8 +857,10 @@ import com.onepiece.fruits.command.HakiCommand;
 import com.onepiece.fruits.command.PackCommand;
 import com.onepiece.fruits.command.PlayerCommand;
 import com.onepiece.fruits.command.BoardCommand;
+import com.onepiece.fruits.command.RaceCommand;
 import com.onepiece.fruits.command.ShopCommand;
 import com.onepiece.fruits.command.StatsCommand;
+import com.onepiece.fruits.gui.RaceGUI;
 import com.onepiece.fruits.gui.SeaPrismConfirmGUI;
 import com.onepiece.fruits.gui.ShopGUI;
 import com.onepiece.fruits.gui.StatsGUI;
@@ -843,10 +873,12 @@ import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.manager.ProgressionManager;
+import com.onepiece.fruits.manager.RaceManager;
 import com.onepiece.fruits.manager.ResourcePackManager;
 import com.onepiece.fruits.manager.ScoreboardManager;
 import com.onepiece.fruits.manager.StructureManager;
 import com.onepiece.fruits.manager.SupplyDropManager;
+import com.onepiece.fruits.manager.VisualAuraManager;
 import com.onepiece.fruits.manager.WeaponManager;
 import com.onepiece.fruits.storage.SQLiteStorage;
 import com.onepiece.fruits.task.PassiveTickTask;
@@ -873,10 +905,13 @@ public final class OnePiecePlugin extends JavaPlugin {
     private ScoreboardManager scoreboardManager;
     private WeaponManager weaponManager;
     private StructureManager structureManager;
+    private VisualAuraManager visualAuraManager;
+    private RaceManager raceManager;
     private EncyclopediaGUI encyclopediaGUI;
     private StatsGUI statsGUI;
     private SeaPrismConfirmGUI seaPrismConfirmGUI;
     private ShopGUI shopGUI;
+    private RaceGUI raceGUI;
     private BukkitTask passiveTask;
     private BukkitTask autosaveTask;
 
@@ -897,10 +932,13 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.scoreboardManager = new ScoreboardManager(this, fruitManager);
         this.weaponManager = new WeaponManager(this, fruitManager, hakiManager, itemFactory);
         this.structureManager = new StructureManager(this, fruitManager, itemFactory);
+        this.visualAuraManager = new VisualAuraManager(this, fruitManager);
+        this.raceManager = new RaceManager(this, storage, fruitManager, itemFactory);
         this.encyclopediaGUI = new EncyclopediaGUI(this, fruitManager);
         this.statsGUI = new StatsGUI(this, fruitManager, progressionManager);
         this.seaPrismConfirmGUI = new SeaPrismConfirmGUI(this, fruitManager, itemFactory);
         this.shopGUI = new ShopGUI(this, itemFactory);
+        this.raceGUI = new RaceGUI(this, fruitManager, raceManager);
 
         // Tự động đồng bộ gói PE (.mcpack) & Geyser mapping nếu server có cài Geyser
         this.resourcePackManager.syncGeyserPacks();
@@ -908,7 +946,7 @@ public final class OnePiecePlugin extends JavaPlugin {
         registerListeners();
         registerCommands();
 
-        // Tác vụ chạy mỗi 10 tick (0.5 giây): kiểm tra nước, Haki, Stamina, hồi máu Thể Chất, Zoan
+        // Tác vụ chạy mỗi 10 tick (0.5 giây): kiểm tra nước, Haki, Stamina, hồi máu Thể Chất, Zoan & Chủng Tộc
         this.passiveTask = new PassiveTickTask(this, fruitManager, hakiManager)
                 .runTaskTimer(this, 20L, 10L);
 
@@ -916,10 +954,11 @@ public final class OnePiecePlugin extends JavaPlugin {
         this.autosaveTask = Bukkit.getScheduler().runTaskTimer(this, () ->
                 fruitManager.saveAllOnlineProfilesAsync(), 20L * 180L, 20L * 180L);
 
-        // Khởi chạy lịch thả Rương Sự Kiện, hàng đợi dựng Công Trình & AI bắn súng cho Cướp Biển/Hải Quân
+        // Khởi chạy lịch thả Rương Sự Kiện, hàng đợi dựng Công Trình, AI bắn súng & Hiệu ứng biến hình 3D
         this.supplyDropManager.startScheduler();
         this.structureManager.startBuildQueue();
         this.weaponManager.startNpcGunnerAi();
+        this.visualAuraManager.start();
 
         // Nạp lại dữ liệu cho người chơi đang online (hỗ trợ reload an toàn)
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -927,7 +966,7 @@ public final class OnePiecePlugin extends JavaPlugin {
         }
 
         getLogger().info("OnePieceFruits (Paper 26.3 RPG) enabled with "
-                + fruitManager.getRegisteredFruitCount() + " playable Devil Fruits!");
+                + fruitManager.getRegisteredFruitCount() + " playable Devil Fruits & 10 Races!");
     }
 
     @Override
@@ -937,6 +976,9 @@ public final class OnePiecePlugin extends JavaPlugin {
         }
         if (autosaveTask != null) {
             autosaveTask.cancel();
+        }
+        if (visualAuraManager != null) {
+            visualAuraManager.stop();
         }
         if (supplyDropManager != null) {
             supplyDropManager.stopScheduler();
@@ -952,6 +994,9 @@ public final class OnePiecePlugin extends JavaPlugin {
         }
         if (scoreboardManager != null) {
             scoreboardManager.cleanupAll();
+        }
+        if (raceManager != null) {
+            raceManager.saveAllOnlineProgressBlocking();
         }
         if (fruitManager != null) {
             fruitManager.saveAllOnlineProfilesBlocking();
@@ -975,6 +1020,7 @@ public final class OnePiecePlugin extends JavaPlugin {
         pm.registerEvents(statsGUI, this);
         pm.registerEvents(seaPrismConfirmGUI, this);
         pm.registerEvents(shopGUI, this);
+        pm.registerEvents(raceGUI, this);
     }
 
     private void registerCommands() {
@@ -999,6 +1045,12 @@ public final class OnePiecePlugin extends JavaPlugin {
         PluginCommand boardCmd = getCommand("board");
         if (boardCmd != null) {
             boardCmd.setExecutor(new BoardCommand(this, scoreboardManager));
+        }
+        PluginCommand raceCmd = getCommand("race");
+        if (raceCmd != null) {
+            RaceCommand raceExecutor = new RaceCommand(this, fruitManager, raceManager, raceGUI);
+            raceCmd.setExecutor(raceExecutor);
+            raceCmd.setTabCompleter(raceExecutor);
         }
 
         PluginCommand fruitCmd = getCommand("fruit");
@@ -1076,12 +1128,24 @@ public final class OnePiecePlugin extends JavaPlugin {
         return structureManager;
     }
 
+    public VisualAuraManager getVisualAuraManager() {
+        return visualAuraManager;
+    }
+
+    public RaceManager getRaceManager() {
+        return raceManager;
+    }
+
     public EncyclopediaGUI getEncyclopediaGUI() {
         return encyclopediaGUI;
     }
 
     public StatsGUI getStatsGUI() {
         return statsGUI;
+    }
+
+    public RaceGUI getRaceGUI() {
+        return raceGUI;
     }
 }
 `,
@@ -1255,6 +1319,12 @@ public final class PlayerProfile {
     private double stamina;
     private double maxStamina;
 
+    // ====== NHÓM C: HỆ THỐNG CHỦNG TỘC (Lưu vĩnh viễn + Giữ nguyên khi tẩy trái) ======
+    private String raceId = "none";
+    private boolean raceChosen = false;
+    private String raceSubVariant = "";
+    private String activeTitle = "";
+
     // Trạng thái phiên chiến đấu (không cần ghi xuống DB)
     private volatile boolean armamentActive;
     private volatile boolean observationActive;
@@ -1266,6 +1336,46 @@ public final class PlayerProfile {
     private volatile long yomiReviveCooldownUntilMs;
     private volatile double activeSkillDamageBonus = 1.0;
 
+    // Trạng thái kỹ năng Chủng Tộc & Hào quang 3D tạm thời
+    private volatile boolean lunarianSpeedMode;
+    private volatile boolean flameFlightGranted;
+    private volatile long adaptationUntilMs;
+    private volatile long combatInstinctUntilMs;
+    private volatile long limitBreakUntilMs;
+    private volatile long beastStepUntilMs;
+    private volatile long sulongUntilMs;
+    private volatile long flameGuardUntilMs;
+    private volatile long flameFlightUntilMs;
+    private volatile long flameAwakeningUntilMs;
+    private volatile long skyVisionUntilMs;
+    private volatile long thirdEyeVisionUntilMs;
+    private volatile long mindFocusUntilMs;
+    private volatile long voiceOfAllThingsUntilMs;
+    private volatile long ironBodyUntilMs;
+    private volatile long titanFormUntilMs;
+    private volatile long ironWillUntilMs;
+    private volatile long ancientBloodUntilMs;
+    private volatile long oniRageUntilMs;
+    private volatile long demonSpiritUntilMs;
+    private volatile long awakenedDemonUntilMs;
+    private volatile long longReachUntilMs;
+    private volatile long bodyControlUntilMs;
+    private volatile long limbMasteryUntilMs;
+    private volatile long conquerorAuraUntilMs;
+    private volatile long stunImmunityUntilMs;
+
+    // Trạng thái Gear (Gomu 1/2/3/4/5) & Hình Thái / Bay / Nội tại đặc thù của 32 Trái Ác Quỷ
+    private volatile int gomuGear = 1;
+    private volatile long gomuGearUntilMs;
+    private volatile boolean gomuSnakeman;
+    private volatile String activeFruitForm = "";
+    private volatile long activeFruitFormUntilMs;
+    private volatile long fruitFlightUntilMs;
+    private volatile boolean fruitFlightGranted;
+    private volatile long goroReviveCooldownUntilMs;
+    private volatile long phoenixAutoHealCooldownUntilMs;
+    private volatile long opeRoomUntilMs;
+
     private final Map<String, Long> skillCooldowns = new ConcurrentHashMap<>();
 
     public PlayerProfile(UUID uuid, String playerName, String fruitId,
@@ -1275,7 +1385,8 @@ public final class PlayerProfile {
                          int vitality, int staminaStat, int meleeStat,
                          int fruitMastery, double fruitMasteryXp, long bounty,
                          boolean armamentUnlocked, boolean observationUnlocked, boolean conquerorUnlocked,
-                         double meleeDamageDealt, int mobsKilled, double damageTaken) {
+                         double meleeDamageDealt, int mobsKilled, double damageTaken,
+                         String raceId, boolean raceChosen, String raceSubVariant, String activeTitle) {
         this.uuid = uuid;
         this.playerName = playerName != null ? playerName : uuid.toString().substring(0, 8);
         this.fruitId = fruitId;
@@ -1301,6 +1412,10 @@ public final class PlayerProfile {
         this.stamina = Math.max(0.0, Math.min(stamina, this.maxStamina));
         this.observationDodges = initialDodges;
         this.lastDodgeRechargeMs = System.currentTimeMillis();
+        this.raceId = (raceId != null && !raceId.isBlank()) ? raceId : "none";
+        this.raceChosen = raceChosen;
+        this.raceSubVariant = raceSubVariant != null ? raceSubVariant : "";
+        this.activeTitle = activeTitle != null ? activeTitle : "";
     }
 
     public static PlayerProfile createNewStarter(UUID uuid, String playerName, String starterFruitId,
@@ -1313,7 +1428,8 @@ public final class PlayerProfile {
                 0, 0, 0,
                 0, 0.0, 0L,
                 false, false, false,
-                0.0, 0, 0.0
+                0.0, 0, 0.0,
+                "none", false, "", ""
         );
     }
 
@@ -1338,6 +1454,7 @@ public final class PlayerProfile {
     public void setFruitId(String fruitId) {
         this.fruitId = fruitId;
         this.zoanHybridActive = false;
+        clearFruitFormStates();
         this.skillCooldowns.clear();
     }
 
@@ -1351,6 +1468,7 @@ public final class PlayerProfile {
         this.fruitMasteryXp = 0.0;
         this.zoanHybridActive = false;
         this.submergedInDeepWater = false;
+        clearFruitFormStates();
         this.skillCooldowns.clear();
     }
 
@@ -1388,7 +1506,10 @@ public final class PlayerProfile {
             case 1 -> "Cơ Bản II (Hồi Nhanh)";
             case 2 -> "★ Chiêu Đặc Biệt I";
             case 3 -> "★★ Siêu Kỹ Năng";
-            default -> "★★★ Tuyệt Kỹ Thức Tỉnh";
+            case 4 -> "★★★ Tuyệt Kỹ I";
+            case 5 -> "★★★★ Tuyệt Kỹ II";
+            case 6 -> "★★★★★ Thức Tỉnh";
+            default -> "✦ Thần Thức Tối Thượng";
         };
     }
 
@@ -1670,6 +1791,7 @@ public final class PlayerProfile {
             this.fruitNullifiedUntilMs = target;
         }
         this.zoanHybridActive = false;
+        clearFruitFormStates();
     }
 
     public boolean canUseYomiRevive() {
@@ -1683,6 +1805,94 @@ public final class PlayerProfile {
 
     public void markYomiReviveUsed(int cooldownSeconds) {
         this.yomiReviveCooldownUntilMs = System.currentTimeMillis() + (cooldownSeconds * 1000L);
+    }
+
+    public int getActiveGomuGear() {
+        if (gomuGear <= 1 || System.currentTimeMillis() >= gomuGearUntilMs) {
+            gomuGear = 1;
+            return 1;
+        }
+        return gomuGear;
+    }
+
+    public void activateGomuGear(int gear, long durationMs) {
+        this.gomuGear = Math.max(1, Math.min(5, gear));
+        this.gomuGearUntilMs = (gear <= 1) ? 0L : (System.currentTimeMillis() + Math.max(1000L, durationMs));
+    }
+
+    public boolean isGomuSnakeman() {
+        return gomuSnakeman;
+    }
+
+    public boolean toggleGomuSnakeman() {
+        this.gomuSnakeman = !this.gomuSnakeman;
+        return this.gomuSnakeman;
+    }
+
+    public String getActiveFruitForm() {
+        if (activeFruitForm == null || activeFruitForm.isEmpty() || System.currentTimeMillis() >= activeFruitFormUntilMs) {
+            activeFruitForm = "";
+            return "";
+        }
+        return activeFruitForm;
+    }
+
+    public void activateFruitForm(String formId, long durationMs) {
+        this.activeFruitForm = formId != null ? formId : "";
+        this.activeFruitFormUntilMs = this.activeFruitForm.isEmpty() ? 0L : (System.currentTimeMillis() + Math.max(1000L, durationMs));
+    }
+
+    public void grantFruitFlight(long durationMs) {
+        this.fruitFlightUntilMs = System.currentTimeMillis() + Math.max(1000L, durationMs);
+        this.fruitFlightGranted = true;
+    }
+
+    public boolean isFruitFlightActive() {
+        return System.currentTimeMillis() < fruitFlightUntilMs;
+    }
+
+    public boolean isFruitFlightGranted() {
+        return fruitFlightGranted;
+    }
+
+    public void setFruitFlightGranted(boolean fruitFlightGranted) {
+        this.fruitFlightGranted = fruitFlightGranted;
+        if (!fruitFlightGranted) {
+            this.fruitFlightUntilMs = 0L;
+        }
+    }
+
+    public boolean canUseGoroRevive() {
+        return System.currentTimeMillis() >= goroReviveCooldownUntilMs;
+    }
+
+    public void markGoroReviveUsed(int cooldownSeconds) {
+        this.goroReviveCooldownUntilMs = System.currentTimeMillis() + (cooldownSeconds * 1000L);
+    }
+
+    public boolean canUsePhoenixAutoHeal() {
+        return System.currentTimeMillis() >= phoenixAutoHealCooldownUntilMs;
+    }
+
+    public void markPhoenixAutoHealUsed(int cooldownSeconds) {
+        this.phoenixAutoHealCooldownUntilMs = System.currentTimeMillis() + (cooldownSeconds * 1000L);
+    }
+
+    public boolean isOpeRoomActive() {
+        return System.currentTimeMillis() < opeRoomUntilMs;
+    }
+
+    public void activateOpeRoom(long durationMs) {
+        this.opeRoomUntilMs = System.currentTimeMillis() + Math.max(1000L, durationMs);
+    }
+
+    public void clearFruitFormStates() {
+        this.gomuGear = 1;
+        this.gomuGearUntilMs = 0L;
+        this.activeFruitForm = "";
+        this.activeFruitFormUntilMs = 0L;
+        this.fruitFlightUntilMs = 0L;
+        this.opeRoomUntilMs = 0L;
     }
 
     public double getRemainingCooldownSeconds(String key) {
@@ -1699,7 +1909,131 @@ public final class PlayerProfile {
     public void clearAllCooldowns() {
         this.skillCooldowns.clear();
         this.yomiReviveCooldownUntilMs = 0L;
+        this.goroReviveCooldownUntilMs = 0L;
+        this.phoenixAutoHealCooldownUntilMs = 0L;
         this.fruitNullifiedUntilMs = 0L;
+    }
+
+    // =========================================================================
+    // HỆ THỐNG CHỦNG TỘC (RACE SYSTEM) GETTERS / SETTERS & TRẠNG THÁI BUFF
+    // =========================================================================
+
+    public String getRaceId() { return raceId; }
+    public void setRaceId(String raceId) { this.raceId = (raceId != null && !raceId.isBlank()) ? raceId : "none"; }
+    public boolean hasRace() { return raceId != null && !raceId.isBlank() && !"none".equalsIgnoreCase(raceId); }
+
+    public boolean hasChosenRace() { return raceChosen; }
+    public void setRaceChosen(boolean raceChosen) { this.raceChosen = raceChosen; }
+
+    public String getRaceSubVariant() { return raceSubVariant; }
+    public void setRaceSubVariant(String raceSubVariant) { this.raceSubVariant = raceSubVariant != null ? raceSubVariant : ""; }
+
+    public String getActiveTitle() { return activeTitle; }
+    public void setActiveTitle(String activeTitle) { this.activeTitle = activeTitle != null ? activeTitle : ""; }
+
+    public boolean isLunarianSpeedMode() { return lunarianSpeedMode; }
+    public void setLunarianSpeedMode(boolean lunarianSpeedMode) { this.lunarianSpeedMode = lunarianSpeedMode; }
+
+    public boolean wasFlameFlightGranted() { return flameFlightGranted; }
+    public void setFlameFlightGranted(boolean flameFlightGranted) { this.flameFlightGranted = flameFlightGranted; }
+
+    public boolean isAdaptationActive() { return System.currentTimeMillis() < adaptationUntilMs; }
+    public void setAdaptationUntilMs(long untilMs) { this.adaptationUntilMs = untilMs; }
+
+    public boolean isCombatInstinctActive() { return System.currentTimeMillis() < combatInstinctUntilMs; }
+    public void setCombatInstinctUntilMs(long untilMs) { this.combatInstinctUntilMs = untilMs; }
+
+    public boolean isLimitBreakActive() { return System.currentTimeMillis() < limitBreakUntilMs; }
+    public void setLimitBreakUntilMs(long untilMs) { this.limitBreakUntilMs = untilMs; }
+
+    public boolean isBeastStepActive() { return System.currentTimeMillis() < beastStepUntilMs; }
+    public void setBeastStepUntilMs(long untilMs) { this.beastStepUntilMs = untilMs; }
+
+    public boolean isSulongActive() { return System.currentTimeMillis() < sulongUntilMs; }
+    public void setSulongUntilMs(long untilMs) { this.sulongUntilMs = untilMs; }
+
+    public boolean isFlameGuardActive() { return System.currentTimeMillis() < flameGuardUntilMs; }
+    public void setFlameGuardUntilMs(long untilMs) { this.flameGuardUntilMs = untilMs; }
+
+    public boolean isFlameFlightActive() { return System.currentTimeMillis() < flameFlightUntilMs; }
+    public void setFlameFlightUntilMs(long untilMs) { this.flameFlightUntilMs = untilMs; }
+
+    public boolean isFlameAwakeningActive() { return System.currentTimeMillis() < flameAwakeningUntilMs; }
+    public void setFlameAwakeningUntilMs(long untilMs) { this.flameAwakeningUntilMs = untilMs; }
+
+    public boolean isSkyVisionActive() { return System.currentTimeMillis() < skyVisionUntilMs; }
+    public void setSkyVisionUntilMs(long untilMs) { this.skyVisionUntilMs = untilMs; }
+
+    public boolean isThirdEyeVisionActive() { return System.currentTimeMillis() < thirdEyeVisionUntilMs; }
+    public void setThirdEyeVisionUntilMs(long untilMs) { this.thirdEyeVisionUntilMs = untilMs; }
+
+    public boolean isMindFocusActive() { return System.currentTimeMillis() < mindFocusUntilMs; }
+    public void setMindFocusUntilMs(long untilMs) { this.mindFocusUntilMs = untilMs; }
+
+    public boolean isVoiceOfAllThingsActive() { return System.currentTimeMillis() < voiceOfAllThingsUntilMs; }
+    public void setVoiceOfAllThingsUntilMs(long untilMs) { this.voiceOfAllThingsUntilMs = untilMs; }
+
+    public boolean isIronBodyActive() { return System.currentTimeMillis() < ironBodyUntilMs; }
+    public void setIronBodyUntilMs(long untilMs) { this.ironBodyUntilMs = untilMs; }
+
+    public boolean isTitanFormActive() { return System.currentTimeMillis() < titanFormUntilMs; }
+    public void setTitanFormUntilMs(long untilMs) { this.titanFormUntilMs = untilMs; }
+
+    public boolean isIronWillActive() { return System.currentTimeMillis() < ironWillUntilMs; }
+    public void setIronWillUntilMs(long untilMs) { this.ironWillUntilMs = untilMs; }
+
+    public boolean isAncientBloodActive() { return System.currentTimeMillis() < ancientBloodUntilMs; }
+    public void setAncientBloodUntilMs(long untilMs) { this.ancientBloodUntilMs = untilMs; }
+
+    public boolean isOniRageActive() { return System.currentTimeMillis() < oniRageUntilMs; }
+    public void setOniRageUntilMs(long untilMs) { this.oniRageUntilMs = untilMs; }
+
+    public boolean isDemonSpiritActive() { return System.currentTimeMillis() < demonSpiritUntilMs; }
+    public void setDemonSpiritUntilMs(long untilMs) { this.demonSpiritUntilMs = untilMs; }
+
+    public boolean isAwakenedDemonActive() { return System.currentTimeMillis() < awakenedDemonUntilMs; }
+    public void setAwakenedDemonUntilMs(long untilMs) { this.awakenedDemonUntilMs = untilMs; }
+
+    public boolean isLongReachActive() { return System.currentTimeMillis() < longReachUntilMs; }
+    public void setLongReachUntilMs(long untilMs) { this.longReachUntilMs = untilMs; }
+
+    public boolean isBodyControlActive() { return System.currentTimeMillis() < bodyControlUntilMs; }
+    public void setBodyControlUntilMs(long untilMs) { this.bodyControlUntilMs = untilMs; }
+
+    public boolean isLimbMasteryActive() { return System.currentTimeMillis() < limbMasteryUntilMs; }
+    public void setLimbMasteryUntilMs(long untilMs) { this.limbMasteryUntilMs = untilMs; }
+
+    public boolean isConquerorAuraActive() { return System.currentTimeMillis() < conquerorAuraUntilMs; }
+    public void setConquerorAuraUntilMs(long untilMs) { this.conquerorAuraUntilMs = untilMs; }
+
+    public boolean isStunImmune() { return System.currentTimeMillis() < stunImmunityUntilMs; }
+    public void setStunImmunityUntilMs(long untilMs) { this.stunImmunityUntilMs = untilMs; }
+
+    public void clearAllRaceBuffs() {
+        this.lunarianSpeedMode = false;
+        this.flameFlightGranted = false;
+        this.adaptationUntilMs = 0L;
+        this.combatInstinctUntilMs = 0L;
+        this.limitBreakUntilMs = 0L;
+        this.beastStepUntilMs = 0L;
+        this.sulongUntilMs = 0L;
+        this.flameGuardUntilMs = 0L;
+        this.flameFlightUntilMs = 0L;
+        this.flameAwakeningUntilMs = 0L;
+        this.skyVisionUntilMs = 0L;
+        this.thirdEyeVisionUntilMs = 0L;
+        this.mindFocusUntilMs = 0L;
+        this.voiceOfAllThingsUntilMs = 0L;
+        this.ironBodyUntilMs = 0L;
+        this.titanFormUntilMs = 0L;
+        this.ironWillUntilMs = 0L;
+        this.ancientBloodUntilMs = 0L;
+        this.oniRageUntilMs = 0L;
+        this.demonSpiritUntilMs = 0L;
+        this.awakenedDemonUntilMs = 0L;
+        this.longReachUntilMs = 0L;
+        this.bodyControlUntilMs = 0L;
+        this.limbMasteryUntilMs = 0L;
     }
 }
 `,
@@ -1713,6 +2047,7 @@ public final class PlayerProfile {
 
 import com.onepiece.fruits.OnePiecePlugin;
 import com.onepiece.fruits.model.PlayerProfile;
+import com.onepiece.fruits.race.RaceProgress;
 
 import java.io.File;
 import java.sql.Connection;
@@ -1723,7 +2058,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -1787,7 +2124,35 @@ public final class SQLiteStorage {
                         melee_damage_dealt REAL NOT NULL DEFAULT 0.0,
                         mobs_killed INTEGER NOT NULL DEFAULT 0,
                         damage_taken REAL NOT NULL DEFAULT 0.0,
+                        race_id TEXT NOT NULL DEFAULT 'none',
+                        race_chosen INTEGER NOT NULL DEFAULT 0,
+                        race_sub_variant TEXT NOT NULL DEFAULT '',
+                        active_title TEXT NOT NULL DEFAULT '',
                         updated_at INTEGER NOT NULL
+                    );
+                """);
+                st.execute("""
+                    CREATE TABLE IF NOT EXISTS player_race_progress (
+                        uuid TEXT NOT NULL,
+                        race_id TEXT NOT NULL,
+                        evolution_tier INTEGER NOT NULL DEFAULT 1,
+                        mastery_level INTEGER NOT NULL DEFAULT 1,
+                        mastery_xp REAL NOT NULL DEFAULT 0.0,
+                        core_quest_mask INTEGER NOT NULL DEFAULT 0,
+                        quests_completed INTEGER NOT NULL DEFAULT 0,
+                        q1 REAL NOT NULL DEFAULT 0.0,
+                        q2 REAL NOT NULL DEFAULT 0.0,
+                        q3 REAL NOT NULL DEFAULT 0.0,
+                        q4 REAL NOT NULL DEFAULT 0.0,
+                        q5 REAL NOT NULL DEFAULT 0.0,
+                        boss_defeated INTEGER NOT NULL DEFAULT 0,
+                        awakening_boss_defeated INTEGER NOT NULL DEFAULT 0,
+                        hidden_quest_done INTEGER NOT NULL DEFAULT 0,
+                        daily_date TEXT NOT NULL DEFAULT '',
+                        daily_progress INTEGER NOT NULL DEFAULT 0,
+                        daily_claimed INTEGER NOT NULL DEFAULT 0,
+                        updated_at INTEGER NOT NULL,
+                        PRIMARY KEY (uuid, race_id)
                     );
                 """);
             }
@@ -1808,6 +2173,10 @@ public final class SQLiteStorage {
             migrateColumn("melee_damage_dealt", "REAL NOT NULL DEFAULT 0.0");
             migrateColumn("mobs_killed", "INTEGER NOT NULL DEFAULT 0");
             migrateColumn("damage_taken", "REAL NOT NULL DEFAULT 0.0");
+            migrateColumn("race_id", "TEXT NOT NULL DEFAULT 'none'");
+            migrateColumn("race_chosen", "INTEGER NOT NULL DEFAULT 0");
+            migrateColumn("race_sub_variant", "TEXT NOT NULL DEFAULT ''");
+            migrateColumn("active_title", "TEXT NOT NULL DEFAULT ''");
         } catch (Exception ex) {
             plugin.getLogger().log(Level.SEVERE, "Failed to initialize SQLite database!", ex);
         }
@@ -1837,7 +2206,8 @@ public final class SQLiteStorage {
                    character_level, character_xp, stat_points, vitality, stamina_stat, melee_stat,
                    fruit_mastery, fruit_mastery_xp, bounty,
                    armament_unlocked, observation_unlocked, conqueror_unlocked,
-                   melee_damage_dealt, mobs_killed, damage_taken
+                   melee_damage_dealt, mobs_killed, damage_taken,
+                   race_id, race_chosen, race_sub_variant, active_title
             FROM player_profiles WHERE uuid = ?;
         """;
         try {
@@ -1874,7 +2244,11 @@ public final class SQLiteStorage {
                                 rs.getInt("conqueror_unlocked") == 1,
                                 rs.getDouble("melee_damage_dealt"),
                                 rs.getInt("mobs_killed"),
-                                rs.getDouble("damage_taken")
+                                rs.getDouble("damage_taken"),
+                                rs.getString("race_id"),
+                                rs.getInt("race_chosen") == 1,
+                                rs.getString("race_sub_variant"),
+                                rs.getString("active_title")
                         ));
                     }
                 }
@@ -1935,9 +2309,10 @@ public final class SQLiteStorage {
                 stamina, max_stamina, character_level, character_xp, stat_points,
                 vitality, stamina_stat, melee_stat, fruit_mastery, fruit_mastery_xp, bounty,
                 armament_unlocked, observation_unlocked, conqueror_unlocked,
-                melee_damage_dealt, mobs_killed, damage_taken, updated_at
+                melee_damage_dealt, mobs_killed, damage_taken,
+                race_id, race_chosen, race_sub_variant, active_title, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uuid) DO UPDATE SET
                 player_name = excluded.player_name,
                 fruit_id = excluded.fruit_id,
@@ -1961,6 +2336,10 @@ public final class SQLiteStorage {
                 melee_damage_dealt = excluded.melee_damage_dealt,
                 mobs_killed = excluded.mobs_killed,
                 damage_taken = excluded.damage_taken,
+                race_id = excluded.race_id,
+                race_chosen = excluded.race_chosen,
+                race_sub_variant = excluded.race_sub_variant,
+                active_title = excluded.active_title,
                 updated_at = excluded.updated_at;
         """;
         try {
@@ -1989,11 +2368,124 @@ public final class SQLiteStorage {
                 ps.setDouble(21, profile.getMeleeDamageDealt());
                 ps.setInt(22, profile.getMobsKilled());
                 ps.setDouble(23, profile.getDamageTaken());
-                ps.setLong(24, System.currentTimeMillis());
+                ps.setString(24, profile.getRaceId());
+                ps.setInt(25, profile.hasChosenRace() ? 1 : 0);
+                ps.setString(26, profile.getRaceSubVariant());
+                ps.setString(27, profile.getActiveTitle());
+                ps.setLong(28, System.currentTimeMillis());
                 ps.executeUpdate();
             }
         } catch (SQLException ex) {
             plugin.getLogger().log(Level.SEVERE, "Error saving SQLite profile for " + profile.getUuid(), ex);
+        }
+    }
+
+    public CompletableFuture<Map<String, RaceProgress>> loadAllRaceProgressAsync(UUID uuid) {
+        return CompletableFuture.supplyAsync(() -> loadAllRaceProgressSync(uuid), dbExecutor);
+    }
+
+    private Map<String, RaceProgress> loadAllRaceProgressSync(UUID uuid) {
+        Map<String, RaceProgress> map = new HashMap<>();
+        String sql = """
+            SELECT race_id, evolution_tier, mastery_level, mastery_xp, core_quest_mask, quests_completed,
+                   q1, q2, q3, q4, q5, boss_defeated, awakening_boss_defeated, hidden_quest_done,
+                   daily_date, daily_progress, daily_claimed
+            FROM player_race_progress WHERE uuid = ?;
+        """;
+        try {
+            ensureConnected();
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                ps.setString(1, uuid.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String raceId = rs.getString("race_id");
+                        RaceProgress rp = new RaceProgress(
+                                raceId,
+                                rs.getInt("evolution_tier"),
+                                rs.getInt("mastery_level"),
+                                rs.getDouble("mastery_xp"),
+                                rs.getInt("core_quest_mask"),
+                                rs.getInt("quests_completed"),
+                                rs.getDouble("q1"),
+                                rs.getDouble("q2"),
+                                rs.getDouble("q3"),
+                                rs.getDouble("q4"),
+                                rs.getDouble("q5"),
+                                rs.getInt("boss_defeated") == 1,
+                                rs.getInt("awakening_boss_defeated") == 1,
+                                rs.getInt("hidden_quest_done") == 1,
+                                rs.getString("daily_date"),
+                                rs.getInt("daily_progress"),
+                                rs.getInt("daily_claimed") == 1
+                        );
+                        map.put(raceId, rp);
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Error loading SQLite race progress for " + uuid, ex);
+        }
+        return map;
+    }
+
+    public CompletableFuture<Void> saveRaceProgressAsync(UUID uuid, RaceProgress rp) {
+        return CompletableFuture.runAsync(() -> saveRaceProgressSync(uuid, rp), dbExecutor);
+    }
+
+    public void saveRaceProgressSync(UUID uuid, RaceProgress rp) {
+        if (uuid == null || rp == null || rp.getRaceId() == null) return;
+        String sql = """
+            INSERT INTO player_race_progress (
+                uuid, race_id, evolution_tier, mastery_level, mastery_xp, core_quest_mask, quests_completed,
+                q1, q2, q3, q4, q5, boss_defeated, awakening_boss_defeated, hidden_quest_done,
+                daily_date, daily_progress, daily_claimed, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(uuid, race_id) DO UPDATE SET
+                evolution_tier = excluded.evolution_tier,
+                mastery_level = excluded.mastery_level,
+                mastery_xp = excluded.mastery_xp,
+                core_quest_mask = excluded.core_quest_mask,
+                quests_completed = excluded.quests_completed,
+                q1 = excluded.q1,
+                q2 = excluded.q2,
+                q3 = excluded.q3,
+                q4 = excluded.q4,
+                q5 = excluded.q5,
+                boss_defeated = excluded.boss_defeated,
+                awakening_boss_defeated = excluded.awakening_boss_defeated,
+                hidden_quest_done = excluded.hidden_quest_done,
+                daily_date = excluded.daily_date,
+                daily_progress = excluded.daily_progress,
+                daily_claimed = excluded.daily_claimed,
+                updated_at = excluded.updated_at;
+        """;
+        try {
+            ensureConnected();
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                ps.setString(1, uuid.toString());
+                ps.setString(2, rp.getRaceId());
+                ps.setInt(3, rp.getEvolutionTier());
+                ps.setInt(4, rp.getMasteryLevel());
+                ps.setDouble(5, rp.getMasteryXp());
+                ps.setInt(6, rp.getCoreQuestMask());
+                ps.setInt(7, rp.getQuestsCompleted());
+                ps.setDouble(8, rp.getQ1());
+                ps.setDouble(9, rp.getQ2());
+                ps.setDouble(10, rp.getQ3());
+                ps.setDouble(11, rp.getQ4());
+                ps.setDouble(12, rp.getQ5());
+                ps.setInt(13, rp.isBossDefeated() ? 1 : 0);
+                ps.setInt(14, rp.isAwakeningBossDefeated() ? 1 : 0);
+                ps.setInt(15, rp.isHiddenQuestDone() ? 1 : 0);
+                ps.setString(16, rp.getDailyDate());
+                ps.setInt(17, rp.getDailyProgress());
+                ps.setInt(18, rp.isDailyClaimed() ? 1 : 0);
+                ps.setLong(19, System.currentTimeMillis());
+                ps.executeUpdate();
+            }
+        } catch (SQLException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Error saving SQLite race progress for " + uuid, ex);
         }
     }
 
