@@ -356,38 +356,123 @@ ${workflowResolveBlock}
       path: 'README.md',
       language: 'markdown',
       category: 'build',
-      description: 'Hướng dẫn đẩy code lên GitHub, tự động build file .jar và cài đặt Resource Pack Java/Geyser.',
-      content: `# ${config.pluginName} — PaperMC 26.3 One Piece RPG Plugin (Cross-Play PC & PE)
+      description: 'Giới thiệu plugin, lối chơi 4 giai đoạn, danh sách đầy đủ lệnh Mem & Admin và hướng dẫn cài đặt Resource Pack Java/PE.',
+      content: `# ${config.pluginName} — Plugin One Piece RPG (PaperMC 26.3 · Cross-Play PC & PE)
 
-Plugin Minecraft **PaperMC 26.3 (Java 25)** hỗ trợ đa nền tảng **Java + Bedrock (Geyser/Floodgate)** với **32 Trái Ác Quỷ (123 Chiêu thức VFX 3D)**, **Bách Khoa 126 Trái**, **Lối chơi 4 giai đoạn RPG**, **Bảng Thuộc Tính 27 ô**, **Haki tự mở khóa**, **Rương Sự Kiện (Supply Drop)**, **Tinh Chất Đá Biển** và **Bảng Truy Nã (Bounty)**.
+Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho **PaperMC 26.3 (Java 25)**, tối ưu hoàn toàn cho máy chủ đa nền tảng **PC (Java Edition) & PE (Bedrock qua Geyser/Floodgate)**.
 
-## 1. Lối chơi 4 Giai Đoạn
-1. **Khởi đầu:** Vào server lần đầu nhận ngẫu nhiên 1 Trái Ác Quỷ (**70% Thường · 25% Hiếm · 5% Huyền Thoại**) ở Cấp Thông Thạo 0 (mở sẵn Chiêu 1).
-2. **Rèn luyện & Thuộc tính (\`/stats\` hoặc \`/skill\`):**
-   - **Nhóm Thể Lực (Vĩnh viễn — giữ nguyên khi tẩy trái):** Lên cấp nhận Điểm Tiềm Năng cộng vào **Thể Chất (Máu/Hồi máu)**, **Thể Lực (Stamina/Hồi Stamina)**, **Cận Chiến (Sát thương tay/vũ khí & Haki Vũ Trang)**. Tự mở khóa **Haki Vũ Trang** (gây sát thương cận chiến / hạ quái) và **Haki Quan Sát** (hứng chịu sát thương).
-   - **Nhóm Trái Ác Quỷ (Xóa khi tẩy trái):** Kết liễu quái bằng chiêu Trái để tăng **Cấp Thông Thạo** (giảm 90% từ lồng Spawner chống farm AFK). Mở khóa **Chiêu 1 (Lv.0)**, **Chiêu 2 (Lv.25)**, **Chiêu 3 (Lv.60)**, Chiêu 4 (Lv.85), Chiêu 5 (Lv.110).
-3. **Săn Trái Mới & Tẩy Trái:**
-   - Săn Trái Ác Quỷ vật lý từ **End City / Bastion / Ancient City / Trial Chambers**, **Rương Sự Kiện (Supply Drop)** mỗi 2.5 giờ và **Boss (Wither, Warden, Elder Guardian)**.
-   - Không thể ăn 2 trái cùng lúc (chặn an toàn, không giết người chơi PE khi bấm nhầm).
-   - Dùng **Tinh Chất Đá Biển** (rơi từ Elder Guardian / Drowned hoặc mua tại \`/shop\`) mở **GUI xác nhận 2 bước** để xóa sạch Trái + Thông Thạo mà giữ nguyên Cấp, Thể Lực, Tiền Truy Nã & Haki.
-4. **Endgame:**
-   - **Haki Bá Vương:** Chỉ thức tỉnh bằng **Cuộn Haki Bá Vương** rơi từ Boss hoặc Rương Sự Kiện.
-   - **Tiền Truy Nã (\`/bounty top\`):** Tăng khi hạ Boss hoặc thắng PvP, lưu bảng xếp hạng SQLite.
+## 1. Giới thiệu tính năng nổi bật
 
-## 2. Lệnh trong game
-### Lệnh Người chơi (\`onepiece.use\`)
-- \`/stats\` (bí danh: \`/skill\`, \`/thuoctinh\`) — Mở Bảng Kỹ Năng & Thuộc Tính 27 ô (PC & PE).
-- \`/bounty [top|player]\` — Xem Tiền Truy Nã & Top 10 Hải Tặc toàn server.
-- \`/shop\` — Mở Cửa Hàng Sinh Tồn mua Tinh Chất Đá Biển.
-- \`/myprofile [player]\` — Xem hồ sơ chi tiết (Cấp, Chỉ số, Trái, Thông Thạo, Bounty, Haki).
-- \`/skills\` · \`/syncitems\` · \`/codex\` · \`/fruit\` · \`/haki\`.
+- **32 Trái Ác Quỷ kích hoạt & 123 Chiêu thức VFX 3D:** Đầy đủ 3 hệ **Logia**, **Zoan (Thường / Cổ Đại / Thần Thoại)** và **Paramecia**, mỗi trái sở hữu từ **3 đến 5 chiêu thức** kèm hiệu ứng hạt, âm thanh và nội tại riêng biệt.
+- **Sách Bách Khoa 126 Trái Ác Quỷ:** Giao diện Chest GUI trực quan giúp tra cứu toàn bộ 126 Trái Ác Quỷ theo hệ và xem rõ 32 trái đang hoạt động trên máy chủ.
+- **Điều khiển thống nhất PC & PE + Chống mất/dupe đồ:**
+  - Dùng vật phẩm chiêu thức (Chuột phải trên PC / Chạm giữ trên PE), đồng bộ bằng \`PersistentDataContainer\` (PDC) và \`CustomModelData\`.
+  - Chặn vứt item chiêu ra đất, chặn cất vào rương/Shulker/khung tranh.
+  - **Chết không mất đồ:** Giữ nguyên Trái Ác Quỷ, Haki và tự động cấp lại đầy đủ vật phẩm khi hồi sinh.
+  - **Nhược điểm nước sâu:** Người ăn Trái Ác Quỷ khi chạm nước sâu hơn 1 block sẽ bị làm chậm, yếu, khóa toàn bộ kỹ năng và bị kéo chìm.
+- **Lưu trữ SQLite bất đồng bộ:** Tự động lưu hồ sơ RPG, chỉ số, Thông Thạo, Haki và Tiền Truy Nã không gây tụt TPS.
+- **Trọn bộ Resource Pack 16×16 Pixel Art (162 vật phẩm):** Có sẵn bản **Java (\`.zip\`)**, **Bedrock/PE (\`.mcpack\`)** và file ánh xạ **Geyser v2 (\`onepiece_mappings.json\`)** được đóng gói tự động trên GitHub Releases.
 
-### Lệnh Quản trị viên (\`onepiece.admin\`)
-- \`/opadmin help\` — Toàn bộ lệnh quản trị: \`inspect\`, \`givefruit\`, \`randomfruit\`, \`clearfruit\`, \`givefruititem\`, \`giveessence\`, \`givescroll\`, \`supplydrop\`, \`setmastery\`, \`addpoints\`, \`setbounty\`, \`sethaki\`, \`setstamina\`, \`heal\`, \`resetcd\`, \`sync\`, \`giveremover\`, \`resetplayer\`, \`stats\`, \`reload\`.
+---
 
-## 3. Resource Pack Java (26.3) & Bedrock PE (Geyser)
-- **Java Edition (26.3):** Tải file \`*-java-26.3-pack-*.zip\` từ **Releases** -> \`resourcepacks/\`.
-- **Bedrock / PE (Geyser):** Bật \`enable-custom-content: true\`, chép \`onepiece_mappings.json\` vào \`plugins/Geyser-Spigot/custom_mappings/\` và file \`.mcpack\` vào \`plugins/Geyser-Spigot/packs/\`.
+## 2. Lối chơi RPG 4 Giai Đoạn
+
+1. **Giai đoạn 1 — Khởi đầu:**
+   - Lần đầu vào server tự động quay ngẫu nhiên 1 Trái Ác Quỷ (**70% Thường · 25% Hiếm · 5% Huyền Thoại**).
+   - Bắt đầu ở Cấp Thông Thạo 0 và mở khóa sẵn **Chiêu 1**.
+2. **Giai đoạn 2 — Rèn luyện, Bảng Thuộc Tính (\`/stats\`) & Haki tự mở khóa:**
+   - **Nhóm A — Thuộc Tính Thể Lực (Vĩnh viễn, giữ nguyên khi tẩy trái):** Giết quái/Boss để tăng **Cấp Nhân Vật** và nhận **Điểm Tiềm Năng** cộng vào **Thể Chất (Vitality)**, **Thể Lực (Stamina)**, **Cận Chiến (Melee)**.
+   - **Haki tự thức tỉnh qua chiến đấu:** **Haki Vũ Trang** mở khi gây đủ sát thương cận chiến hoặc hạ đủ quái (đánh xuyên Logia, tăng công/thủ); **Haki Quan Sát** mở khi hứng chịu đủ sát thương (né đòn tự động + Radar khoảng cách trên ActionBar, không dùng \`Glowing\`).
+   - **Nhóm B — Trái Ác Quỷ (Xóa sạch khi tẩy trái):** Chỉ tăng **Cấp Thông Thạo** khi kết liễu quái bằng chiêu Trái (giảm 90% điểm từ lồng Spawner chống máy farm AFK). Mở khóa dần **Chiêu 1 (Lv.0)**, **Chiêu 2 (Lv.25)**, **Chiêu 3 (Lv.60)**, **Chiêu 4 (Lv.85)**, **Chiêu 5 (Lv.110)**, đồng thời tăng sát thương và giảm hồi chiêu.
+3. **Giai đoạn 3 — Săn Trái Mới & Tẩy Trái Bằng Tinh Chất Đá Biển:**
+   - **Nguồn Trái Ác Quỷ vật lý:** Rơi từ rương độ khó cao (**End City, Bastion, Ancient City, Trial Chambers** — không có ở rương làng), **Rương Sự Kiện (Supply Drop)** tự thả mỗi 2.5 giờ kèm thông báo tọa độ toàn server, và **Boss (Wither, Warden, Elder Guardian)**.
+   - **An toàn cho PE:** Không thể ăn 2 trái cùng lúc (hệ thống hủy hành động và báo lỗi thay vì giết người chơi khi bấm nhầm).
+   - **Tinh Chất Đá Biển:** Rơi từ Elder Guardian / Drowned hoặc mua tại \`/shop\`. Khi dùng sẽ mở **GUI xác nhận 2 bước** xóa sạch Trái + Thông Thạo nhưng **giữ nguyên toàn bộ Cấp Nhân Vật, Thể Chất/Thể Lực/Cận Chiến, Tiền Truy Nã và Haki**.
+4. **Giai đoạn 4 — Endgame:**
+   - **Haki Bá Vương:** Chỉ thức tỉnh được bằng **Cuộn Thức Tỉnh Haki Bá Vương** rơi từ Boss tối thượng hoặc Rương Sự Kiện.
+   - **Hệ thống Tiền Truy Nã (\`/bounty top\`):** Tăng Berry khi hạ Boss hoặc chiến thắng PvP, xếp hạng Top 10 Hải Tặc toàn server.
+
+---
+
+## 3. Danh sách lệnh trong Plugin
+
+### A. Lệnh dành cho Người chơi (Mem — quyền mặc định \`onepiece.use\`)
+
+| Lệnh | Bí danh (Alias) | Chức năng |
+| :--- | :--- | :--- |
+| \`/stats\` | \`/skill\`, \`/stat\`, \`/thuoctinh\` | Mở Bảng Kỹ Năng & Thuộc Tính 27 ô (cộng điểm Thể Chất/Thể Lực/Cận Chiến, xem tiến độ Haki và Thông Thạo Trái). |
+| \`/myprofile\` | \`/profile\`, \`/opprofile\`, \`/hoso\` | Xem hồ sơ chi tiết của bản thân (Cấp, Tiền Truy Nã, 3 chỉ số, Trái Ác Quỷ, Thông Thạo, Stamina, Haki). |
+| \`/skills\` | \`/chieu\`, \`/opskills\` | Xem danh sách chiêu thức của trái hiện tại, trạng thái mở/khóa theo Thông Thạo, hồi chiêu thực tế và Stamina tiêu hao. |
+| \`/syncitems\` | \`/opitems\`, \`/getitems\` | Đồng bộ và cấp lại toàn bộ Item Chiêu, Item Haki đã mở khóa và Sách Bách Khoa vào túi đồ (hồi lệnh 5 giây). |
+| \`/codex\` | \`/bachkhoa\`, \`/opbook\` | Mở nhanh Sách Bách Khoa tra cứu 126 Trái Ác Quỷ theo hệ. |
+| \`/shop\` | \`/cuahang\`, \`/opshop\` | Mở Cửa Hàng Sinh Tồn 27 ô đổi Kim Cương lấy **Tinh Chất Đá Biển**. |
+| \`/bounty [player]\` | \`/truyna\`, \`/topbounty\` | Xem mức Tiền Truy Nã (Berry) của bản thân hoặc người chơi đang online. |
+| \`/bounty top\` | \`/truyna top\`, \`/topbounty top\` | Xem Bảng Xếp Hạng **Top 10 Hải Tặc** có Tiền Truy Nã cao nhất server. |
+| \`/haki <armament\\|observation\\|conqueror>\` | — | Bật/tắt nhanh Haki Vũ Trang, Haki Quan Sát hoặc bùng phát Haki Bá Vương (khi đã mở khóa). |
+| \`/fruit info\` | — | Xem tóm tắt Trái Ác Quỷ hiện tại, nội tại, chiêu thức và cấp Haki. |
+| \`/fruit book\` | — | Mở Sách Bách Khoa 126 Trái Ác Quỷ. |
+| \`/fruit list\` | — | Liệt kê danh sách 32 \`fruit_id\` đang kích hoạt trên server. |
+
+> **Chế độ Sáng tạo (Creative):** Người chơi ở chế độ Creative (hoặc có quyền Admin) dùng được thêm \`/fruit remover\` (nhận Đá Hải Lâu Tẩy Trái Creative) và \`/fruit clear\` (tự xóa Trái Ác Quỷ của mình).
+
+---
+
+### B. Lệnh dành cho Admin (quyền \`onepiece.admin\`, mặc định OP)
+
+#### 1. Hệ thống quản trị trung tâm \`/opadmin\` *(bí danh: \`/opa\`, \`/onepieceadmin\`)*
+
+| Lệnh | Chức năng |
+| :--- | :--- |
+| \`/opadmin help\` | Hiển thị danh sách hướng dẫn lệnh quản trị. |
+| \`/opadmin inspect <player>\` | Soi toàn bộ hồ sơ RPG (Cấp, Điểm dư, VIT/STA/MEL, Trái, Thông Thạo, Bounty, Stamina, Haki) của người chơi. |
+| \`/opadmin givefruit <player> <fruit_id>\` | Gán trực tiếp Trái Ác Quỷ cho người chơi. |
+| \`/opadmin givefruititem <player> <fruit_id>\` | Trao **Trái Ác Quỷ dạng vật phẩm** vào túi đồ (có thể cất rương, giao dịch, chuột phải để ăn). |
+| \`/opadmin randomfruit <player>\` | Quay ngẫu nhiên lại Trái Ác Quỷ mới theo tỷ lệ Thường/Hiếm/Huyền Thoại cho người chơi. |
+| \`/opadmin clearfruit <player>\` | Xóa Trái Ác Quỷ & Thông Thạo Trái của người chơi (giữ nguyên Cấp, Thể Lực, Bounty và Haki). |
+| \`/opadmin giveessence <player>\` | Trao vật phẩm **Tinh Chất Đá Biển** (tẩy trái sinh tồn). |
+| \`/opadmin givescroll <player>\` | Trao **Cuộn Thức Tỉnh Haki Bá Vương**. |
+| \`/opadmin giveremover <player>\` | Cấp vật phẩm **Đá Hải Lâu Tẩy Trái (Creative)** vào túi đồ. |
+| \`/opadmin supplydrop\` | Thả ngay **Rương Sự Kiện (Supply Drop)** tại thế giới hiện tại kèm thông báo tọa độ toàn server. |
+| \`/opadmin setmastery <player> <0-200>\` | Đặt Cấp Thông Thạo Trái Ác Quỷ và tự mở khóa các chiêu tương ứng. |
+| \`/opadmin addpoints <player> <số_điểm>\` | Cộng Điểm Tiềm Năng cho người chơi để tăng chỉ số trong \`/stats\`. |
+| \`/opadmin setbounty <player> <berry>\` | Đặt mức Tiền Truy Nã (Berry) cho người chơi. |
+| \`/opadmin sethaki <player> <armament\\|observation\\|conqueror\\|all> <1-10>\` | Tự động mở khóa và đặt cấp Haki (từ 1 đến 10). |
+| \`/opadmin setstamina <player> <current> [max]\` | Chỉnh Stamina hiện tại và Stamina tối đa (20–10000). |
+| \`/opadmin heal <player>\` | Hồi đầy Stamina, hồi đầy lượt né Haki Quan Sát và xóa toàn bộ hồi chiêu. |
+| \`/opadmin resetcd <player>\` | Xóa sạch thời gian hồi chiêu hiện tại của người chơi. |
+| \`/opadmin sync <player\\|all>\` | Đồng bộ lại vật phẩm plugin cho 1 người chơi hoặc toàn bộ người chơi đang online. |
+| \`/opadmin resetplayer <player>\` | Reset toàn bộ hồ sơ RPG One Piece của người chơi về trạng thái ban đầu. |
+| \`/opadmin stats\` | Xem thống kê server (tổng số trái kích hoạt, người chơi online phân bổ theo hệ Logia/Zoan/Paramecia). |
+| \`/opadmin reload\` | Tải lại \`config.yml\` và khởi động lại lịch thả Rương Sự Kiện. |
+
+#### 2. Lệnh Admin mở rộng trên \`/fruit\` & \`/myprofile\`
+
+| Lệnh | Quyền yêu cầu | Chức năng |
+| :--- | :--- | :--- |
+| \`/fruit give <player> <fruit_id>\` | \`onepiece.admin\` | Gán trực tiếp Trái Ác Quỷ cho người chơi. |
+| \`/fruit random <player>\` | \`onepiece.admin\` | Quay ngẫu nhiên lại Trái Ác Quỷ cho người chơi. |
+| \`/fruit clear <player>\` | \`onepiece.admin\` | Xóa Trái Ác Quỷ của người chơi khác. |
+| \`/fruit reload\` | \`onepiece.admin\` | Tải lại file cấu hình \`config.yml\`. |
+| \`/myprofile <player>\` | \`onepiece.profile.others\` hoặc \`onepiece.admin\` | Xem hồ sơ chi tiết của người chơi khác. |
+
+---
+
+## 4. Phân quyền (Permissions)
+
+- \`onepiece.use\` *(mặc định: tất cả người chơi)*: Sử dụng toàn bộ nhóm lệnh Mem (\`/stats\`, \`/bounty\`, \`/shop\`, \`/myprofile\`, \`/skills\`, \`/syncitems\`, \`/codex\`, \`/fruit\`, \`/haki\`).
+- \`onepiece.profile.others\` *(mặc định: OP)*: Cho phép xem hồ sơ của người chơi khác bằng \`/myprofile <player>\`.
+- \`onepiece.admin\` *(mặc định: OP)*: Toàn quyền quản trị hệ thống \`/opadmin\` và các lệnh Admin mở rộng.
+
+---
+
+## 5. Hướng dẫn cài đặt từ GitHub Releases
+
+Mỗi khi code được đẩy lên nhánh \`main\`, GitHub Actions tự động biên dịch và phát hành trọn bộ 4 tệp trong mục **Releases**:
+
+1. **Plugin JAR (\`*-build-*.jar\`):** Chép vào thư mục \`plugins/\` của máy chủ PaperMC 26.3 (chạy trên Java 25).
+2. **Resource Pack Java (\`*-java-26.3-pack-*.zip\`):** Chép vào \`resourcepacks/\` hoặc gắn link tải trong \`server.properties\`.
+3. **Resource Pack Bedrock / PE (\`*-pe-bedrock-pack-*.mcpack\`):** Chép vào \`plugins/Geyser-Spigot/packs/\`.
+4. **Geyser Mapping (\`onepiece_mappings.json\`):** Bật \`enable-custom-content: true\` trong cấu hình Geyser và chép file vào \`plugins/Geyser-Spigot/custom_mappings/\`.
 `,
     },
     {
