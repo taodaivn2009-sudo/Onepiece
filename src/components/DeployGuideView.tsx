@@ -327,10 +327,10 @@ git push -u origin main`;
                 </pre>
               </li>
               <li>
-                Vào tab <strong className="text-slate-100">Actions</strong> trên GitHub — workflow <code className="text-slate-200">.github/workflows/build.yml</code> sẽ tự cài <strong>JDK 25</strong>, tự dò phiên bản Paper 26.3 mới nhất, chạy <code className="text-slate-200">mvn -B clean package</code> và xuất file <code className="text-emerald-300">{config.pluginName}-{config.pluginVersion}.jar</code> lên mục <strong>Artifacts</strong>.
+                Vào tab <strong className="text-slate-100">Actions</strong> trên GitHub — workflow <code className="text-slate-200">.github/workflows/build.yml</code> sẽ tự cài <strong>JDK 25</strong>, tự dò Paper 26.3 mới nhất, biên dịch Maven, lưu artifact <code className="text-slate-200">paper-plugin-jar</code> và <strong>tự động tạo bản phát hành trên mục Releases</strong>.
               </li>
               <li>
-                Tải file <code className="text-slate-200">.jar</code> về và đặt vào thư mục <code className="text-slate-200">plugins/</code> của server PaperMC 26.3 rồi khởi động lại.
+                Vào thẳng mục <strong className="text-emerald-300">Releases</strong> bên phải trang repo để tải trực tiếp file <code className="text-emerald-300">&lt;repo&gt;-build-&lt;số&gt;.jar</code> (không cần giải nén ZIP) và thả vào thư mục <code className="text-slate-200">plugins/</code> của server PaperMC 26.3.
               </li>
             </ol>
 

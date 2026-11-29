@@ -54,8 +54,8 @@ export function generateCoreFiles(config: PluginConfig): ProjectFile[] {
       path: '.github/workflows/build.yml',
       language: 'yaml',
       category: 'build',
-      description: 'GitHub Actions tự động cài JDK 25, biên dịch Maven và xuất file .jar lên Artifacts.',
-      content: `name: Build ${config.pluginName} (PaperMC 26.3)
+      description: 'GitHub Actions cài JDK 25, biên dịch Maven, lưu artifact paper-plugin-jar và tự động phát hành thẳng file .jar lên GitHub Releases.',
+      content: `name: Build & Release ${config.pluginName} (PaperMC 26.3)
 
 on:
   push:
@@ -70,10 +70,10 @@ on:
         default: ''
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
+  build-and-release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -86,17 +86,166 @@ jobs:
           java-version: '25'
           cache: 'maven'
 
+      - name: Verify Java environment
+        shell: bash
+        run: |
+          java -version
+          echo "JAVA_HOME=\${JAVA_HOME:-<unset>}"
+          VER_RAW=$(java -version 2>&1 | awk -F '"' '/version/ {print $2; exit}')
+          if [ -z "$VER_RAW" ]; then
+            echo "::error::Could not detect active Java version."
+            exit 1
+          fi
+          MAJOR=$(echo "$VER_RAW" | cut -d'.' -f1)
+          if ! [[ "$MAJOR" =~ ^[0-9]+$ ]] || [ "$MAJOR" -lt 25 ]; then
+            echo "::error::PaperMC 26.3 requires Java 25 or newer, but detected Java $VER_RAW."
+            exit 1
+          fi
+          echo "Verified Java major version: $MAJOR ($VER_RAW)"
+
 ${workflowResolveBlock}
 
-      - name: Build plugin JAR with Maven
+      - name: Build Paper plugin JAR with Maven
         run: mvn -B clean package -Dpaper.api.version="\${{ steps.paper_ver.outputs.version }}"
 
-      - name: Upload compiled JAR artifact
+      - name: Verify built plugin JAR
+        id: verify_jar
+        shell: bash
+        run: |
+          if [ ! -d "target" ]; then
+            echo "::error::target/ directory does not exist after Maven build."
+            exit 1
+          fi
+
+          mapfile -t VALID_JARS < <(find target -maxdepth 1 -type f -name '*.jar' \\
+            ! -name 'original-*.jar' \\
+            ! -name '*-sources.jar' \\
+            ! -name '*-javadoc.jar' \\
+            ! -name '*-dev.jar' \\
+            ! -name '*-plain.jar' | sort)
+
+          echo "Discovered JAR files in target/:"
+          printf '  %s\\n' "\${VALID_JARS[@]}"
+
+          if [ "\${#VALID_JARS[@]}" -eq 0 ]; then
+            echo "::error::No valid compiled plugin .jar found in target/."
+            exit 1
+          fi
+          if [ "\${#VALID_JARS[@]}" -gt 1 ]; then
+            echo "::error::Multiple valid JARs found in target/; unable to pick unambiguously."
+            exit 1
+          fi
+
+          JAR_PATH="\${VALID_JARS[0]}"
+          if [ ! -f "$JAR_PATH" ] || [ ! -s "$JAR_PATH" ] || [[ "$JAR_PATH" != *.jar ]]; then
+            echo "::error::Verified JAR '$JAR_PATH' is missing, empty, or not a .jar file."
+            exit 1
+          fi
+
+          echo "Verified plugin JAR: $JAR_PATH"
+          echo "jar_path=$JAR_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Paper plugin JAR artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${config.pluginName}-Paper-26.3
-          path: target/${config.pluginName}-*.jar
+          name: paper-plugin-jar
+          path: \${{ steps.verify_jar.outputs.jar_path }}
+          if-no-files-found: error
           retention-days: 30
+
+      - name: Prepare JAR release asset
+        id: prepare_asset
+        shell: bash
+        run: |
+          SRC_JAR="\${{ steps.verify_jar.outputs.jar_path }}"
+          REPO_NAME="\${GITHUB_REPOSITORY#*/}"
+          SAFE_REPO=$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//')
+          if [ -z "$SAFE_REPO" ]; then
+            SAFE_REPO="paper-plugin"
+          fi
+
+          ASSET_NAME="\${SAFE_REPO}-build-\${GITHUB_RUN_NUMBER}.jar"
+          TMP_DIR=$(mktemp -d)
+          ASSET_PATH="\${TMP_DIR}/\${ASSET_NAME}"
+
+          cp "$SRC_JAR" "$ASSET_PATH"
+          if [ ! -f "$ASSET_PATH" ] || [ ! -s "$ASSET_PATH" ]; then
+            echo "::error::Failed to prepare release asset at $ASSET_PATH."
+            exit 1
+          fi
+
+          echo "Prepared release asset: $ASSET_PATH"
+          echo "asset_path=$ASSET_PATH" >> "$GITHUB_OUTPUT"
+          echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Publish JAR to GitHub Releases
+        id: publish_release
+        continue-on-error: true
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          gh --version
+          ASSET_PATH="\${{ steps.prepare_asset.outputs.asset_path }}"
+          ASSET_NAME="\${{ steps.prepare_asset.outputs.asset_name }}"
+
+          if [ ! -f "$ASSET_PATH" ] || [ ! -s "$ASSET_PATH" ] || [[ "$ASSET_PATH" != *.jar ]]; then
+            echo "::error::Prepared release asset '$ASSET_PATH' is invalid."
+            exit 1
+          fi
+
+          TAG="paper-jar-build-\${GITHUB_RUN_NUMBER}-\${GITHUB_RUN_ATTEMPT}"
+          TITLE="Paper Plugin Build #\${GITHUB_RUN_NUMBER}"
+          NOTES=$(cat <<EOF
+          Automatically generated PaperMC 26.3 plugin JAR built by GitHub Actions.
+
+          - **Workflow Run:** #\${GITHUB_RUN_NUMBER} (Attempt \${GITHUB_RUN_ATTEMPT})
+          - **Source Commit:** \${GITHUB_SHA}
+          - **Asset File:** \`\${ASSET_NAME}\`
+
+          Download the \`.jar\` file below under **Assets** and drop it directly into your PaperMC 26.3 server's \`plugins/\` folder.
+          EOF
+          )
+
+          gh release create "$TAG" "$ASSET_PATH" \\
+            --target "\${GITHUB_SHA}" \\
+            --title "$TITLE" \\
+            --notes "$NOTES" \\
+            --latest
+
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "release_title=$TITLE" >> "$GITHUB_OUTPUT"
+
+      - name: Report JAR download result
+        if: always()
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          ASSET_NAME="\${{ steps.prepare_asset.outputs.asset_name }}"
+          if [ "\${{ steps.publish_release.outcome }}" = "success" ]; then
+            TAG="\${{ steps.publish_release.outputs.release_tag }}"
+            TITLE="\${{ steps.publish_release.outputs.release_title }}"
+            RELEASE_URL=$(gh release view "$TAG" --json url --jq '.url')
+            echo "Release Tag: $TAG"
+            echo "Release Title: $TITLE"
+            echo "Release URL: $RELEASE_URL"
+            echo "JAR Asset: $ASSET_NAME"
+            {
+              echo "### PaperMC 26.3 Plugin JAR Published"
+              echo "- **Release:** [\${TITLE}](\${RELEASE_URL})"
+              echo "- **Tag:** \`\${TAG}\`"
+              echo "- **Direct JAR Asset:** \`\${ASSET_NAME}\` (tải trực tiếp trong mục **Assets** của Release)"
+              echo "- **Backup Artifact:** \`paper-plugin-jar\` cũng đã được lưu trong mục GitHub Actions Artifacts."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::GitHub Release publishing failed, but the JAR build succeeded and Actions artifact 'paper-plugin-jar' remains available."
+            {
+              echo "### JAR Build Succeeded (Release Publishing Failed)"
+              echo "> **Warning:** Không thể tạo GitHub Release tự động, nhưng bản build JAR đã hoàn tất thành công."
+              echo "- **Backup Artifact:** Bạn vẫn có thể tải file \`.jar\` từ mục **Artifacts** với tên \`paper-plugin-jar\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 `,
     },
     {
