@@ -16,10 +16,9 @@ export function buildFullProject(config: PluginConfig): ProjectFile[] {
 
 export async function downloadProjectAsZip(config: PluginConfig, files: ProjectFile[]): Promise<void> {
   const zip = new JSZip();
-  const rootFolder = zip.folder(config.pluginName) ?? zip;
 
   for (const file of files) {
-    rootFolder.file(file.path, file.content);
+    zip.file(file.path, file.content);
   }
 
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });

@@ -333,6 +333,19 @@ git push -u origin main`;
                 Tải file <code className="text-slate-200">.jar</code> về và đặt vào thư mục <code className="text-slate-200">plugins/</code> của server PaperMC 26.3 rồi khởi động lại.
               </li>
             </ol>
+
+            <div className="border-t border-slate-800 pt-3.5 text-xs space-y-1.5 text-slate-400">
+              <div className="font-semibold text-amber-300">Nếu vào tab Actions không thấy tự chạy:</div>
+              <p>
+                1. Kiểm tra file <code className="text-slate-200">.github/workflows/build.yml</code> và <code className="text-slate-200">pom.xml</code> phải nằm ở <strong>thư mục gốc</strong> của repo (không nằm lồng trong thư mục con).
+              </p>
+              <p>
+                2. Nếu bạn tải lên bằng trình duyệt (Upload files), Windows/macOS thường ẩn thư mục <code className="text-slate-200">.github</code>. Hãy bấm <strong>Add file → Create new file</strong> trên GitHub, nhập đường dẫn <code className="text-slate-200">.github/workflows/build.yml</code> rồi dán nội dung file đó từ tab <strong>Mã nguồn</strong> và bấm Commit.
+              </p>
+              <p>
+                3. Sau khi Commit, vào tab <strong>Actions</strong> chọn workflow và bấm <strong>Run workflow</strong> (hoặc đẩy code lên nhánh <code className="text-slate-200">main</code> / <code className="text-slate-200">master</code>).
+              </p>
+            </div>
           </section>
 
           <section className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-3">
