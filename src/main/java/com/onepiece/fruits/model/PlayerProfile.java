@@ -45,6 +45,7 @@ public final class PlayerProfile {
     private volatile long lastDodgeRechargeMs;
     private volatile long fruitNullifiedUntilMs;
     private volatile long yomiReviveCooldownUntilMs;
+    private volatile double activeSkillDamageBonus = 1.0;
 
     private final Map<String, Long> skillCooldowns = new ConcurrentHashMap<>();
 
@@ -156,16 +157,52 @@ public final class PlayerProfile {
 
     public static int getRequiredMasteryForSkill(int skillIndex) {
         return switch (skillIndex) {
-            case 0 -> 0;
-            case 1 -> 25;
-            case 2 -> 60;
-            case 3 -> 85;
-            default -> 110;
+            case 0, 1 -> 0;
+            case 2 -> 25;
+            case 3 -> 60;
+            default -> 95;
         };
+    }
+
+    public static String getSkillTierLabel(int skillIndex) {
+        return switch (skillIndex) {
+            case 0 -> "Cơ Bản I (Hồi Nhanh)";
+            case 1 -> "Cơ Bản II (Hồi Nhanh)";
+            case 2 -> "★ Chiêu Đặc Biệt I";
+            case 3 -> "★★ Siêu Kỹ Năng";
+            default -> "★★★ Tuyệt Kỹ Thức Tỉnh";
+        };
+    }
+
+    public static String getSpecialAbilitySummary(FruitType type, int skillIndex) {
+        if (skillIndex <= 1) {
+            return null;
+        }
+        if (skillIndex == 2) {
+            if (type == FruitType.LOGIA) {
+                return "Kỹ năng đặc biệt: Bùng Nổ Nguyên Tố 5.5 block + hiệu ứng hệ";
+            }
+            if (type != null && type.isZoan()) {
+                return "Kỹ năng đặc biệt: Cuồng Nộ Thú Vương (Giáp Hấp Thụ + Tốc Độ + Sóng Gầm)";
+            }
+            return "Kỹ năng đặc biệt: Trường Lực Dị Năng làm yếu địch & hồi +12 Stamina";
+        }
+        if (skillIndex == 3) {
+            return "Kỹ năng đặc biệt: Siêu Xuyên Giáp (+25% sát thương, làm chậm & hút máu)";
+        }
+        return "Kỹ năng Thức Tỉnh: Chấn Động 8 block (+45% sát thương & Giáp Thức Tỉnh 4s)";
     }
 
     public boolean isSkillUnlocked(int skillIndex) {
         return fruitMastery >= getRequiredMasteryForSkill(skillIndex);
+    }
+
+    public double getActiveSkillDamageBonus() {
+        return activeSkillDamageBonus;
+    }
+
+    public void setActiveSkillDamageBonus(double activeSkillDamageBonus) {
+        this.activeSkillDamageBonus = Math.max(0.5, activeSkillDamageBonus);
     }
 
     public double getMasteryDamageMultiplier() {

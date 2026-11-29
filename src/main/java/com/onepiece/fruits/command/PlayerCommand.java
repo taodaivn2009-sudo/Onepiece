@@ -169,6 +169,8 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
             Skill skill = skills.get(i);
             boolean unlocked = profile.isSkillUnlocked(i);
             int req = PlayerProfile.getRequiredMasteryForSkill(i);
+            String tierLabel = PlayerProfile.getSkillTierLabel(i);
+            String specialDesc = PlayerProfile.getSpecialAbilitySummary(fruit.getType(), i);
             double rem = profile.getRemainingCooldownSeconds(skill.getId());
             Component state;
             if (!unlocked) {
@@ -178,14 +180,19 @@ public final class PlayerCommand implements CommandExecutor, TabCompleter {
             } else {
                 state = Component.text("Sẵn sàng", NamedTextColor.GREEN);
             }
-            double effCd = Math.max(1.0, skill.getCooldownSeconds() * profile.getMasteryCooldownMultiplier());
-            player.sendMessage(Component.text("• Chiêu " + (i + 1) + ": " + skill.getDisplayName() + " ", NamedTextColor.GOLD)
+            double baseCd = DevilFruit.getTierAdjustedBaseCooldown(skill, i);
+            double effCd = Math.max(1.0, baseCd * profile.getMasteryCooldownMultiplier());
+            double staCost = DevilFruit.getTierAdjustedStamina(skill, i);
+            player.sendMessage(Component.text("• Chiêu " + (i + 1) + " [" + tierLabel + "]: " + skill.getDisplayName() + " ", NamedTextColor.GOLD)
                     .append(Component.text("[", NamedTextColor.DARK_GRAY))
                     .append(state)
                     .append(Component.text("]", NamedTextColor.DARK_GRAY)));
             player.sendMessage(Component.text("  " + skill.getDescription(), NamedTextColor.WHITE));
+            if (specialDesc != null) {
+                player.sendMessage(Component.text("  " + specialDesc, NamedTextColor.LIGHT_PURPLE));
+            }
             player.sendMessage(Component.text(
-                    String.format("  Hồi chiêu: %.1fs | Tiêu hao: %d Stamina", effCd, (int) skill.getStaminaCost()),
+                    String.format("  Hồi chiêu: %.1fs | Tiêu hao: %d Stamina", effCd, (int) staCost),
                     NamedTextColor.GRAY
             ));
         }

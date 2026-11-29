@@ -101,16 +101,21 @@ public final class ProgressionManager {
                 if (oldMastery < req && newMastery >= req) {
                     unlockedAnyNewSkill = true;
                     Skill sk = skills.get(i);
+                    String tierLabel = PlayerProfile.getSkillTierLabel(i);
+                    String specialDesc = PlayerProfile.getSpecialAbilitySummary(fruit.getType(), i);
                     player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.15f);
                     player.showTitle(Title.title(
-                            Component.text("MỞ KHÓA CHIÊU MỚI!", NamedTextColor.GOLD),
+                            Component.text("MỞ KHÓA " + tierLabel.toUpperCase() + "!", NamedTextColor.GOLD),
                             Component.text("Chiêu " + (i + 1) + ": " + sk.getDisplayName(), fruit.getType().getColor()),
                             Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(3), Duration.ofMillis(500))
                     ));
                     player.sendMessage(plugin.prefix().append(
                             Component.text("Chúc mừng! Đạt Thông Thạo Lv." + newMastery + " — Đã mở khóa ", NamedTextColor.GREEN)
-                                    .append(Component.text("Chiêu " + (i + 1) + ": " + sk.getDisplayName(), NamedTextColor.GOLD))
+                                    .append(Component.text("[" + tierLabel + "] Chiêu " + (i + 1) + ": " + sk.getDisplayName(), NamedTextColor.GOLD))
                     ));
+                    if (specialDesc != null) {
+                        player.sendMessage(Component.text("  " + specialDesc, NamedTextColor.LIGHT_PURPLE));
+                    }
                 }
             }
             if (unlockedAnyNewSkill) {

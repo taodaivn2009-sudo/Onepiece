@@ -426,11 +426,11 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 
 1. **Giai đoạn 1 — Khởi đầu:**
    - Lần đầu vào server tự động quay ngẫu nhiên 1 Trái Ác Quỷ (**70% Thường · 25% Hiếm · 5% Huyền Thoại**).
-   - Bắt đầu ở Cấp Thông Thạo 0 và mở khóa sẵn **Chiêu 1**.
+   - Bắt đầu ở Cấp Thông Thạo 0 và **mở khóa sẵn 2 Chiêu Cơ Bản (Chiêu 1 & Chiêu 2)** với thời gian hồi ngắn (2–5 giây); các chiêu chưa mở khóa được **ẩn hoàn toàn để trống ô đồ** và tự động xuất hiện khi đủ cấp.
 2. **Giai đoạn 2 — Rèn luyện, Bảng Thuộc Tính (\`/stats\`) & Haki tự mở khóa:**
    - **Nhóm A — Thuộc Tính Thể Lực (Vĩnh viễn, giữ nguyên khi tẩy trái):** Giết quái/Boss để tăng **Cấp Nhân Vật** và nhận **Điểm Tiềm Năng** cộng vào **Thể Chất (Vitality)**, **Thể Lực (Stamina)**, **Cận Chiến (Melee)**.
    - **Haki tự thức tỉnh qua chiến đấu:** **Haki Vũ Trang** mở khi gây đủ sát thương cận chiến hoặc hạ đủ quái (đánh xuyên Logia, tăng công/thủ); **Haki Quan Sát** mở khi hứng chịu đủ sát thương (né đòn tự động + Radar khoảng cách trên ActionBar, không dùng \`Glowing\`).
-   - **Nhóm B — Trái Ác Quỷ (Xóa sạch khi tẩy trái):** Chỉ tăng **Cấp Thông Thạo** khi kết liễu quái bằng chiêu Trái (giảm 90% điểm từ lồng Spawner chống máy farm AFK). Mở khóa dần **Chiêu 1 (Lv.0)**, **Chiêu 2 (Lv.25)**, **Chiêu 3 (Lv.60)**, **Chiêu 4 (Lv.85)**, **Chiêu 5 (Lv.110)**, đồng thời tăng sát thương và giảm hồi chiêu.
+   - **Nhóm B — Trái Ác Quỷ (Xóa sạch khi tẩy trái):** Chỉ tăng **Cấp Thông Thạo** khi kết liễu quái bằng chiêu Trái (giảm 90% điểm từ lồng Spawner chống máy farm AFK). Mở khóa sẵn **Chiêu 1 & Chiêu 2 (Lv.0 — Hồi nhanh)**, nâng cấp để mở các **Chiêu Đặc Biệt**: **Chiêu 3 Đặc Biệt (Lv.25 — Kỹ năng nguyên tố/hệ)**, **Chiêu 4 Siêu Kỹ Năng (Lv.60 — Xuyên giáp & Hút sinh lực)**, **Chiêu 5 Tuyệt Kỹ Thức Tỉnh (Lv.95 — Chấn động diện rộng & Giáp Thức Tỉnh)**, đồng thời tăng sát thương và giảm hồi chiêu.
 3. **Giai đoạn 3 — Săn Trái Mới & Tẩy Trái Bằng Tinh Chất Đá Biển:**
    - **Nguồn Trái Ác Quỷ vật lý:** Rơi từ rương độ khó cao (**End City, Bastion, Ancient City, Trial Chambers** — không có ở rương làng), **Rương Sự Kiện (Supply Drop)** tự thả mỗi 2.5 giờ kèm thông báo tọa độ toàn server, và **Boss (Wither, Warden, Elder Guardian)**.
    - **An toàn cho PE:** Không thể ăn 2 trái cùng lúc (hệ thống hủy hành động và báo lỗi thay vì giết người chơi khi bấm nhầm).
@@ -532,6 +532,7 @@ Người chơi **PC và PE KHÔNG cần tải hay cài thủ công bất kỳ g�
 version: '\${project.version}'
 main: com.onepiece.fruits.OnePiecePlugin
 api-version: '26.3'
+loadbefore: [Geyser-Spigot, Geyser-Paper]
 authors: [GrandLineForge]
 description: Plugin One Piece RPG 4 Giai Đoạn (32 Trái Ác Quỷ, 123 Chiêu VFX 3D, Thuộc Tính, Haki, Supply Drop & Bounty) cho PaperMC 26.3 + Geyser/Floodgate.
 libraries:
@@ -655,13 +656,13 @@ progression:
   max-stat-level: 50
   # Giảm 90% điểm Thông Thạo (còn 10%) từ quái sinh ra bởi lồng Spawner để chống farm AFK
   spawner-mastery-multiplier: 0.10
-  # Mốc Cấp Thông Thạo mở khóa Chiêu 1..5
+  # Mốc Cấp Thông Thạo mở khóa Chiêu 1..5 (Mặc định mở sẵn 2 chiêu cơ bản hồi nhanh, nâng cấp mở chiêu đặc biệt)
   skill-unlock-mastery:
+    - 0
     - 0
     - 25
     - 60
-    - 85
-    - 110
+    - 95
 
 haki-unlock:
   # Mở khóa Haki Vũ Trang khi đạt 1 trong 2 mốc: gây đủ sát thương cận chiến HOẶC hạ đủ quái
@@ -1145,6 +1146,7 @@ public final class PlayerProfile {
     private volatile long lastDodgeRechargeMs;
     private volatile long fruitNullifiedUntilMs;
     private volatile long yomiReviveCooldownUntilMs;
+    private volatile double activeSkillDamageBonus = 1.0;
 
     private final Map<String, Long> skillCooldowns = new ConcurrentHashMap<>();
 
@@ -1256,16 +1258,52 @@ public final class PlayerProfile {
 
     public static int getRequiredMasteryForSkill(int skillIndex) {
         return switch (skillIndex) {
-            case 0 -> 0;
-            case 1 -> 25;
-            case 2 -> 60;
-            case 3 -> 85;
-            default -> 110;
+            case 0, 1 -> 0;
+            case 2 -> 25;
+            case 3 -> 60;
+            default -> 95;
         };
+    }
+
+    public static String getSkillTierLabel(int skillIndex) {
+        return switch (skillIndex) {
+            case 0 -> "Cơ Bản I (Hồi Nhanh)";
+            case 1 -> "Cơ Bản II (Hồi Nhanh)";
+            case 2 -> "★ Chiêu Đặc Biệt I";
+            case 3 -> "★★ Siêu Kỹ Năng";
+            default -> "★★★ Tuyệt Kỹ Thức Tỉnh";
+        };
+    }
+
+    public static String getSpecialAbilitySummary(FruitType type, int skillIndex) {
+        if (skillIndex <= 1) {
+            return null;
+        }
+        if (skillIndex == 2) {
+            if (type == FruitType.LOGIA) {
+                return "Kỹ năng đặc biệt: Bùng Nổ Nguyên Tố 5.5 block + hiệu ứng hệ";
+            }
+            if (type != null && type.isZoan()) {
+                return "Kỹ năng đặc biệt: Cuồng Nộ Thú Vương (Giáp Hấp Thụ + Tốc Độ + Sóng Gầm)";
+            }
+            return "Kỹ năng đặc biệt: Trường Lực Dị Năng làm yếu địch & hồi +12 Stamina";
+        }
+        if (skillIndex == 3) {
+            return "Kỹ năng đặc biệt: Siêu Xuyên Giáp (+25% sát thương, làm chậm & hút máu)";
+        }
+        return "Kỹ năng Thức Tỉnh: Chấn Động 8 block (+45% sát thương & Giáp Thức Tỉnh 4s)";
     }
 
     public boolean isSkillUnlocked(int skillIndex) {
         return fruitMastery >= getRequiredMasteryForSkill(skillIndex);
+    }
+
+    public double getActiveSkillDamageBonus() {
+        return activeSkillDamageBonus;
+    }
+
+    public void setActiveSkillDamageBonus(double activeSkillDamageBonus) {
+        this.activeSkillDamageBonus = Math.max(0.5, activeSkillDamageBonus);
     }
 
     public double getMasteryDamageMultiplier() {

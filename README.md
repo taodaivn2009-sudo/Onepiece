@@ -20,11 +20,11 @@ Plugin Minecraft sinh tồn nhập vai chủ đề **One Piece** xây dựng cho
 
 1. **Giai đoạn 1 — Khởi đầu:**
    - Lần đầu vào server tự động quay ngẫu nhiên 1 Trái Ác Quỷ (**70% Thường · 25% Hiếm · 5% Huyền Thoại**).
-   - Bắt đầu ở Cấp Thông Thạo 0 và mở khóa sẵn **Chiêu 1**.
+   - Bắt đầu ở Cấp Thông Thạo 0 và **mở khóa sẵn 2 Chiêu Cơ Bản (Chiêu 1 & Chiêu 2)** với thời gian hồi ngắn (2–5 giây); các chiêu chưa mở khóa được **ẩn hoàn toàn để trống ô đồ** và tự động xuất hiện khi đủ cấp.
 2. **Giai đoạn 2 — Rèn luyện, Bảng Thuộc Tính (`/stats`) & Haki tự mở khóa:**
    - **Nhóm A — Thuộc Tính Thể Lực (Vĩnh viễn, giữ nguyên khi tẩy trái):** Giết quái/Boss để tăng **Cấp Nhân Vật** và nhận **Điểm Tiềm Năng** cộng vào **Thể Chất (Vitality)**, **Thể Lực (Stamina)**, **Cận Chiến (Melee)**.
    - **Haki tự thức tỉnh qua chiến đấu:** **Haki Vũ Trang** mở khi gây đủ sát thương cận chiến hoặc hạ đủ quái (đánh xuyên Logia, tăng công/thủ); **Haki Quan Sát** mở khi hứng chịu đủ sát thương (né đòn tự động + Radar khoảng cách trên ActionBar, không dùng `Glowing`).
-   - **Nhóm B — Trái Ác Quỷ (Xóa sạch khi tẩy trái):** Chỉ tăng **Cấp Thông Thạo** khi kết liễu quái bằng chiêu Trái (giảm 90% điểm từ lồng Spawner chống máy farm AFK). Mở khóa dần **Chiêu 1 (Lv.0)**, **Chiêu 2 (Lv.25)**, **Chiêu 3 (Lv.60)**, **Chiêu 4 (Lv.85)**, **Chiêu 5 (Lv.110)**, đồng thời tăng sát thương và giảm hồi chiêu.
+   - **Nhóm B — Trái Ác Quỷ (Xóa sạch khi tẩy trái):** Chỉ tăng **Cấp Thông Thạo** khi kết liễu quái bằng chiêu Trái (giảm 90% điểm từ lồng Spawner chống máy farm AFK). Mở khóa sẵn **Chiêu 1 & Chiêu 2 (Lv.0 — Hồi nhanh)**, nâng cấp để mở các **Chiêu Đặc Biệt**: **Chiêu 3 Đặc Biệt (Lv.25 — Kỹ năng nguyên tố/hệ)**, **Chiêu 4 Siêu Kỹ Năng (Lv.60 — Xuyên giáp & Hút sinh lực)**, **Chiêu 5 Tuyệt Kỹ Thức Tỉnh (Lv.95 — Chấn động diện rộng & Giáp Thức Tỉnh)**, đồng thời tăng sát thương và giảm hồi chiêu.
 3. **Giai đoạn 3 — Săn Trái Mới & Tẩy Trái Bằng Tinh Chất Đá Biển:**
    - **Nguồn Trái Ác Quỷ vật lý:** Rơi từ rương độ khó cao (**End City, Bastion, Ancient City, Trial Chambers** — không có ở rương làng), **Rương Sự Kiện (Supply Drop)** tự thả mỗi 2.5 giờ kèm thông báo tọa độ toàn server, và **Boss (Wither, Warden, Elder Guardian)**.
    - **An toàn cho PE:** Không thể ăn 2 trái cùng lúc (hệ thống hủy hành động và báo lỗi thay vì giết người chơi khi bấm nhầm).

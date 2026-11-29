@@ -138,8 +138,8 @@ public final class ResourcePackManager implements Listener {
         }
 
         File geyserDir = resolveGeyserDataFolder();
-        if (geyserDir == null || !geyserDir.exists()) {
-            this.lastGeyserSync = new GeyserSyncResult(false, false, false, false, "Không phát hiện thư mục Geyser-Spigot (server thuần Java)");
+        if (geyserDir == null) {
+            this.lastGeyserSync = new GeyserSyncResult(false, false, false, false, "Không phát hiện Geyser-Spigot/Geyser-Paper (server thuần Java)");
             return this.lastGeyserSync;
         }
 
@@ -162,10 +162,10 @@ public final class ResourcePackManager implements Listener {
         boolean customEnabled = checkGeyserCustomContentEnabled(geyserDir.toPath().resolve("config.yml"));
         String summary;
         if (packUpdated || mappingUpdated) {
-            summary = "Đã tự đồng bộ gói PE (.mcpack) & mapping mới nhất sang Geyser! Hãy restart server 1 lần nếu vừa cập nhật.";
+            summary = "Đã tự đồng bộ gói PE (.mcpack) & mapping mới nhất sang " + geyserDir.getName() + "! (Nếu Geyser đã bật trước đó, hãy restart 1 lần)";
             plugin.getLogger().info("[OnePiecePack] " + summary);
         } else {
-            summary = "Gói PE (.mcpack) và Geyser mapping đã đồng bộ bản mới nhất.";
+            summary = "Gói PE (.mcpack) và mapping trong " + geyserDir.getName() + " đã đồng bộ bản mới nhất.";
             plugin.getLogger().info("[OnePiecePack] " + summary);
         }
         if (!customEnabled) {
@@ -177,15 +177,27 @@ public final class ResourcePackManager implements Listener {
     }
 
     private File resolveGeyserDataFolder() {
-        Plugin geyser = Bukkit.getPluginManager().getPlugin("Geyser-Spigot");
-        if (geyser != null) {
-            return geyser.getDataFolder();
+        for (String name : new String[]{"Geyser-Spigot", "Geyser-Paper", "Geyser-Bukkit"}) {
+            Plugin geyser = Bukkit.getPluginManager().getPlugin(name);
+            if (geyser != null) {
+                return geyser.getDataFolder();
+            }
         }
         File pluginsDir = plugin.getDataFolder().getParentFile();
-        if (pluginsDir != null) {
-            File fallback = new File(pluginsDir, "Geyser-Spigot");
-            if (fallback.exists() && fallback.isDirectory()) {
-                return fallback;
+        if (pluginsDir != null && pluginsDir.isDirectory()) {
+            for (String dirName : new String[]{"Geyser-Spigot", "Geyser-Paper", "Geyser-Bukkit"}) {
+                File candidate = new File(pluginsDir, dirName);
+                if (candidate.exists() && candidate.isDirectory()) {
+                    return candidate;
+                }
+            }
+            File[] children = pluginsDir.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    if (child.isDirectory() && child.getName().toLowerCase().startsWith("geyser")) {
+                        return child;
+                    }
+                }
             }
         }
         return null;
@@ -215,7 +227,7 @@ public final class ResourcePackManager implements Listener {
         }
         try {
             String content = Files.readString(geyserConfig, StandardCharsets.UTF_8);
-            for (String line : content.split("\R")) {
+            for (String line : content.split("\\r?\\n")) {
                 String trimmed = line.trim();
                 if (trimmed.startsWith("#")) continue;
                 if (trimmed.startsWith("enable-custom-content:")) {

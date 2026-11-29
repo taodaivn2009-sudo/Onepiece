@@ -110,16 +110,21 @@ public final class ProgressionManager {
                 if (oldMastery < req && newMastery >= req) {
                     unlockedAnyNewSkill = true;
                     Skill sk = skills.get(i);
+                    String tierLabel = PlayerProfile.getSkillTierLabel(i);
+                    String specialDesc = PlayerProfile.getSpecialAbilitySummary(fruit.getType(), i);
                     player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.15f);
                     player.showTitle(Title.title(
-                            Component.text("MỞ KHÓA CHIÊU MỚI!", NamedTextColor.GOLD),
+                            Component.text("MỞ KHÓA " + tierLabel.toUpperCase() + "!", NamedTextColor.GOLD),
                             Component.text("Chiêu " + (i + 1) + ": " + sk.getDisplayName(), fruit.getType().getColor()),
                             Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(3), Duration.ofMillis(500))
                     ));
                     player.sendMessage(plugin.prefix().append(
                             Component.text("Chúc mừng! Đạt Thông Thạo Lv." + newMastery + " — Đã mở khóa ", NamedTextColor.GREEN)
-                                    .append(Component.text("Chiêu " + (i + 1) + ": " + sk.getDisplayName(), NamedTextColor.GOLD))
+                                    .append(Component.text("[" + tierLabel + "] Chiêu " + (i + 1) + ": " + sk.getDisplayName(), NamedTextColor.GOLD))
                     ));
+                    if (specialDesc != null) {
+                        player.sendMessage(Component.text("  " + specialDesc, NamedTextColor.LIGHT_PURPLE));
+                    }
                 }
             }
             if (unlockedAnyNewSkill) {
@@ -461,11 +466,19 @@ public final class StatsGUI implements Listener {
                 Skill sk = skills.get(i);
                 int req = PlayerProfile.getRequiredMasteryForSkill(i);
                 boolean unlocked = profile.isSkillUnlocked(i);
+                String tierLabel = PlayerProfile.getSkillTierLabel(i);
+                String specialDesc = PlayerProfile.getSpecialAbilitySummary(fruit.getType(), i);
+                double adjCd = DevilFruit.getTierAdjustedBaseCooldown(sk, i);
+                double adjSta = DevilFruit.getTierAdjustedStamina(sk, i);
                 List<Component> lore = new ArrayList<>();
+                lore.add(Component.text("Phân bậc: " + tierLabel, i >= 2 ? NamedTextColor.GOLD : NamedTextColor.AQUA));
                 lore.add(Component.text(sk.getDescription(), NamedTextColor.WHITE));
-                lore.add(Component.text(String.format("CD gốc: %.0fs | Stamina: %.0f", sk.getCooldownSeconds(), sk.getStaminaCost()), NamedTextColor.YELLOW));
+                if (specialDesc != null) {
+                    lore.add(Component.text(specialDesc, NamedTextColor.LIGHT_PURPLE));
+                }
+                lore.add(Component.text(String.format("Hồi chiêu: %.1fs | Stamina: %.0f", adjCd, adjSta), NamedTextColor.YELLOW));
                 if (unlocked) {
-                    lore.add(Component.text("✔ ĐÃ MỞ KHÓA (Mốc Thông Thạo Lv." + req + ")", NamedTextColor.GREEN));
+                    lore.add(Component.text(req == 0 ? "✔ MỞ SẴN MẶC ĐỊNH (Lv.0)" : "✔ ĐÃ MỞ KHÓA (Thông Thạo Lv." + req + ")", NamedTextColor.GREEN));
                 } else {
                     lore.add(Component.text("✖ CHƯA MỞ KHÓA — Cần Thông Thạo Lv." + req, NamedTextColor.RED));
                     lore.add(Component.text("Hiện tại: Lv." + profile.getFruitMastery() + "/" + req, NamedTextColor.GRAY));
@@ -1522,8 +1535,8 @@ public final class ResourcePackManager implements Listener {
         }
 
         File geyserDir = resolveGeyserDataFolder();
-        if (geyserDir == null || !geyserDir.exists()) {
-            this.lastGeyserSync = new GeyserSyncResult(false, false, false, false, "Không phát hiện thư mục Geyser-Spigot (server thuần Java)");
+        if (geyserDir == null) {
+            this.lastGeyserSync = new GeyserSyncResult(false, false, false, false, "Không phát hiện Geyser-Spigot/Geyser-Paper (server thuần Java)");
             return this.lastGeyserSync;
         }
 
@@ -1546,10 +1559,10 @@ public final class ResourcePackManager implements Listener {
         boolean customEnabled = checkGeyserCustomContentEnabled(geyserDir.toPath().resolve("config.yml"));
         String summary;
         if (packUpdated || mappingUpdated) {
-            summary = "Đã tự đồng bộ gói PE (.mcpack) & mapping mới nhất sang Geyser! Hãy restart server 1 lần nếu vừa cập nhật.";
+            summary = "Đã tự đồng bộ gói PE (.mcpack) & mapping mới nhất sang " + geyserDir.getName() + "! (Nếu Geyser đã bật trước đó, hãy restart 1 lần)";
             plugin.getLogger().info("[OnePiecePack] " + summary);
         } else {
-            summary = "Gói PE (.mcpack) và Geyser mapping đã đồng bộ bản mới nhất.";
+            summary = "Gói PE (.mcpack) và mapping trong " + geyserDir.getName() + " đã đồng bộ bản mới nhất.";
             plugin.getLogger().info("[OnePiecePack] " + summary);
         }
         if (!customEnabled) {
@@ -1561,15 +1574,27 @@ public final class ResourcePackManager implements Listener {
     }
 
     private File resolveGeyserDataFolder() {
-        Plugin geyser = Bukkit.getPluginManager().getPlugin("Geyser-Spigot");
-        if (geyser != null) {
-            return geyser.getDataFolder();
+        for (String name : new String[]{"Geyser-Spigot", "Geyser-Paper", "Geyser-Bukkit"}) {
+            Plugin geyser = Bukkit.getPluginManager().getPlugin(name);
+            if (geyser != null) {
+                return geyser.getDataFolder();
+            }
         }
         File pluginsDir = plugin.getDataFolder().getParentFile();
-        if (pluginsDir != null) {
-            File fallback = new File(pluginsDir, "Geyser-Spigot");
-            if (fallback.exists() && fallback.isDirectory()) {
-                return fallback;
+        if (pluginsDir != null && pluginsDir.isDirectory()) {
+            for (String dirName : new String[]{"Geyser-Spigot", "Geyser-Paper", "Geyser-Bukkit"}) {
+                File candidate = new File(pluginsDir, dirName);
+                if (candidate.exists() && candidate.isDirectory()) {
+                    return candidate;
+                }
+            }
+            File[] children = pluginsDir.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    if (child.isDirectory() && child.getName().toLowerCase().startsWith("geyser")) {
+                        return child;
+                    }
+                }
             }
         }
         return null;
@@ -1599,7 +1624,7 @@ public final class ResourcePackManager implements Listener {
         }
         try {
             String content = Files.readString(geyserConfig, StandardCharsets.UTF_8);
-            for (String line : content.split("\\R")) {
+            for (String line : content.split("\\\\r?\\\\n")) {
                 String trimmed = line.trim();
                 if (trimmed.startsWith("#")) continue;
                 if (trimmed.startsWith("enable-custom-content:")) {

@@ -2,6 +2,7 @@ name: OnePieceFruits
 version: '${project.version}'
 main: com.onepiece.fruits.OnePiecePlugin
 api-version: '26.3'
+loadbefore: [Geyser-Spigot, Geyser-Paper]
 authors: [GrandLineForge]
 description: Plugin One Piece RPG 4 Giai Đoạn (32 Trái Ác Quỷ, 123 Chiêu VFX 3D, Thuộc Tính, Haki, Supply Drop & Bounty) cho PaperMC 26.3 + Geyser/Floodgate.
 libraries:

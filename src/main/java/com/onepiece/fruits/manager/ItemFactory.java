@@ -49,23 +49,33 @@ public final class ItemFactory {
         ItemStack item = new ItemStack(skill.getIconMaterial());
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
+            String tierLabel = com.onepiece.fruits.model.PlayerProfile.getSkillTierLabel(skillIndex);
+            String specialDesc = com.onepiece.fruits.model.PlayerProfile.getSpecialAbilitySummary(fruit.getType(), skillIndex);
+            double adjCd = DevilFruit.getTierAdjustedBaseCooldown(skill, skillIndex);
+            double adjSta = DevilFruit.getTierAdjustedStamina(skill, skillIndex);
+
             String titleText = unlocked
-                    ? skill.getDisplayName()
+                    ? (skillIndex >= 2 ? "★ " : "") + skill.getDisplayName()
                     : "[KHÓA - TT." + requiredMastery + "] " + skill.getDisplayName();
             meta.displayName(Component.text(titleText, unlocked ? fruit.getType().getColor() : NamedTextColor.RED)
                     .decoration(TextDecoration.ITALIC, false));
             Component statusLine = unlocked
-                    ? Component.text("✔ Đã mở khóa (Chiêu " + (skillIndex + 1) + ") • [PC: Chuột phải | PE: Chạm giữ]", NamedTextColor.GREEN)
-                    : Component.text("✖ Chưa mở khóa • Cần Thông Thạo Lv." + requiredMastery + " (xem /stats)", NamedTextColor.RED);
-            meta.lore(List.of(
-                    Component.text(fruit.getJapaneseName() + " (" + fruit.getVietnameseName() + ")", NamedTextColor.GRAY)
-                            .decoration(TextDecoration.ITALIC, false),
-                    Component.text(skill.getDescription(), NamedTextColor.WHITE)
-                            .decoration(TextDecoration.ITALIC, false),
-                    Component.text("Hồi chiêu gốc: " + skill.getCooldownSeconds() + "s | Stamina: " + (int) skill.getStaminaCost(), NamedTextColor.YELLOW)
-                            .decoration(TextDecoration.ITALIC, false),
-                    statusLine.decoration(TextDecoration.ITALIC, false)
-            ));
+                    ? Component.text("✔ " + tierLabel + " • [PC: Chuột phải | PE: Chạm giữ]", NamedTextColor.GREEN)
+                    : Component.text("✖ Chưa mở khóa (" + tierLabel + ") • Cần Thông Thạo Lv." + requiredMastery, NamedTextColor.RED);
+
+            java.util.List<Component> lore = new java.util.ArrayList<>();
+            lore.add(Component.text(fruit.getJapaneseName() + " (" + fruit.getVietnameseName() + ")", NamedTextColor.GRAY)
+                    .decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.text(skill.getDescription(), NamedTextColor.WHITE)
+                    .decoration(TextDecoration.ITALIC, false));
+            if (specialDesc != null) {
+                lore.add(Component.text(specialDesc, NamedTextColor.LIGHT_PURPLE)
+                        .decoration(TextDecoration.ITALIC, false));
+            }
+            lore.add(Component.text(String.format("Hồi chiêu: %.1fs | Stamina: %d", adjCd, (int) adjSta), NamedTextColor.YELLOW)
+                    .decoration(TextDecoration.ITALIC, false));
+            lore.add(statusLine.decoration(TextDecoration.ITALIC, false));
+            meta.lore(lore);
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
 
             int cmd = plugin.getConfig().getInt("custom-model-data.skills." + skill.getId(), 0);

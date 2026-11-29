@@ -7,7 +7,9 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -39,7 +41,37 @@ public abstract class DevilFruit {
         this.type = type;
         this.iconMaterial = iconMaterial;
         this.passiveSummary = passiveSummary;
-        this.skills = Collections.unmodifiableList(skills);
+        // Sắp xếp tự động từ chiêu nhẹ/cơ bản -> chiêu đặc biệt/tuyệt kỹ để 2 chiêu mở sẵn luôn là chiêu cơ bản hồi nhanh
+        List<Skill> ordered = new ArrayList<>(skills);
+        ordered.sort(Comparator.comparingDouble(Skill::getCooldownSeconds)
+                .thenComparingDouble(Skill::getStaminaCost));
+        this.skills = Collections.unmodifiableList(ordered);
+    }
+
+    /**
+     * Chiêu cơ bản (Chiêu 1 & 2 mở sẵn Lv.0) có thời gian hồi ngắn (2.0s - 5.0s).
+     * Chiêu đặc biệt mở khóa sau (Chiêu 3, 4, 5) giữ hồi chiêu tiêu chuẩn tương ứng sức mạnh.
+     */
+    public static double getTierAdjustedBaseCooldown(Skill skill, int skillIndex) {
+        double raw = skill.getCooldownSeconds();
+        if (skillIndex == 0) {
+            return Math.min(3.5, Math.max(2.0, Math.round(raw * 0.45 * 2.0) / 2.0));
+        }
+        if (skillIndex == 1) {
+            return Math.min(5.0, Math.max(3.5, Math.round(raw * 0.55 * 2.0) / 2.0));
+        }
+        return raw;
+    }
+
+    public static double getTierAdjustedStamina(Skill skill, int skillIndex) {
+        double raw = skill.getStaminaCost();
+        if (skillIndex == 0) {
+            return Math.min(16.0, raw);
+        }
+        if (skillIndex == 1) {
+            return Math.min(20.0, raw);
+        }
+        return raw;
     }
 
     public String getId() {

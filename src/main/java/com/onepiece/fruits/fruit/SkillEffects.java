@@ -35,12 +35,120 @@ public final class SkillEffects {
     }
 
     public static double scaledDamage(OnePiecePlugin plugin, PlayerProfile profile, double baseDamage) {
-        double mult = profile.getMasteryDamageMultiplier();
+        double mult = profile.getMasteryDamageMultiplier() * profile.getActiveSkillDamageBonus();
         if (profile.isArmamentActive()) {
             mult *= plugin.getConfig().getDouble("haki.armament.damage-multiplier", 1.35);
             mult += (profile.getArmamentLevel() - 1) * 0.05;
         }
         return baseDamage * mult;
+    }
+
+    /**
+     * Kích hoạt kỹ năng đặc biệt khi người chơi sử dụng các chiêu đã nâng cấp mở khóa (Chiêu 3, 4, 5).
+     */
+    public static void triggerSpecialSkillEffect(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
+                                                 DevilFruit fruit, int skillIndex) {
+        if (skillIndex < 2 || fruit == null) return;
+
+        Location origin = caster.getLocation().add(0, 1.0, 0);
+        World world = caster.getWorld();
+
+        if (skillIndex == 2) {
+            // ★ CHIÊU ĐẶC BIỆT I (Mở Lv.25): Kỹ năng đặc trưng theo hệ Trái Ác Quỷ
+            switch (fruit.getType()) {
+                case LOGIA -> {
+                    Particle elemParticle = fruit.getLogiaParticle();
+                    spawnFx(world, origin, elemParticle, null, 36, 2.2, 0.8, 2.2, 0.08);
+                    spawnRing(world, origin, 3.8, 24, elemParticle, null);
+                    world.playSound(origin, Sound.ENTITY_BLAZE_SHOOT, 0.85f, 1.25f);
+                    for (Entity ent : world.getNearbyEntities(origin, 5.5, 4.0, 5.5)) {
+                        if (ent instanceof LivingEntity target && !target.equals(caster)) {
+                            dealSkillDamage(plugin, caster, profile, target, 4.0, 0.65,
+                                    new PotionEffect(PotionEffectType.SLOWNESS, 50, 1));
+                            if (fruit.isImmuneToFire()) {
+                                target.setFireTicks(Math.max(target.getFireTicks(), 80));
+                            } else if ("yami_yami".equals(fruit.getId()) && target instanceof Player tp) {
+                                PlayerProfile tpProf = plugin.getFruitManager().getCachedProfile(tp.getUniqueId());
+                                if (tpProf != null) tpProf.nullifyFruitForSeconds(3);
+                            } else if ("goro_goro".equals(fruit.getId()) || "pika_pika".equals(fruit.getId())) {
+                                world.strikeLightningEffect(target.getLocation());
+                                caster.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 60, 1, false, false));
+                            }
+                        }
+                    }
+                    caster.sendActionBar(Component.text("★ KỸ NĂNG ĐẶC BIỆT: Bùng Nổ Nguyên Tố!", NamedTextColor.GOLD));
+                }
+                case ZOAN_NORMAL, ZOAN_ANCIENT, ZOAN_MYTHICAL -> {
+                    caster.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 100, 0, false, false));
+                    caster.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 100, 1, false, false));
+                    caster.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 80, 0, false, false));
+                    world.spawnParticle(Particle.CRIT, origin, 32, 1.8, 0.8, 1.8, 0.12);
+                    world.playSound(origin, Sound.ENTITY_RAVAGER_ROAR, 0.75f, 1.15f);
+                    for (Entity ent : world.getNearbyEntities(origin, 5.0, 3.5, 5.0)) {
+                        if (ent instanceof LivingEntity target && !target.equals(caster)) {
+                            dealSkillDamage(plugin, caster, profile, target, 3.5, 0.9);
+                        }
+                    }
+                    caster.sendActionBar(Component.text("★ KỸ NĂNG ĐẶC BIỆT: Cuồng Nộ Thú Vương!", NamedTextColor.GOLD));
+                }
+                default -> {
+                    world.spawnParticle(Particle.WITCH, origin, 32, 2.2, 0.8, 2.2, 0.08);
+                    world.playSound(origin, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.4f);
+                    int hits = 0;
+                    for (Entity ent : world.getNearbyEntities(origin, 5.5, 4.0, 5.5)) {
+                        if (ent instanceof LivingEntity target && !target.equals(caster)) {
+                            dealSkillDamage(plugin, caster, profile, target, 3.5, 0.55,
+                                    new PotionEffect(PotionEffectType.WEAKNESS, 80, 1));
+                            hits++;
+                        }
+                    }
+                    if (hits > 0) {
+                        profile.addStamina(12.0);
+                    }
+                    caster.sendActionBar(Component.text("★ KỸ NĂNG ĐẶC BIỆT: Trường Lực Dị Năng!", NamedTextColor.AQUA));
+                }
+            }
+            return;
+        }
+
+        if (skillIndex == 3) {
+            // ★★ SIÊU KỸ NĂNG (Mở Lv.60): Xuyên giáp +25%, vòng hào quang 3D, làm chậm nặng & hút sinh lực
+            spawnRing(world, origin, 3.0, 22, Particle.ENCHANTED_HIT, null);
+            spawnRing(world, origin, 6.0, 36, Particle.ENCHANTED_HIT, null);
+            world.playSound(origin, Sound.ENTITY_EVOKER_CAST_SPELL, 0.9f, 0.85f);
+            double healed = 0.0;
+            for (Entity ent : world.getNearbyEntities(origin, 6.5, 4.5, 6.5)) {
+                if (ent instanceof LivingEntity target && !target.equals(caster)) {
+                    dealSkillDamage(plugin, caster, profile, target, 4.5, 0.75,
+                            new PotionEffect(PotionEffectType.SLOWNESS, 70, 2),
+                            new PotionEffect(PotionEffectType.WEAKNESS, 70, 0));
+                    healed = Math.min(6.0, healed + 2.0);
+                }
+            }
+            if (healed > 0.0) {
+                var maxAttr = caster.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+                double maxHp = maxAttr != null ? maxAttr.getValue() : 20.0;
+                caster.setHealth(Math.min(maxHp, caster.getHealth() + healed));
+            }
+            caster.sendActionBar(Component.text("★★ SIÊU KỸ NĂNG: Xuyên Giáp & Hút Sinh Lực!", NamedTextColor.LIGHT_PURPLE));
+            return;
+        }
+
+        // ★★★ TUYỆT KỸ THỨC TỈNH (Mở Lv.95): Chấn động áp đảo 8 block + Giáp Thức Tỉnh 4s
+        spawnRing(world, origin, 4.5, 28, Particle.TOTEM_OF_UNDYING, null);
+        spawnRing(world, origin, 8.0, 44, Particle.TOTEM_OF_UNDYING, null);
+        world.spawnParticle(Particle.EXPLOSION_EMITTER, origin, 1, 0, 0, 0, 0);
+        world.playSound(origin, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.9f, 1.05f);
+        caster.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 80, 1, false, false));
+        caster.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 80, 1, false, false));
+        for (Entity ent : world.getNearbyEntities(origin, 8.0, 5.0, 8.0)) {
+            if (ent instanceof LivingEntity target && !target.equals(caster)) {
+                dealSkillDamage(plugin, caster, profile, target, 6.5, 1.15,
+                        new PotionEffect(PotionEffectType.SLOWNESS, 80, 3),
+                        new PotionEffect(PotionEffectType.BLINDNESS, 40, 0));
+            }
+        }
+        caster.sendActionBar(Component.text("★★★ TUYỆT KỸ THỨC TỈNH: Chấn Động Áp Đảo!", NamedTextColor.GOLD));
     }
 
     public static void dealSkillDamage(OnePiecePlugin plugin, Player caster, PlayerProfile profile,

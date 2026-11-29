@@ -176,11 +176,19 @@ public final class StatsGUI implements Listener {
                 Skill sk = skills.get(i);
                 int req = PlayerProfile.getRequiredMasteryForSkill(i);
                 boolean unlocked = profile.isSkillUnlocked(i);
+                String tierLabel = PlayerProfile.getSkillTierLabel(i);
+                String specialDesc = PlayerProfile.getSpecialAbilitySummary(fruit.getType(), i);
+                double adjCd = DevilFruit.getTierAdjustedBaseCooldown(sk, i);
+                double adjSta = DevilFruit.getTierAdjustedStamina(sk, i);
                 List<Component> lore = new ArrayList<>();
+                lore.add(Component.text("Phân bậc: " + tierLabel, i >= 2 ? NamedTextColor.GOLD : NamedTextColor.AQUA));
                 lore.add(Component.text(sk.getDescription(), NamedTextColor.WHITE));
-                lore.add(Component.text(String.format("CD gốc: %.0fs | Stamina: %.0f", sk.getCooldownSeconds(), sk.getStaminaCost()), NamedTextColor.YELLOW));
+                if (specialDesc != null) {
+                    lore.add(Component.text(specialDesc, NamedTextColor.LIGHT_PURPLE));
+                }
+                lore.add(Component.text(String.format("Hồi chiêu: %.1fs | Stamina: %.0f", adjCd, adjSta), NamedTextColor.YELLOW));
                 if (unlocked) {
-                    lore.add(Component.text("✔ ĐÃ MỞ KHÓA (Mốc Thông Thạo Lv." + req + ")", NamedTextColor.GREEN));
+                    lore.add(Component.text(req == 0 ? "✔ MỞ SẴN MẶC ĐỊNH (Lv.0)" : "✔ ĐÃ MỞ KHÓA (Thông Thạo Lv." + req + ")", NamedTextColor.GREEN));
                 } else {
                     lore.add(Component.text("✖ CHƯA MỞ KHÓA — Cần Thông Thạo Lv." + req, NamedTextColor.RED));
                     lore.add(Component.text("Hiện tại: Lv." + profile.getFruitMastery() + "/" + req, NamedTextColor.GRAY));

@@ -4,6 +4,7 @@ import com.onepiece.fruits.OnePiecePlugin;
 import com.onepiece.fruits.book.EncyclopediaGUI;
 import com.onepiece.fruits.fruit.DevilFruit;
 import com.onepiece.fruits.fruit.Skill;
+import com.onepiece.fruits.fruit.SkillEffects;
 import com.onepiece.fruits.gui.SeaPrismConfirmGUI;
 import com.onepiece.fruits.manager.FruitManager;
 import com.onepiece.fruits.manager.HakiManager;
@@ -159,12 +160,13 @@ public final class SkillInteractListener implements Listener {
         Skill skill = fruit.getSkillById(skillId);
         if (skill == null) return;
 
-        // Kiểm tra mốc Cấp Thông Thạo mở khóa chiêu (0 / 25 / 60 / 85 / 110)
+        // Kiểm tra mốc Cấp Thông Thạo mở khóa chiêu (0 / 0 / 25 / 60 / 95)
         int skillIndex = fruit.getSkillIndex(skill.getId());
         if (skillIndex >= 0 && !profile.isSkillUnlocked(skillIndex)) {
             int req = PlayerProfile.getRequiredMasteryForSkill(skillIndex);
+            String tierLabel = PlayerProfile.getSkillTierLabel(skillIndex);
             player.sendActionBar(Component.text(
-                    "Chiêu chưa mở khóa! Cần Thông Thạo Lv." + req + " (Hiện có: Lv." + profile.getFruitMastery() + ")",
+                    tierLabel + " chưa mở khóa! Cần Thông Thạo Lv." + req + " (Hiện có: Lv." + profile.getFruitMastery() + ")",
                     NamedTextColor.RED
             ));
             return;
@@ -179,17 +181,31 @@ public final class SkillInteractListener implements Listener {
             return;
         }
 
-        if (profile.getStamina() < skill.getStaminaCost()) {
+        double staminaCost = DevilFruit.getTierAdjustedStamina(skill, Math.max(0, skillIndex));
+        if (profile.getStamina() < staminaCost) {
             player.sendActionBar(Component.text(
-                    "Không đủ Stamina! Cần " + (int) skill.getStaminaCost() + " Stamina.",
+                    "Không đủ Stamina! Cần " + (int) staminaCost + " Stamina.",
                     NamedTextColor.RED
             ));
             return;
         }
 
-        if (skill.execute(plugin, player, profile)) {
-            profile.consumeStamina(skill.getStaminaCost());
-            double effectiveCd = Math.max(1.0, skill.getCooldownSeconds() * profile.getMasteryCooldownMultiplier());
+        double tierBonus = skillIndex == 3 ? 1.25 : (skillIndex >= 4 ? 1.45 : 1.0);
+        boolean executed;
+        try {
+            profile.setActiveSkillDamageBonus(tierBonus);
+            executed = skill.execute(plugin, player, profile);
+            if (executed && skillIndex >= 2) {
+                SkillEffects.triggerSpecialSkillEffect(plugin, player, profile, fruit, skillIndex);
+            }
+        } finally {
+            profile.setActiveSkillDamageBonus(1.0);
+        }
+
+        if (executed) {
+            profile.consumeStamina(staminaCost);
+            double baseCd = DevilFruit.getTierAdjustedBaseCooldown(skill, Math.max(0, skillIndex));
+            double effectiveCd = Math.max(1.0, baseCd * profile.getMasteryCooldownMultiplier());
             profile.setCooldownSeconds(skill.getId(), effectiveCd);
         }
     }

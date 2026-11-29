@@ -140,14 +140,14 @@ export function buildResourcePackBundle(config: PluginConfig): FullResourcePackB
           name: `${config.pluginName} PE Pack`,
           description: `One Piece Resource Pack 16x16 Vanilla (${assets.length} vật phẩm: ${assets.filter((a) => a.group === 'fruit').length} Trái, ${assets.filter((a) => a.group === 'skill').length} Chiêu, Haki, Sách, Tinh Chất Đá Biển & Cuộn Haki) cho GeyserMC`,
           uuid: '8b2c4e10-7a11-4d8e-9b52-202626300001',
-          version: [1, 1, 0],
-          min_engine_version: [1, 21, 0],
+          version: [1, 2, 0],
+          min_engine_version: [1, 20, 0],
         },
         modules: [
           {
             type: 'resources',
             uuid: '8b2c4e10-7a11-4d8e-9b52-202626300002',
-            version: [1, 1, 0],
+            version: [1, 2, 0],
           },
         ],
       },
@@ -171,8 +171,8 @@ export function buildResourcePackBundle(config: PluginConfig): FullResourcePackB
       relativePath: `textures/items/${item.key}.png`,
       content: item.pngBytes,
     });
-    viLangLines.push(`item.${item.bedrockIdentifier}.name=${item.label}`);
-    enLangLines.push(`item.${item.bedrockIdentifier}.name=${item.label}`);
+    viLangLines.push(`item.geyser_custom:${item.key}.name=${item.label}`);
+    enLangLines.push(`item.geyser_custom:${item.key}.name=${item.label}`);
   }
 
   bedrockPackFiles.push({
@@ -202,15 +202,14 @@ export function buildResourcePackBundle(config: PluginConfig): FullResourcePackB
   });
 
   // ============================================================================
-  // 3. GEYSERMC CUSTOM ITEM API v2 MAPPING
+  // 3. GEYSERMC CUSTOM ITEM MAPPING (format_version "1" tương thích mọi bản Geyser 2.x–26.x)
   // ============================================================================
   const geyserItems: Record<
     string,
     Array<{
       name: string;
       custom_model_data: number;
-      bedrock_identifier: string;
-      bedrock_item_model: string;
+      display_name: string;
       icon: string;
       allow_offhand: boolean;
     }>
@@ -221,8 +220,7 @@ export function buildResourcePackBundle(config: PluginConfig): FullResourcePackB
     geyserItems[`minecraft:${matLower}`] = sorted.map((it) => ({
       name: it.key,
       custom_model_data: it.customModelData,
-      bedrock_identifier: it.bedrockIdentifier,
-      bedrock_item_model: 'minecraft:item/generated',
+      display_name: it.label,
       icon: it.key,
       allow_offhand: false,
     }));
@@ -230,7 +228,7 @@ export function buildResourcePackBundle(config: PluginConfig): FullResourcePackB
 
   const geyserMappingJson = JSON.stringify(
     {
-      format_version: 2,
+      format_version: '1',
       items: geyserItems,
     },
     null,

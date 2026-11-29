@@ -252,9 +252,9 @@ public final class FruitManager {
                 .append(Component.text("Nội tại: ", NamedTextColor.YELLOW))
                 .append(Component.text(fruit.getPassiveSummary(), NamedTextColor.GRAY)));
         player.sendMessage(plugin.prefix()
-                .append(Component.text("Thông Thạo hiện tại: Lv.0 (đã mở Chiêu 1). Dùng ", NamedTextColor.AQUA))
+                .append(Component.text("Thông Thạo hiện tại: Lv.0 (mở sẵn 2 chiêu đầu hồi nhanh • chiêu khóa tự ẩn tới Lv.25/60/95). Dùng ", NamedTextColor.AQUA))
                 .append(Component.text("/stats", NamedTextColor.GOLD))
-                .append(Component.text(" để mở Bảng Thuộc Tính & Kỹ Năng!", NamedTextColor.AQUA)));
+                .append(Component.text(" để xem tiến độ nâng cấp!", NamedTextColor.AQUA)));
     }
 
     /**
@@ -317,9 +317,12 @@ public final class FruitManager {
         if (fruit != null) {
             List<Skill> skills = fruit.getSkills();
             for (int i = 0; i < skills.size(); i++) {
-                boolean unlocked = profile.isSkillUnlocked(i);
+                if (!profile.isSkillUnlocked(i)) {
+                    // Ẩn hoàn toàn chiêu chưa mở khóa để trống ô đồ; tự động xuất hiện khi đạt mốc Thông Thạo
+                    continue;
+                }
                 int reqMastery = PlayerProfile.getRequiredMasteryForSkill(i);
-                giveOrDropSafe(player, itemFactory.createSkillItem(fruit, skills.get(i), i, unlocked, reqMastery));
+                giveOrDropSafe(player, itemFactory.createSkillItem(fruit, skills.get(i), i, true, reqMastery));
             }
         }
 
