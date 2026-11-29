@@ -1,0 +1,1200 @@
+{
+  "format_version": 2,
+  "items": {
+    "minecraft:netherite_ingot": [
+      {
+        "name": "haki_armament",
+        "custom_model_data": 3001,
+        "model": "onepiece:haki_armament",
+        "bedrock_identifier": "onepiece:haki_armament",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "haki_armament",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:ender_eye": [
+      {
+        "name": "haki_observation",
+        "custom_model_data": 3002,
+        "model": "onepiece:haki_observation",
+        "bedrock_identifier": "onepiece:haki_observation",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "haki_observation",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_yami_liberation",
+        "custom_model_data": 2021,
+        "model": "onepiece:skill_yami_liberation",
+        "bedrock_identifier": "onepiece:skill_yami_liberation",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_yami_liberation",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:nether_star": [
+      {
+        "name": "haki_conqueror",
+        "custom_model_data": 3003,
+        "model": "onepiece:haki_conqueror",
+        "bedrock_identifier": "onepiece:haki_conqueror",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "haki_conqueror",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_neko_rokuogan",
+        "custom_model_data": 2028,
+        "model": "onepiece:skill_neko_rokuogan",
+        "bedrock_identifier": "onepiece:skill_neko_rokuogan",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_neko_rokuogan",
+        "allow_offhand": false
+      },
+      {
+        "name": "fruit_gura_gura",
+        "custom_model_data": 1023,
+        "model": "onepiece:fruit_gura_gura",
+        "bedrock_identifier": "onepiece:fruit_gura_gura",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_gura_gura",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:book": [
+      {
+        "name": "encyclopedia_book",
+        "custom_model_data": 3100,
+        "model": "onepiece:encyclopedia_book",
+        "bedrock_identifier": "onepiece:encyclopedia_book",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "encyclopedia_book",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:gray_dye": [
+      {
+        "name": "fruit_moku_moku",
+        "custom_model_data": 1006,
+        "model": "onepiece:fruit_moku_moku",
+        "bedrock_identifier": "onepiece:fruit_moku_moku",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_moku_moku",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:feather": [
+      {
+        "name": "skill_moku_whiteblow",
+        "custom_model_data": 2015,
+        "model": "onepiece:skill_moku_whiteblow",
+        "bedrock_identifier": "onepiece:skill_moku_whiteblow",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_moku_whiteblow",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_goro_flash",
+        "custom_model_data": 2006,
+        "model": "onepiece:skill_goro_flash",
+        "bedrock_identifier": "onepiece:skill_goro_flash",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_goro_flash",
+        "allow_offhand": false
+      },
+      {
+        "name": "fruit_tori_falcon",
+        "custom_model_data": 1012,
+        "model": "onepiece:fruit_tori_falcon",
+        "bedrock_identifier": "onepiece:fruit_tori_falcon",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_tori_falcon",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_falcon_hybrid",
+        "custom_model_data": 2029,
+        "model": "onepiece:skill_falcon_hybrid",
+        "bedrock_identifier": "onepiece:skill_falcon_hybrid",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_falcon_hybrid",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_mochi_dodge",
+        "custom_model_data": 2066,
+        "model": "onepiece:skill_mochi_dodge",
+        "bedrock_identifier": "onepiece:skill_mochi_dodge",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_mochi_dodge",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:campfire": [
+      {
+        "name": "skill_moku_whiteout",
+        "custom_model_data": 2016,
+        "model": "onepiece:skill_moku_whiteout",
+        "bedrock_identifier": "onepiece:skill_moku_whiteout",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_moku_whiteout",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:sand": [
+      {
+        "name": "fruit_suna_suna",
+        "custom_model_data": 1007,
+        "model": "onepiece:fruit_suna_suna",
+        "bedrock_identifier": "onepiece:fruit_suna_suna",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_suna_suna",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:sandstone": [
+      {
+        "name": "skill_suna_spada",
+        "custom_model_data": 2017,
+        "model": "onepiece:skill_suna_spada",
+        "bedrock_identifier": "onepiece:skill_suna_spada",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_suna_spada",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:dead_bush": [
+      {
+        "name": "skill_suna_sables",
+        "custom_model_data": 2018,
+        "model": "onepiece:skill_suna_sables",
+        "bedrock_identifier": "onepiece:skill_suna_sables",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_suna_sables",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:red_sand": [
+      {
+        "name": "skill_suna_grounddeath",
+        "custom_model_data": 2019,
+        "model": "onepiece:skill_suna_grounddeath",
+        "bedrock_identifier": "onepiece:skill_suna_grounddeath",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_suna_grounddeath",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:blaze_powder": [
+      {
+        "name": "fruit_mera_mera",
+        "custom_model_data": 1001,
+        "model": "onepiece:fruit_mera_mera",
+        "bedrock_identifier": "onepiece:fruit_mera_mera",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_mera_mera",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_ptera_karyudon",
+        "custom_model_data": 2037,
+        "model": "onepiece:skill_ptera_karyudon",
+        "bedrock_identifier": "onepiece:skill_ptera_karyudon",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_ptera_karyudon",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:blaze_rod": [
+      {
+        "name": "skill_mera_hiken",
+        "custom_model_data": 2001,
+        "model": "onepiece:skill_mera_hiken",
+        "bedrock_identifier": "onepiece:skill_mera_hiken",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_mera_hiken",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_goro_elthor",
+        "custom_model_data": 2004,
+        "model": "onepiece:skill_goro_elthor",
+        "bedrock_identifier": "onepiece:skill_goro_elthor",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_goro_elthor",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_pika_yasakani",
+        "custom_model_data": 2010,
+        "model": "onepiece:skill_pika_yasakani",
+        "bedrock_identifier": "onepiece:skill_pika_yasakani",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_pika_yasakani",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_gasu_gastille",
+        "custom_model_data": 2022,
+        "model": "onepiece:skill_gasu_gastille",
+        "bedrock_identifier": "onepiece:skill_gasu_gastille",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_gasu_gastille",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:fire_charge": [
+      {
+        "name": "skill_mera_pillar",
+        "custom_model_data": 2002,
+        "model": "onepiece:skill_mera_pillar",
+        "bedrock_identifier": "onepiece:skill_mera_pillar",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_mera_pillar",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_magu_ryusei",
+        "custom_model_data": 2014,
+        "model": "onepiece:skill_magu_ryusei",
+        "bedrock_identifier": "onepiece:skill_magu_ryusei",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_magu_ryusei",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_seiryu_bolo",
+        "custom_model_data": 2044,
+        "model": "onepiece:skill_seiryu_bolo",
+        "bedrock_identifier": "onepiece:skill_seiryu_bolo",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_seiryu_bolo",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:magma_cream": [
+      {
+        "name": "skill_mera_entei",
+        "custom_model_data": 2003,
+        "model": "onepiece:skill_mera_entei",
+        "bedrock_identifier": "onepiece:skill_mera_entei",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_mera_entei",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_magu_daifunka",
+        "custom_model_data": 2013,
+        "model": "onepiece:skill_magu_daifunka",
+        "bedrock_identifier": "onepiece:skill_magu_daifunka",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_magu_daifunka",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_gomu_gatling",
+        "custom_model_data": 2052,
+        "model": "onepiece:skill_gomu_gatling",
+        "bedrock_identifier": "onepiece:skill_gomu_gatling",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_gomu_gatling",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:lightning_rod": [
+      {
+        "name": "fruit_goro_goro",
+        "custom_model_data": 1002,
+        "model": "onepiece:fruit_goro_goro",
+        "bedrock_identifier": "onepiece:fruit_goro_goro",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_goro_goro",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:amethyst_shard": [
+      {
+        "name": "skill_goro_vari",
+        "custom_model_data": 2005,
+        "model": "onepiece:skill_goro_vari",
+        "bedrock_identifier": "onepiece:skill_goro_vari",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_goro_vari",
+        "allow_offhand": false
+      },
+      {
+        "name": "fruit_zushi_zushi",
+        "custom_model_data": 1025,
+        "model": "onepiece:fruit_zushi_zushi",
+        "bedrock_identifier": "onepiece:fruit_zushi_zushi",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_zushi_zushi",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_zushi_press",
+        "custom_model_data": 2062,
+        "model": "onepiece:skill_zushi_press",
+        "bedrock_identifier": "onepiece:skill_zushi_press",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_zushi_press",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:blue_ice": [
+      {
+        "name": "fruit_hie_hie",
+        "custom_model_data": 1003,
+        "model": "onepiece:fruit_hie_hie",
+        "bedrock_identifier": "onepiece:fruit_hie_hie",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_hie_hie",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_okuchi_hybrid",
+        "custom_model_data": 2048,
+        "model": "onepiece:skill_okuchi_hybrid",
+        "bedrock_identifier": "onepiece:skill_okuchi_hybrid",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_okuchi_hybrid",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:prismarine_shard": [
+      {
+        "name": "skill_hie_partisan",
+        "custom_model_data": 2007,
+        "model": "onepiece:skill_hie_partisan",
+        "bedrock_identifier": "onepiece:skill_hie_partisan",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_hie_partisan",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_okuchi_glacier",
+        "custom_model_data": 2049,
+        "model": "onepiece:skill_okuchi_glacier",
+        "bedrock_identifier": "onepiece:skill_okuchi_glacier",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_okuchi_glacier",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:packed_ice": [
+      {
+        "name": "skill_hie_iceage",
+        "custom_model_data": 2008,
+        "model": "onepiece:skill_hie_iceage",
+        "bedrock_identifier": "onepiece:skill_hie_iceage",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_hie_iceage",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:snowball": [
+      {
+        "name": "skill_hie_iceball",
+        "custom_model_data": 2009,
+        "model": "onepiece:skill_hie_iceball",
+        "bedrock_identifier": "onepiece:skill_hie_iceball",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_hie_iceball",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_yuki_rabi",
+        "custom_model_data": 2024,
+        "model": "onepiece:skill_yuki_rabi",
+        "bedrock_identifier": "onepiece:skill_yuki_rabi",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_yuki_rabi",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:obsidian": [
+      {
+        "name": "fruit_yami_yami",
+        "custom_model_data": 1008,
+        "model": "onepiece:fruit_yami_yami",
+        "bedrock_identifier": "onepiece:fruit_yami_yami",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_yami_yami",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:crying_obsidian": [
+      {
+        "name": "skill_yami_blackhole",
+        "custom_model_data": 2020,
+        "model": "onepiece:skill_yami_blackhole",
+        "bedrock_identifier": "onepiece:skill_yami_blackhole",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_yami_blackhole",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:glowstone_dust": [
+      {
+        "name": "fruit_pika_pika",
+        "custom_model_data": 1010,
+        "model": "onepiece:fruit_pika_pika",
+        "bedrock_identifier": "onepiece:fruit_pika_pika",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_pika_pika",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:spectral_arrow": [
+      {
+        "name": "skill_pika_mirror",
+        "custom_model_data": 2011,
+        "model": "onepiece:skill_pika_mirror",
+        "bedrock_identifier": "onepiece:skill_pika_mirror",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_pika_mirror",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:golden_sword": [
+      {
+        "name": "skill_pika_sword",
+        "custom_model_data": 2012,
+        "model": "onepiece:skill_pika_sword",
+        "bedrock_identifier": "onepiece:skill_pika_sword",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_pika_sword",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:magma_block": [
+      {
+        "name": "fruit_magu_magu",
+        "custom_model_data": 1005,
+        "model": "onepiece:fruit_magu_magu",
+        "bedrock_identifier": "onepiece:fruit_magu_magu",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_magu_magu",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_zushi_meteor",
+        "custom_model_data": 2063,
+        "model": "onepiece:skill_zushi_meteor",
+        "bedrock_identifier": "onepiece:skill_zushi_meteor",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_zushi_meteor",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:dragon_breath": [
+      {
+        "name": "fruit_gasu_gasu",
+        "custom_model_data": 1009,
+        "model": "onepiece:fruit_gasu_gasu",
+        "bedrock_identifier": "onepiece:fruit_gasu_gasu",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_gasu_gasu",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:glass_bottle": [
+      {
+        "name": "skill_gasu_karakuni",
+        "custom_model_data": 2023,
+        "model": "onepiece:skill_gasu_karakuni",
+        "bedrock_identifier": "onepiece:skill_gasu_karakuni",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_gasu_karakuni",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:snow_block": [
+      {
+        "name": "fruit_yuki_yuki",
+        "custom_model_data": 1004,
+        "model": "onepiece:fruit_yuki_yuki",
+        "bedrock_identifier": "onepiece:fruit_yuki_yuki",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_yuki_yuki",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:powder_snow_bucket": [
+      {
+        "name": "skill_yuki_kamakura",
+        "custom_model_data": 2025,
+        "model": "onepiece:skill_yuki_kamakura",
+        "bedrock_identifier": "onepiece:skill_yuki_kamakura",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_yuki_kamakura",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:phantom_membrane": [
+      {
+        "name": "skill_falcon_dive",
+        "custom_model_data": 2030,
+        "model": "onepiece:skill_falcon_dive",
+        "bedrock_identifier": "onepiece:skill_falcon_dive",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_falcon_dive",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_ptera_hybrid",
+        "custom_model_data": 2035,
+        "model": "onepiece:skill_ptera_hybrid",
+        "bedrock_identifier": "onepiece:skill_ptera_hybrid",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_ptera_hybrid",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:ocelot_spawn_egg": [
+      {
+        "name": "fruit_neko_leopard",
+        "custom_model_data": 1011,
+        "model": "onepiece:fruit_neko_leopard",
+        "bedrock_identifier": "onepiece:fruit_neko_leopard",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_neko_leopard",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:rabbit_foot": [
+      {
+        "name": "skill_neko_hybrid",
+        "custom_model_data": 2026,
+        "model": "onepiece:skill_neko_hybrid",
+        "bedrock_identifier": "onepiece:skill_neko_hybrid",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_neko_hybrid",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:iron_sword": [
+      {
+        "name": "skill_neko_pounce",
+        "custom_model_data": 2027,
+        "model": "onepiece:skill_neko_pounce",
+        "bedrock_identifier": "onepiece:skill_neko_pounce",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_neko_pounce",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_yomi_soulsolid",
+        "custom_model_data": 2078,
+        "model": "onepiece:skill_yomi_soulsolid",
+        "bedrock_identifier": "onepiece:skill_yomi_soulsolid",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_yomi_soulsolid",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:bone": [
+      {
+        "name": "fruit_inu_wolf",
+        "custom_model_data": 1013,
+        "model": "onepiece:fruit_inu_wolf",
+        "bedrock_identifier": "onepiece:fruit_inu_wolf",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_inu_wolf",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_wolf_hybrid",
+        "custom_model_data": 2031,
+        "model": "onepiece:skill_wolf_hybrid",
+        "bedrock_identifier": "onepiece:skill_wolf_hybrid",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_wolf_hybrid",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:flint": [
+      {
+        "name": "skill_wolf_claw",
+        "custom_model_data": 2032,
+        "model": "onepiece:skill_wolf_claw",
+        "bedrock_identifier": "onepiece:skill_wolf_claw",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_wolf_claw",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:leather": [
+      {
+        "name": "fruit_ushi_giraffe",
+        "custom_model_data": 1014,
+        "model": "onepiece:fruit_ushi_giraffe",
+        "bedrock_identifier": "onepiece:fruit_ushi_giraffe",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_ushi_giraffe",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_giraffe_hybrid",
+        "custom_model_data": 2033,
+        "model": "onepiece:skill_giraffe_hybrid",
+        "bedrock_identifier": "onepiece:skill_giraffe_hybrid",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_giraffe_hybrid",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:iron_axe": [
+      {
+        "name": "skill_giraffe_amanedachi",
+        "custom_model_data": 2034,
+        "model": "onepiece:skill_giraffe_amanedachi",
+        "bedrock_identifier": "onepiece:skill_giraffe_amanedachi",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_giraffe_amanedachi",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:bone_block": [
+      {
+        "name": "fruit_zou_mammoth",
+        "custom_model_data": 1016,
+        "model": "onepiece:fruit_zou_mammoth",
+        "bedrock_identifier": "onepiece:fruit_zou_mammoth",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_zou_mammoth",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_mammoth_hybrid",
+        "custom_model_data": 2038,
+        "model": "onepiece:skill_mammoth_hybrid",
+        "bedrock_identifier": "onepiece:skill_mammoth_hybrid",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_mammoth_hybrid",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:anvil": [
+      {
+        "name": "skill_mammoth_stampede",
+        "custom_model_data": 2039,
+        "model": "onepiece:skill_mammoth_stampede",
+        "bedrock_identifier": "onepiece:skill_mammoth_stampede",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_mammoth_stampede",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:coal": [
+      {
+        "name": "fruit_ryu_pteranodon",
+        "custom_model_data": 1015,
+        "model": "onepiece:fruit_ryu_pteranodon",
+        "bedrock_identifier": "onepiece:fruit_ryu_pteranodon",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_ryu_pteranodon",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:arrow": [
+      {
+        "name": "skill_ptera_tempura",
+        "custom_model_data": 2036,
+        "model": "onepiece:skill_ptera_tempura",
+        "bedrock_identifier": "onepiece:skill_ptera_tempura",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_ptera_tempura",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_mero_arrow",
+        "custom_model_data": 2077,
+        "model": "onepiece:skill_mero_arrow",
+        "bedrock_identifier": "onepiece:skill_mero_arrow",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_mero_arrow",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:slime_ball": [
+      {
+        "name": "fruit_gomu_gomu",
+        "custom_model_data": 1021,
+        "model": "onepiece:fruit_gomu_gomu",
+        "bedrock_identifier": "onepiece:fruit_gomu_gomu",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_gomu_gomu",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_gomu_pistol",
+        "custom_model_data": 2051,
+        "model": "onepiece:skill_gomu_pistol",
+        "bedrock_identifier": "onepiece:skill_gomu_pistol",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_gomu_pistol",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:redstone": [
+      {
+        "name": "skill_gomu_gear2",
+        "custom_model_data": 2053,
+        "model": "onepiece:skill_gomu_gear2",
+        "bedrock_identifier": "onepiece:skill_gomu_gear2",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_gomu_gear2",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:soul_torch": [
+      {
+        "name": "fruit_tori_phoenix",
+        "custom_model_data": 1017,
+        "model": "onepiece:fruit_tori_phoenix",
+        "bedrock_identifier": "onepiece:fruit_tori_phoenix",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_tori_phoenix",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:soul_lantern": [
+      {
+        "name": "skill_phoenix_hybrid",
+        "custom_model_data": 2040,
+        "model": "onepiece:skill_phoenix_hybrid",
+        "bedrock_identifier": "onepiece:skill_phoenix_hybrid",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_phoenix_hybrid",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:golden_apple": [
+      {
+        "name": "skill_phoenix_heal",
+        "custom_model_data": 2041,
+        "model": "onepiece:skill_phoenix_heal",
+        "bedrock_identifier": "onepiece:skill_phoenix_heal",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_phoenix_heal",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:soul_campfire": [
+      {
+        "name": "skill_phoenix_bluebird",
+        "custom_model_data": 2042,
+        "model": "onepiece:skill_phoenix_bluebird",
+        "bedrock_identifier": "onepiece:skill_phoenix_bluebird",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_phoenix_bluebird",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:gold_block": [
+      {
+        "name": "fruit_hito_daibutsu",
+        "custom_model_data": 1019,
+        "model": "onepiece:fruit_hito_daibutsu",
+        "bedrock_identifier": "onepiece:fruit_hito_daibutsu",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_hito_daibutsu",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:gold_ingot": [
+      {
+        "name": "skill_daibutsu_hybrid",
+        "custom_model_data": 2046,
+        "model": "onepiece:skill_daibutsu_hybrid",
+        "bedrock_identifier": "onepiece:skill_daibutsu_hybrid",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_daibutsu_hybrid",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:bell": [
+      {
+        "name": "skill_daibutsu_shockwave",
+        "custom_model_data": 2047,
+        "model": "onepiece:skill_daibutsu_shockwave",
+        "bedrock_identifier": "onepiece:skill_daibutsu_shockwave",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_daibutsu_shockwave",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:prismarine_crystals": [
+      {
+        "name": "fruit_uo_seiryu",
+        "custom_model_data": 1018,
+        "model": "onepiece:fruit_uo_seiryu",
+        "bedrock_identifier": "onepiece:fruit_uo_seiryu",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_uo_seiryu",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:heart_of_the_sea": [
+      {
+        "name": "skill_seiryu_hybrid",
+        "custom_model_data": 2043,
+        "model": "onepiece:skill_seiryu_hybrid",
+        "bedrock_identifier": "onepiece:skill_seiryu_hybrid",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_seiryu_hybrid",
+        "allow_offhand": false
+      },
+      {
+        "name": "fruit_ope_ope",
+        "custom_model_data": 1022,
+        "model": "onepiece:fruit_ope_ope",
+        "bedrock_identifier": "onepiece:fruit_ope_ope",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_ope_ope",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:wind_charge": [
+      {
+        "name": "skill_seiryu_kaifu",
+        "custom_model_data": 2045,
+        "model": "onepiece:skill_seiryu_kaifu",
+        "bedrock_identifier": "onepiece:skill_seiryu_kaifu",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_seiryu_kaifu",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_nikyu_repel",
+        "custom_model_data": 2068,
+        "model": "onepiece:skill_nikyu_repel",
+        "bedrock_identifier": "onepiece:skill_nikyu_repel",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_nikyu_repel",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:ice": [
+      {
+        "name": "fruit_inu_okuchi",
+        "custom_model_data": 1020,
+        "model": "onepiece:fruit_inu_okuchi",
+        "bedrock_identifier": "onepiece:fruit_inu_okuchi",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_inu_okuchi",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:iron_shovel": [
+      {
+        "name": "skill_okuchi_raimei",
+        "custom_model_data": 2050,
+        "model": "onepiece:skill_okuchi_raimei",
+        "bedrock_identifier": "onepiece:skill_okuchi_raimei",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_okuchi_raimei",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:light_blue_stained_glass": [
+      {
+        "name": "fruit_bari_bari",
+        "custom_model_data": 1028,
+        "model": "onepiece:fruit_bari_bari",
+        "bedrock_identifier": "onepiece:fruit_bari_bari",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_bari_bari",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:shield": [
+      {
+        "name": "skill_bari_shield",
+        "custom_model_data": 2070,
+        "model": "onepiece:skill_bari_shield",
+        "bedrock_identifier": "onepiece:skill_bari_shield",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_bari_shield",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:glass": [
+      {
+        "name": "skill_bari_crash",
+        "custom_model_data": 2071,
+        "model": "onepiece:skill_bari_crash",
+        "bedrock_identifier": "onepiece:skill_bari_crash",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_bari_crash",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:gunpowder": [
+      {
+        "name": "fruit_bomu_bomu",
+        "custom_model_data": 1030,
+        "model": "onepiece:fruit_bomu_bomu",
+        "bedrock_identifier": "onepiece:fruit_bomu_bomu",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_bomu_bomu",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_bomu_breath",
+        "custom_model_data": 2074,
+        "model": "onepiece:skill_bomu_breath",
+        "bedrock_identifier": "onepiece:skill_bomu_breath",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_bomu_breath",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:tnt": [
+      {
+        "name": "skill_bomu_kick",
+        "custom_model_data": 2075,
+        "model": "onepiece:skill_bomu_kick",
+        "bedrock_identifier": "onepiece:skill_bomu_kick",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_bomu_kick",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:fermented_spider_eye": [
+      {
+        "name": "fruit_doku_doku",
+        "custom_model_data": 1029,
+        "model": "onepiece:fruit_doku_doku",
+        "bedrock_identifier": "onepiece:fruit_doku_doku",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_doku_doku",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_doku_hydra",
+        "custom_model_data": 2072,
+        "model": "onepiece:skill_doku_hydra",
+        "bedrock_identifier": "onepiece:skill_doku_hydra",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_doku_hydra",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:spider_eye": [
+      {
+        "name": "skill_doku_venom",
+        "custom_model_data": 2073,
+        "model": "onepiece:skill_doku_venom",
+        "bedrock_identifier": "onepiece:skill_doku_venom",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_doku_venom",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:quartz": [
+      {
+        "name": "skill_gura_punch",
+        "custom_model_data": 2057,
+        "model": "onepiece:skill_gura_punch",
+        "bedrock_identifier": "onepiece:skill_gura_punch",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_gura_punch",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:echo_shard": [
+      {
+        "name": "skill_gura_seaquake",
+        "custom_model_data": 2058,
+        "model": "onepiece:skill_gura_seaquake",
+        "bedrock_identifier": "onepiece:skill_gura_seaquake",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_gura_seaquake",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:string": [
+      {
+        "name": "fruit_ito_ito",
+        "custom_model_data": 1024,
+        "model": "onepiece:fruit_ito_ito",
+        "bedrock_identifier": "onepiece:fruit_ito_ito",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_ito_ito",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_ito_fivecolor",
+        "custom_model_data": 2059,
+        "model": "onepiece:skill_ito_fivecolor",
+        "bedrock_identifier": "onepiece:skill_ito_fivecolor",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_ito_fivecolor",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:cobweb": [
+      {
+        "name": "skill_ito_skywalk",
+        "custom_model_data": 2060,
+        "model": "onepiece:skill_ito_skywalk",
+        "bedrock_identifier": "onepiece:skill_ito_skywalk",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_ito_skywalk",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:white_wool": [
+      {
+        "name": "skill_ito_birdcage",
+        "custom_model_data": 2061,
+        "model": "onepiece:skill_ito_birdcage",
+        "bedrock_identifier": "onepiece:skill_ito_birdcage",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_ito_birdcage",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:rose_bush": [
+      {
+        "name": "fruit_mero_mero",
+        "custom_model_data": 1031,
+        "model": "onepiece:fruit_mero_mero",
+        "bedrock_identifier": "onepiece:fruit_mero_mero",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_mero_mero",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:red_tulip": [
+      {
+        "name": "skill_mero_mellow",
+        "custom_model_data": 2076,
+        "model": "onepiece:skill_mero_mellow",
+        "bedrock_identifier": "onepiece:skill_mero_mellow",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_mero_mellow",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:sugar": [
+      {
+        "name": "fruit_mochi_mochi",
+        "custom_model_data": 1026,
+        "model": "onepiece:fruit_mochi_mochi",
+        "bedrock_identifier": "onepiece:fruit_mochi_mochi",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_mochi_mochi",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_mochi_barrage",
+        "custom_model_data": 2064,
+        "model": "onepiece:skill_mochi_barrage",
+        "bedrock_identifier": "onepiece:skill_mochi_barrage",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_mochi_barrage",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:white_dye": [
+      {
+        "name": "skill_mochi_trap",
+        "custom_model_data": 2065,
+        "model": "onepiece:skill_mochi_trap",
+        "bedrock_identifier": "onepiece:skill_mochi_trap",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_mochi_trap",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:pink_dye": [
+      {
+        "name": "fruit_nikyu_nikyu",
+        "custom_model_data": 1027,
+        "model": "onepiece:fruit_nikyu_nikyu",
+        "bedrock_identifier": "onepiece:fruit_nikyu_nikyu",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_nikyu_nikyu",
+        "allow_offhand": false
+      },
+      {
+        "name": "skill_nikyu_padcannon",
+        "custom_model_data": 2067,
+        "model": "onepiece:skill_nikyu_padcannon",
+        "bedrock_identifier": "onepiece:skill_nikyu_padcannon",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_nikyu_padcannon",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:end_crystal": [
+      {
+        "name": "skill_nikyu_ursus",
+        "custom_model_data": 2069,
+        "model": "onepiece:skill_nikyu_ursus",
+        "bedrock_identifier": "onepiece:skill_nikyu_ursus",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_nikyu_ursus",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:ender_pearl": [
+      {
+        "name": "skill_ope_room",
+        "custom_model_data": 2054,
+        "model": "onepiece:skill_ope_room",
+        "bedrock_identifier": "onepiece:skill_ope_room",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_ope_room",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:chorus_fruit": [
+      {
+        "name": "skill_ope_shambles",
+        "custom_model_data": 2055,
+        "model": "onepiece:skill_ope_shambles",
+        "bedrock_identifier": "onepiece:skill_ope_shambles",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_ope_shambles",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:diamond_sword": [
+      {
+        "name": "skill_ope_gamma",
+        "custom_model_data": 2056,
+        "model": "onepiece:skill_ope_gamma",
+        "bedrock_identifier": "onepiece:skill_ope_gamma",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_ope_gamma",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:soul_sand": [
+      {
+        "name": "fruit_yomi_yomi",
+        "custom_model_data": 1032,
+        "model": "onepiece:fruit_yomi_yomi",
+        "bedrock_identifier": "onepiece:fruit_yomi_yomi",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "fruit_yomi_yomi",
+        "allow_offhand": false
+      }
+    ],
+    "minecraft:music_disc_13": [
+      {
+        "name": "skill_yomi_lullaby",
+        "custom_model_data": 2079,
+        "model": "onepiece:skill_yomi_lullaby",
+        "bedrock_identifier": "onepiece:skill_yomi_lullaby",
+        "bedrock_item_model": "minecraft:item/generated",
+        "icon": "skill_yomi_lullaby",
+        "allow_offhand": false
+      }
+    ]
+  }
+}

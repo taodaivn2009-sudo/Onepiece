@@ -1,0 +1,157 @@
+# =============================================================
+# OnePieceFruits - PaperMC 26.3 Configuration
+# Hỗ trợ Cross-Play Java Edition & Bedrock Edition (Geyser/Floodgate)
+# =============================================================
+
+general:
+  chat-prefix: "[OnePiece]"
+  give-encyclopedia-book-on-join: true
+  give-haki-toggle-items-on-join: true
+  # Bật true nếu bạn đã cài Java 26.3 Resource Pack có định nghĩa assets/onepiece/items/*
+  use-item-model-component: false
+
+water-weakness:
+  enabled: true
+  min-depth-blocks: 2
+  sink-velocity: 0.14
+
+stamina:
+  max: 100
+  regen-per-second: 8
+
+haki:
+  armament:
+    drain-per-second: 5
+    damage-multiplier: 1.35
+    damage-reduction: 0.25
+  observation:
+    max-dodges: 3
+    dodge-recharge-seconds: 12
+    radar-range: 32
+  conqueror:
+    cooldown-seconds: 45
+    radius: 12
+    stamina-cost: 45
+
+# =============================================================
+# Bảng ánh xạ CustomModelData cho Java (.zip) & Geyser (.mcpack)
+# =============================================================
+custom-model-data:
+  haki:
+    armament: 3001
+    observation: 3002
+    conqueror: 3003
+    encyclopedia_book: 3100
+  fruits:
+    moku_moku: 1006
+    suna_suna: 1007
+    mera_mera: 1001
+    goro_goro: 1002
+    hie_hie: 1003
+    yami_yami: 1008
+    pika_pika: 1010
+    magu_magu: 1005
+    gasu_gasu: 1009
+    yuki_yuki: 1004
+    tori_falcon: 1012
+    neko_leopard: 1011
+    inu_wolf: 1013
+    ushi_giraffe: 1014
+    zou_mammoth: 1016
+    ryu_pteranodon: 1015
+    gomu_gomu: 1021
+    tori_phoenix: 1017
+    hito_daibutsu: 1019
+    uo_seiryu: 1018
+    inu_okuchi: 1020
+    bari_bari: 1028
+    bomu_bomu: 1030
+    doku_doku: 1029
+    gura_gura: 1023
+    ito_ito: 1024
+    mero_mero: 1031
+    mochi_mochi: 1026
+    nikyu_nikyu: 1027
+    ope_ope: 1022
+    yomi_yomi: 1032
+    zushi_zushi: 1025
+  skills:
+    moku_whiteblow: 2015
+    moku_whiteout: 2016
+    suna_spada: 2017
+    suna_sables: 2018
+    suna_grounddeath: 2019
+    mera_hiken: 2001
+    mera_pillar: 2002
+    mera_entei: 2003
+    goro_elthor: 2004
+    goro_vari: 2005
+    goro_flash: 2006
+    hie_partisan: 2007
+    hie_iceage: 2008
+    hie_iceball: 2009
+    yami_blackhole: 2020
+    yami_liberation: 2021
+    pika_yasakani: 2010
+    pika_mirror: 2011
+    pika_sword: 2012
+    magu_daifunka: 2013
+    magu_ryusei: 2014
+    gasu_gastille: 2022
+    gasu_karakuni: 2023
+    yuki_rabi: 2024
+    yuki_kamakura: 2025
+    falcon_hybrid: 2029
+    falcon_dive: 2030
+    neko_hybrid: 2026
+    neko_pounce: 2027
+    neko_rokuogan: 2028
+    wolf_hybrid: 2031
+    wolf_claw: 2032
+    giraffe_hybrid: 2033
+    giraffe_amanedachi: 2034
+    mammoth_hybrid: 2038
+    mammoth_stampede: 2039
+    ptera_hybrid: 2035
+    ptera_tempura: 2036
+    ptera_karyudon: 2037
+    gomu_pistol: 2051
+    gomu_gatling: 2052
+    gomu_gear2: 2053
+    phoenix_hybrid: 2040
+    phoenix_heal: 2041
+    phoenix_bluebird: 2042
+    daibutsu_hybrid: 2046
+    daibutsu_shockwave: 2047
+    seiryu_hybrid: 2043
+    seiryu_bolo: 2044
+    seiryu_kaifu: 2045
+    okuchi_hybrid: 2048
+    okuchi_glacier: 2049
+    okuchi_raimei: 2050
+    bari_shield: 2070
+    bari_crash: 2071
+    bomu_breath: 2074
+    bomu_kick: 2075
+    doku_hydra: 2072
+    doku_venom: 2073
+    gura_punch: 2057
+    gura_seaquake: 2058
+    ito_fivecolor: 2059
+    ito_skywalk: 2060
+    ito_birdcage: 2061
+    mero_mellow: 2076
+    mero_arrow: 2077
+    mochi_barrage: 2064
+    mochi_trap: 2065
+    mochi_dodge: 2066
+    nikyu_padcannon: 2067
+    nikyu_repel: 2068
+    nikyu_ursus: 2069
+    ope_room: 2054
+    ope_shambles: 2055
+    ope_gamma: 2056
+    yomi_soulsolid: 2078
+    yomi_lullaby: 2079
+    zushi_press: 2062
+    zushi_meteor: 2063

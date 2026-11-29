@@ -1,0 +1,73 @@
+package com.onepiece.fruits.listener;
+
+import com.onepiece.fruits.OnePiecePlugin;
+import com.onepiece.fruits.manager.FruitManager;
+import com.onepiece.fruits.manager.HakiManager;
+import com.onepiece.fruits.manager.ItemFactory;
+import com.onepiece.fruits.model.PlayerProfile;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+
+public final class PlayerLifecycleListener implements Listener {
+
+    private final OnePiecePlugin plugin;
+    private final FruitManager fruitManager;
+    private final HakiManager hakiManager;
+    private final ItemFactory itemFactory;
+
+    public PlayerLifecycleListener(OnePiecePlugin plugin, FruitManager fruitManager,
+                                   HakiManager hakiManager, ItemFactory itemFactory) {
+        this.plugin = plugin;
+        this.fruitManager = fruitManager;
+        this.hakiManager = hakiManager;
+        this.itemFactory = itemFactory;
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        fruitManager.loadProfileForOnlinePlayer(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        hakiManager.removeBossBar(player);
+        fruitManager.unloadAndSavePlayer(player.getUniqueId());
+    }
+
+    /**
+     * Người chơi chết KHÔNG mất Trái Ác Quỷ, KHÔNG mất Haki, và toàn bộ Item Chiêu/Haki/Sách bị lọc khỏi drops.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDeath(PlayerDeathEvent event) {
+        event.getDrops().removeIf(itemFactory::isPluginProtectedItem);
+        PlayerProfile profile = fruitManager.getCachedProfile(event.getEntity().getUniqueId());
+        if (profile != null) {
+            profile.setArmamentActive(false);
+            profile.setZoanHybridActive(false);
+        }
+    }
+
+    /**
+     * Tự động cấp lại đầy đủ Item Chiêu, Item Haki và Sách Tra Cứu sau khi hồi sinh.
+     */
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+        Player player = event.getPlayer();
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!player.isOnline()) return;
+            PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
+            if (profile != null) {
+                profile.addStamina(profile.getMaxStamina());
+                fruitManager.syncPlayerPluginItems(player, profile);
+            }
+        }, 2L);
+    }
+}
