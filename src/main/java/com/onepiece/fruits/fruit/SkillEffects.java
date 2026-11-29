@@ -201,10 +201,10 @@ public final class SkillEffects {
     public static void spawnFx(World world, Location loc, Particle particle, Particle.DustOptions dust,
                                int count, double ox, double oy, double oz, double speed) {
         if (particle == Particle.DUST) {
-            Particle.DustOptions safeDust = dust != null ? dust : new Particle.DustOptions(Color.WHITE, 1.3f);
-            world.spawnParticle(Particle.DUST, loc, count, ox, oy, oz, 0, safeDust);
+            Particle.DustOptions safeDust = dust != null ? dust : new Particle.DustOptions(Color.WHITE, 1.45f);
+            world.spawnParticle(Particle.DUST, loc, count, ox, oy, oz, 0, safeDust, true);
         } else {
-            world.spawnParticle(particle, loc, count, ox, oy, oz, speed);
+            world.spawnParticle(particle, loc, count, ox, oy, oz, speed, null, true);
         }
     }
 
@@ -228,82 +228,122 @@ public final class SkillEffects {
     }
 
     /**
-     * Phóng tia năng lượng / nắm đấm xoắn ốc kép (Double-Helix Beam) kèm vòng tụ lực và sóng va chạm.
+     * Phóng đạn năng lượng / nắm đấm bay thật theo từng tick (Visible Flying Projectile + Double-Helix Trail)
+     * hiển thị rõ ràng đường đạn bay trên cả PC & PE/Bedrock.
      */
     public static boolean fireBeam(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
                                    double range, double hitRadius, double baseDamage, double knockback,
                                    Particle particle, Color dustColor, Sound sound, int fireTicks,
                                    boolean lightningStrike, PotionEffect... effects) {
-        Location start = caster.getEyeLocation();
+        Location start = caster.getEyeLocation().clone();
         Vector direction = start.getDirection().normalize();
         Vector right = orthonormalRight(direction);
         Vector up = right.clone().crossProduct(direction).normalize();
         World world = caster.getWorld();
-        world.playSound(start, sound, 1.0f, 1.0f);
+        world.playSound(start, sound, 1.05f, 1.0f);
 
-        Set<UUID> hitTargets = new HashSet<>();
-        Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.45f) : null;
+        final double damageWithBonus = baseDamage * profile.getActiveSkillDamageBonus();
+        final Set<UUID> hitTargets = new HashSet<>();
+        final Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.65f) : null;
+        final double speedPerTick = 1.65;
+        final double safeHitRadius = Math.max(1.35, hitRadius);
 
-        // Vòng tụ lực trước mặt người tung chiêu
-        Location muzzle = start.clone().add(direction.clone().multiply(1.1));
+        // Vòng tụ lực + tia phóng khởi đầu trước mặt người tung chiêu
+        Location muzzle = start.clone().add(direction.clone().multiply(1.15));
         for (int i = 0; i < 12; i++) {
             double a = (2.0 * Math.PI * i) / 12.0;
             Vector ringOff = right.clone().multiply(Math.cos(a) * 0.65).add(up.clone().multiply(Math.sin(a) * 0.65));
             spawnFx(world, muzzle.clone().add(ringOff), particle, dust, 1, 0.02, 0.02, 0.02, 0.01);
         }
+        spawnFx(world, muzzle, particle, dust, 8, 0.2, 0.2, 0.2, 0.04);
+        world.spawnParticle(Particle.END_ROD, muzzle, 3, 0.1, 0.1, 0.1, 0.02, null, true);
 
-        Location lastPoint = muzzle;
-        for (double d = 1.0; d <= range; d += 0.55) {
-            Location point = start.clone().add(direction.clone().multiply(d));
-            lastPoint = point;
-            if (point.getBlock().getType().isSolid()) {
-                world.spawnParticle(Particle.EXPLOSION, point, 1, 0, 0, 0, 0);
-                spawnRing(world, point, 1.8, 16, particle, dust);
-                if (lightningStrike) {
-                    world.strikeLightningEffect(point);
+        new BukkitRunnable() {
+            double traveled = 1.15;
+
+            @Override
+            public void run() {
+                if (!caster.isOnline() || traveled > range) {
+                    Location endLoc = start.clone().add(direction.clone().multiply(Math.min(traveled, range)));
+                    spawnRing(world, endLoc, 1.6, 14, particle, dust);
+                    cancel();
+                    return;
                 }
-                break;
-            }
 
-            // Lõi tia năng lượng
-            spawnFx(world, point, particle, dust, 2, 0.08, 0.08, 0.08, 0.01);
+                // Nội suy 3 điểm trong 1 tick để đầu đạn bay mượt, không xuyên tường/quái
+                double stepStart = traveled;
+                double stepEnd = Math.min(range, traveled + speedPerTick);
+                int subSteps = 3;
+                for (int s = 1; s <= subSteps; s++) {
+                    double d = stepStart + ((stepEnd - stepStart) * s) / subSteps;
+                    Location point = start.clone().add(direction.clone().multiply(d));
 
-            // Hai dải xoắn ốc đối xứng quay quanh lõi tia
-            double theta = d * 1.45;
-            double helixR = Math.min(0.62, 0.22 + (d / range) * 0.42);
-            Vector h1 = right.clone().multiply(Math.cos(theta) * helixR).add(up.clone().multiply(Math.sin(theta) * helixR));
-            Vector h2 = h1.clone().multiply(-1.0);
-            spawnFx(world, point.clone().add(h1), particle, dust, 1, 0.03, 0.03, 0.03, 0.01);
-            spawnFx(world, point.clone().add(h2), particle, dust, 1, 0.03, 0.03, 0.03, 0.01);
-
-            if (((int) (d * 2)) % 4 == 0) {
-                world.spawnParticle(Particle.ENCHANTED_HIT, point, 1, 0.15, 0.15, 0.15, 0.02);
-            }
-
-            for (Entity entity : world.getNearbyEntities(point, hitRadius, hitRadius, hitRadius)) {
-                if (entity instanceof LivingEntity target && !target.equals(caster) && hitTargets.add(target.getUniqueId())) {
-                    dealSkillDamage(plugin, caster, profile, target, baseDamage, knockback, effects);
-                    world.spawnParticle(Particle.CRIT, target.getLocation().add(0, 1.0, 0), 10, 0.35, 0.4, 0.35, 0.08);
-                    spawnRing(world, target.getLocation().add(0, 0.8, 0), 1.4, 14, particle, dust);
-                    if (fireTicks > 0) {
-                        target.setFireTicks(Math.max(target.getFireTicks(), fireTicks));
+                    if (point.getBlock().getType().isSolid()) {
+                        world.spawnParticle(Particle.EXPLOSION, point, 2, 0.2, 0.2, 0.2, 0, null, true);
+                        spawnFx(world, point, particle, dust, 18, 0.45, 0.45, 0.45, 0.06);
+                        spawnRing(world, point, 2.0, 18, particle, dust);
+                        world.playSound(point, Sound.ENTITY_GENERIC_EXPLODE, 0.65f, 1.25f);
+                        if (lightningStrike) {
+                            world.strikeLightningEffect(point);
+                        }
+                        cancel();
+                        return;
                     }
-                    if (lightningStrike) {
-                        world.strikeLightningEffect(target.getLocation());
+
+                    // Đuôi xoắn ốc kép theo sau viên đạn
+                    spawnFx(world, point, particle, dust, 3, 0.1, 0.1, 0.1, 0.01);
+                    double theta = d * 1.45;
+                    double helixR = Math.min(0.65, 0.24 + (d / Math.max(1.0, range)) * 0.42);
+                    Vector h1 = right.clone().multiply(Math.cos(theta) * helixR).add(up.clone().multiply(Math.sin(theta) * helixR));
+                    Vector h2 = h1.clone().multiply(-1.0);
+                    spawnFx(world, point.clone().add(h1), particle, dust, 1, 0.03, 0.03, 0.03, 0.01);
+                    spawnFx(world, point.clone().add(h2), particle, dust, 1, 0.03, 0.03, 0.03, 0.01);
+
+                    // Đầu đạn cầu năng lượng nổi bật ở điểm dẫn đầu của tick
+                    if (s == subSteps) {
+                        spawnFx(world, point, particle, dust, 8, 0.22, 0.22, 0.22, 0.03);
+                        world.spawnParticle(Particle.END_ROD, point, 2, 0.08, 0.08, 0.08, 0.01, null, true);
+                        for (int k = 0; k < 6; k++) {
+                            double a = (2.0 * Math.PI * k) / 6.0 + theta;
+                            Vector shell = right.clone().multiply(Math.cos(a) * 0.36).add(up.clone().multiply(Math.sin(a) * 0.36));
+                            spawnFx(world, point.clone().add(shell), particle, dust, 1, 0.02, 0.02, 0.02, 0.01);
+                        }
+                    }
+
+                    for (Entity entity : world.getNearbyEntities(point, safeHitRadius, safeHitRadius, safeHitRadius)) {
+                        if (entity instanceof LivingEntity target && !target.equals(caster) && hitTargets.add(target.getUniqueId())) {
+                            dealSkillDamage(plugin, caster, profile, target, damageWithBonus, knockback, effects);
+                            Location hitLoc = target.getLocation().add(0, 1.0, 0);
+                            world.spawnParticle(Particle.EXPLOSION, hitLoc, 1, 0.15, 0.15, 0.15, 0, null, true);
+                            world.spawnParticle(Particle.CRIT, hitLoc, 10, 0.35, 0.4, 0.35, 0.08, null, true);
+                            spawnRing(world, target.getLocation().add(0, 0.8, 0), 1.6, 14, particle, dust);
+                            world.playSound(hitLoc, sound, 0.85f, 1.25f);
+                            if (fireTicks > 0) {
+                                target.setFireTicks(Math.max(target.getFireTicks(), fireTicks));
+                            }
+                            if (lightningStrike) {
+                                world.strikeLightningEffect(target.getLocation());
+                            }
+                        }
                     }
                 }
+
+                traveled += speedPerTick;
             }
-        }
-        spawnRing(world, lastPoint, 1.5, 14, particle, dust);
+        }.runTaskTimer(plugin, 1L, 1L);
         return true;
     }
 
     /**
-     * Tung đòn liên hoàn nhiều đợt xuất phát luân phiên trái/phải (Gatling, Yasakani, Hotarubi, Mochi Barrage...).
+     * Tung loạt đạn năng lượng liên hoàn bay thật qua không trung luân phiên trái/phải
+     * (Gatling, Yasakani, Hotarubi, Mochi Barrage...).
      */
     public static boolean fireBarrage(OnePiecePlugin plugin, Player caster, PlayerProfile profile,
                                       int waves, int periodTicks, double range, double damagePerWave,
                                       Particle particle, Color dustColor, Sound sound, PotionEffect... effects) {
+        final double damageWithBonus = damagePerWave * profile.getActiveSkillDamageBonus();
+        final Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.45f) : null;
+
         new BukkitRunnable() {
             int count = 0;
 
@@ -320,33 +360,57 @@ public final class SkillEffects {
                 Location origin = eye.clone().add(right.clone().multiply(side)).add(0, -0.15 + (Math.random() - 0.5) * 0.25, 0);
 
                 Vector jitter = new Vector(
-                        (Math.random() - 0.5) * 0.18,
-                        (Math.random() - 0.5) * 0.14,
-                        (Math.random() - 0.5) * 0.18
+                        (Math.random() - 0.5) * 0.16,
+                        (Math.random() - 0.5) * 0.12,
+                        (Math.random() - 0.5) * 0.16
                 );
                 Vector dir = baseDir.clone().add(jitter).normalize();
                 World world = caster.getWorld();
                 float pitch = 1.05f + (count * 0.06f);
                 world.playSound(origin, sound, 0.72f, Math.min(1.85f, pitch));
-                Particle.DustOptions dust = dustColor != null ? new Particle.DustOptions(dustColor, 1.25f) : null;
+                spawnFx(world, origin.clone().add(dir.clone().multiply(0.8)), particle, dust, 5, 0.14, 0.14, 0.14, 0.03);
 
-                spawnFx(world, origin.clone().add(dir.clone().multiply(0.8)), particle, dust, 4, 0.12, 0.12, 0.12, 0.03);
-                Set<UUID> hitThisWave = new HashSet<>();
-                for (double d = 1.0; d <= range; d += 0.85) {
-                    Location pt = origin.clone().add(dir.clone().multiply(d));
-                    if (pt.getBlock().getType().isSolid()) {
-                        spawnFx(world, pt, particle, dust, 6, 0.25, 0.25, 0.25, 0.04);
-                        break;
-                    }
-                    spawnFx(world, pt, particle, dust, 2, 0.09, 0.09, 0.09, 0.02);
-                    for (Entity e : world.getNearbyEntities(pt, 1.4, 1.4, 1.4)) {
-                        if (e instanceof LivingEntity target && !target.equals(caster) && hitThisWave.add(target.getUniqueId())) {
-                            target.setNoDamageTicks(0);
-                            dealSkillDamage(plugin, caster, profile, target, damagePerWave, 0.3, effects);
-                            world.spawnParticle(Particle.CRIT, target.getLocation().add(0, 1.0, 0), 6, 0.25, 0.3, 0.25, 0.05);
+                // Mỗi phát bắn là 1 viên đạn bay thật theo từng tick (tốc độ 1.9 block/tick)
+                final Set<UUID> hitThisBolt = new HashSet<>();
+                new BukkitRunnable() {
+                    double dist = 0.9;
+                    final double boltSpeed = 1.9;
+
+                    @Override
+                    public void run() {
+                        if (!caster.isOnline() || dist > range) {
+                            cancel();
+                            return;
                         }
+                        for (int sub = 1; sub <= 2; sub++) {
+                            double d = Math.min(range, dist + (boltSpeed * sub) / 2.0);
+                            Location pt = origin.clone().add(dir.clone().multiply(d));
+                            if (pt.getBlock().getType().isSolid()) {
+                                spawnFx(world, pt, particle, dust, 10, 0.28, 0.28, 0.28, 0.05);
+                                world.spawnParticle(Particle.CRIT, pt, 4, 0.15, 0.15, 0.15, 0.05, null, true);
+                                cancel();
+                                return;
+                            }
+                            spawnFx(world, pt, particle, dust, sub == 2 ? 6 : 3, 0.14, 0.14, 0.14, 0.02);
+                            if (sub == 2) {
+                                world.spawnParticle(Particle.END_ROD, pt, 1, 0.05, 0.05, 0.05, 0.01, null, true);
+                            }
+                            for (Entity e : world.getNearbyEntities(pt, 1.45, 1.45, 1.45)) {
+                                if (e instanceof LivingEntity target && !target.equals(caster) && hitThisBolt.add(target.getUniqueId())) {
+                                    target.setNoDamageTicks(0);
+                                    dealSkillDamage(plugin, caster, profile, target, damageWithBonus, 0.3, effects);
+                                    Location hitPt = target.getLocation().add(0, 1.0, 0);
+                                    spawnFx(world, hitPt, particle, dust, 8, 0.25, 0.25, 0.25, 0.05);
+                                    world.spawnParticle(Particle.CRIT, hitPt, 6, 0.25, 0.3, 0.25, 0.05, null, true);
+                                    cancel();
+                                    return;
+                                }
+                            }
+                        }
+                        dist += boltSpeed;
                     }
-                }
+                }.runTaskTimer(plugin, 1L, 1L);
+
                 count++;
             }
         }.runTaskTimer(plugin, 0L, periodTicks);
@@ -806,8 +870,8 @@ public final class SkillEffects {
                 @Override
                 public void run() {
                     if (yOffset <= 0.5) {
-                        world.spawnParticle(Particle.EXPLOSION_EMITTER, impact, 2, 0.7, 0.7, 0.7, 0);
-                        world.spawnParticle(trailParticle, impact, 42, 1.8, 1.3, 1.8, 0.09);
+                        world.spawnParticle(Particle.EXPLOSION_EMITTER, impact, 2, 0.7, 0.7, 0.7, 0, null, true);
+                        spawnFx(world, impact, trailParticle, null, 42, 1.8, 1.3, 1.8, 0.09);
                         spawnRing(world, impact, radius * 0.65, 24, trailParticle, null);
                         spawnRing(world, impact, radius, 34, Particle.FLAME, null);
                         world.playSound(impact, Sound.ENTITY_GENERIC_EXPLODE, 1.3f, 0.72f);
@@ -826,8 +890,8 @@ public final class SkillEffects {
                             new Particle.DustOptions(Color.fromRGB(255, 70, 30), 1.4f));
 
                     Location cur = impact.clone().add(Math.cos(yOffset * 0.5) * 0.7, yOffset, Math.sin(yOffset * 0.5) * 0.7);
-                    world.spawnParticle(trailParticle, cur, 16, 0.75, 0.75, 0.75, 0.04);
-                    world.spawnParticle(Particle.LARGE_SMOKE, cur, 8, 0.55, 0.55, 0.55, 0.02);
+                    spawnFx(world, cur, trailParticle, null, 16, 0.75, 0.75, 0.75, 0.04);
+                    world.spawnParticle(Particle.LARGE_SMOKE, cur, 8, 0.55, 0.55, 0.55, 0.02, null, true);
                     yOffset -= 1.6;
                 }
             }.runTaskTimer(plugin, idx * 6L, 2L);
