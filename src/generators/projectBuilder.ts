@@ -24,15 +24,23 @@ export async function downloadProjectAsZip(config: PluginConfig, files: ProjectF
     zip.file(file.path, file.content);
   }
 
-  // Ghi trọn bộ Resource Pack Java (đủ 116 PNG + ~79 range_dispatch), Bedrock PE (đủ 116 PNG) và Geyser v2
+  // Đóng gói gọn Resource Pack thành 3 tệp nén (tổng dự án chỉ ~48 tệp, dễ tải thẳng lên GitHub Web không vượt giới hạn 100 tệp)
   const bundle = buildResourcePackBundle(config);
+
+  const javaZip = new JSZip();
   for (const entry of bundle.javaPackFiles) {
-    zip.file(`resourcepack/java/${entry.relativePath}`, entry.content);
+    javaZip.file(entry.relativePath, entry.content);
   }
+  const javaPackBytes = await javaZip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  zip.file('packs/onepiece-java-26.3-pack.zip', javaPackBytes);
+
+  const peZip = new JSZip();
   for (const entry of bundle.bedrockPackFiles) {
-    zip.file(`resourcepack/bedrock/${entry.relativePath}`, entry.content);
+    peZip.file(entry.relativePath, entry.content);
   }
-  zip.file('resourcepack/geyser/custom_mappings/onepiece_mappings.json', bundle.geyserMappingJson);
+  const pePackBytes = await peZip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  zip.file('src/main/resources/bundled-packs/onepiece-pe-bedrock-pack.mcpack', pePackBytes);
+  zip.file('src/main/resources/bundled-packs/onepiece_mappings.json', bundle.geyserMappingJson);
 
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
   const url = URL.createObjectURL(blob);

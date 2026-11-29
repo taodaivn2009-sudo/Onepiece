@@ -119,21 +119,25 @@ ${workflowResolveBlock}
 
           JAVA_PACK_NAME="onepiece-java-26.3-pack.zip"
           JAVA_PACK_PATH="\${PACK_DIR}/\${JAVA_PACK_NAME}"
-          (cd resourcepack/java && zip -rq "$JAVA_PACK_PATH" .)
-
           PE_PACK_NAME="onepiece-pe-bedrock-pack.mcpack"
           PE_PACK_PATH="\${PACK_DIR}/\${PE_PACK_NAME}"
-          (cd resourcepack/bedrock && zip -rq "$PE_PACK_PATH" .)
-
           GEYSER_MAP_PATH="\${PACK_DIR}/onepiece_mappings.json"
-          cp resourcepack/geyser/custom_mappings/onepiece_mappings.json "$GEYSER_MAP_PATH"
+
+          if [ -f "packs/\${JAVA_PACK_NAME}" ] && [ -f "src/main/resources/bundled-packs/\${PE_PACK_NAME}" ]; then
+            cp "packs/\${JAVA_PACK_NAME}" "$JAVA_PACK_PATH"
+            cp "src/main/resources/bundled-packs/\${PE_PACK_NAME}" "$PE_PACK_PATH"
+            cp "src/main/resources/bundled-packs/onepiece_mappings.json" "$GEYSER_MAP_PATH"
+          else
+            (cd resourcepack/java && zip -rq "$JAVA_PACK_PATH" .)
+            (cd resourcepack/bedrock && zip -rq "$PE_PACK_PATH" .)
+            cp resourcepack/geyser/custom_mappings/onepiece_mappings.json "$GEYSER_MAP_PATH"
+            cp "$PE_PACK_PATH" "src/main/resources/bundled-packs/\${PE_PACK_NAME}"
+            cp "$GEYSER_MAP_PATH" "src/main/resources/bundled-packs/onepiece_mappings.json"
+          fi
 
           JAVA_PACK_SHA1=$(sha1sum "$JAVA_PACK_PATH" | awk '{print $1}')
           PE_PACK_SHA1=$(sha1sum "$PE_PACK_PATH" | awk '{print $1}')
           GEYSER_MAP_SHA1=$(sha1sum "$GEYSER_MAP_PATH" | awk '{print $1}')
-
-          cp "$PE_PACK_PATH" "src/main/resources/bundled-packs/\${PE_PACK_NAME}"
-          cp "$GEYSER_MAP_PATH" "src/main/resources/bundled-packs/onepiece_mappings.json"
 
           JAVA_FIXED_URL="https://github.com/\${GITHUB_REPOSITORY}/releases/latest/download/\${JAVA_PACK_NAME}"
           cat > src/main/resources/bundled-packs/pack-meta.properties <<EOF

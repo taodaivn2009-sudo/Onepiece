@@ -57,12 +57,7 @@ jobs:
           echo "Falling back to pom.xml default Paper version"
           echo "version=26.3.build.265-stable" >> "$GITHUB_OUTPUT"
 
-      - name: Set up Node.js 22 (for Resource Pack generator)
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Package Resource Packs & Embed Auto-Load Metadata into JAR
+      - name: Prepare Resource Packs & Embed Auto-Load Metadata into JAR
         id: build_packs
         shell: bash
         run: |
@@ -76,22 +71,13 @@ jobs:
           PE_PACK_PATH="${PACK_DIR}/${PE_PACK_NAME}"
           GEYSER_MAP_PATH="${PACK_DIR}/onepiece_mappings.json"
 
-          if [ -d "resourcepack/java" ] && [ -d "resourcepack/bedrock" ]; then
-            (cd resourcepack/java && zip -rq "$JAVA_PACK_PATH" .)
-            (cd resourcepack/bedrock && zip -rq "$PE_PACK_PATH" .)
-            cp resourcepack/geyser/custom_mappings/onepiece_mappings.json "$GEYSER_MAP_PATH"
-          else
-            npm install --no-audit --no-fund
-            ./node_modules/.bin/tsx scripts/build-resource-packs.ts "$PACK_DIR"
-          fi
+          cp "packs/${JAVA_PACK_NAME}" "$JAVA_PACK_PATH"
+          cp "src/main/resources/bundled-packs/${PE_PACK_NAME}" "$PE_PACK_PATH"
+          cp "src/main/resources/bundled-packs/onepiece_mappings.json" "$GEYSER_MAP_PATH"
 
           JAVA_PACK_SHA1=$(sha1sum "$JAVA_PACK_PATH" | awk '{print $1}')
           PE_PACK_SHA1=$(sha1sum "$PE_PACK_PATH" | awk '{print $1}')
           GEYSER_MAP_SHA1=$(sha1sum "$GEYSER_MAP_PATH" | awk '{print $1}')
-
-          # Nhúng trực tiếp gói PE (.mcpack) + Geyser mapping + URL/SHA-1 bản Java vào bên trong .jar
-          cp "$PE_PACK_PATH" "src/main/resources/bundled-packs/${PE_PACK_NAME}"
-          cp "$GEYSER_MAP_PATH" "src/main/resources/bundled-packs/onepiece_mappings.json"
 
           JAVA_FIXED_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/${JAVA_PACK_NAME}"
           cat > src/main/resources/bundled-packs/pack-meta.properties <<EOF
