@@ -82,7 +82,7 @@ jobs:
             cp "src/main/resources/bundled-packs/onepiece_mappings.json" "$GEYSER_MAP_PATH"
           else
             echo "Generating fresh Java 26.3 & Bedrock PE resource packs from TypeScript sources..."
-            npm install --no-audit --no-fund
+            npm install --no-audit --no-fund --legacy-peer-deps
             npx tsx scripts/generate-packs.ts --out-dir "$PACK_DIR" --bundle-dir "src/main/resources/bundled-packs"
           fi
 

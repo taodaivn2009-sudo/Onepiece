@@ -228,7 +228,9 @@ public enum RaceType {
 
     public String getId() { return id; }
     public String getEnglishName() { return englishName; }
+    public String getEnName() { return englishName; }
     public String getVietnameseName() { return vietnameseName; }
+    public String getViName() { return vietnameseName; }
     public String getRarityLabel() { return rarityLabel; }
     public NamedTextColor getColor() { return color; }
     public String getPlaystyle() { return playstyle; }
@@ -284,6 +286,10 @@ public enum RaceType {
             case 4 -> awakeningCd;
             default -> skill1Cd;
         };
+    }
+
+    public double getSkillCooldown(int slot) {
+        return getSkillBaseCooldown(slot);
     }
 
     public static String getEvolutionLabel(int tier) {
@@ -540,6 +546,8 @@ public final class RaceProgress {
     }
     public boolean isDailyClaimed() { ensureDailyFresh(); return dailyClaimed; }
     public void setDailyClaimed(boolean dailyClaimed) { ensureDailyFresh(); this.dailyClaimed = dailyClaimed; }
+    public String getEvolutionName() { return RaceType.getEvolutionLabel(evolutionTier); }
+    public String getMasteryTitle() { return RaceType.getMasteryRankName(masteryLevel); }
 }
 `,
     },
