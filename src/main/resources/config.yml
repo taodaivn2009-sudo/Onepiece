@@ -7,6 +7,7 @@ general:
   chat-prefix: "[OnePiece]"
   give-encyclopedia-book-on-join: true
   give-haki-toggle-items-on-join: true
+  give-creative-remover-in-creative: true
   # Bật true nếu bạn đã cài Java 26.3 Resource Pack có định nghĩa assets/onepiece/items/*
   use-item-model-component: false
 
@@ -42,6 +43,7 @@ custom-model-data:
     observation: 3002
     conqueror: 3003
     encyclopedia_book: 3100
+    fruit_remover: 3101
   fruits:
     moku_moku: 1006
     suna_suna: 1007

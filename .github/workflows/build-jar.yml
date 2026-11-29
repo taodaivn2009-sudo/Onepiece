@@ -101,7 +101,7 @@ jobs:
           path: ${{ steps.verify_jar.outputs.jar_path }}
           if-no-files-found: error
 
-      - name: Prepare release JAR asset
+      - name: Prepare JAR and Resource Pack release assets
         id: prepare_asset
         shell: bash
         run: |
@@ -112,20 +112,48 @@ jobs:
             SAFE_REPO="paper-plugin"
           fi
 
-          ASSET_NAME="${SAFE_REPO}-build-${GITHUB_RUN_NUMBER}.jar"
           TMP_DIR=$(mktemp -d)
+          ASSET_NAME="${SAFE_REPO}-build-${GITHUB_RUN_NUMBER}.jar"
           ASSET_PATH="${TMP_DIR}/${ASSET_NAME}"
-
           cp "$SRC_JAR" "$ASSET_PATH"
-          if [ ! -f "$ASSET_PATH" ] || [ ! -s "$ASSET_PATH" ]; then
-            echo "::error::Failed to prepare release asset '$ASSET_PATH'."
-            exit 1
-          fi
+
+          JAVA_PACK_NAME="${SAFE_REPO}-java-26.3-pack-build-${GITHUB_RUN_NUMBER}.zip"
+          JAVA_PACK_PATH="${TMP_DIR}/${JAVA_PACK_NAME}"
+          (cd resourcepack/java && zip -rq "$JAVA_PACK_PATH" .)
+
+          PE_PACK_NAME="${SAFE_REPO}-pe-bedrock-pack-build-${GITHUB_RUN_NUMBER}.mcpack"
+          PE_PACK_PATH="${TMP_DIR}/${PE_PACK_NAME}"
+          (cd resourcepack/bedrock && zip -rq "$PE_PACK_PATH" .)
+
+          GEYSER_MAP_PATH="${TMP_DIR}/onepiece_mappings.json"
+          cp resourcepack/geyser/custom_mappings/onepiece_mappings.json "$GEYSER_MAP_PATH"
+
+          for f in "$ASSET_PATH" "$JAVA_PACK_PATH" "$PE_PACK_PATH" "$GEYSER_MAP_PATH"; do
+            if [ ! -f "$f" ] || [ ! -s "$f" ]; then
+              echo "::error::Failed to prepare release asset '$f'."
+              exit 1
+            fi
+          done
 
           echo "asset_path=$ASSET_PATH" >> "$GITHUB_OUTPUT"
           echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
+          echo "java_pack_path=$JAVA_PACK_PATH" >> "$GITHUB_OUTPUT"
+          echo "java_pack_name=$JAVA_PACK_NAME" >> "$GITHUB_OUTPUT"
+          echo "pe_pack_path=$PE_PACK_PATH" >> "$GITHUB_OUTPUT"
+          echo "pe_pack_name=$PE_PACK_NAME" >> "$GITHUB_OUTPUT"
+          echo "geyser_map_path=$GEYSER_MAP_PATH" >> "$GITHUB_OUTPUT"
 
-      - name: Publish JAR to GitHub Releases
+      - name: Upload Resource Packs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: onepiece-resource-packs
+          path: |
+            ${{ steps.prepare_asset.outputs.java_pack_path }}
+            ${{ steps.prepare_asset.outputs.pe_pack_path }}
+            ${{ steps.prepare_asset.outputs.geyser_map_path }}
+          if-no-files-found: error
+
+      - name: Publish JAR and Resource Packs to GitHub Releases
         id: publish_release
         continue-on-error: true
         env:
@@ -133,22 +161,26 @@ jobs:
         shell: bash
         run: |
           TAG="build-${{ github.run_number }}-${{ github.run_attempt }}"
-          TITLE="Plugin Build #${{ github.run_number }}"
+          TITLE="Plugin & Resource Packs Build #${{ github.run_number }}"
           ASSET_PATH="${{ steps.prepare_asset.outputs.asset_path }}"
           ASSET_NAME="${{ steps.prepare_asset.outputs.asset_name }}"
+          JAVA_PACK_PATH="${{ steps.prepare_asset.outputs.java_pack_path }}"
+          JAVA_PACK_NAME="${{ steps.prepare_asset.outputs.java_pack_name }}"
+          PE_PACK_PATH="${{ steps.prepare_asset.outputs.pe_pack_path }}"
+          PE_PACK_NAME="${{ steps.prepare_asset.outputs.pe_pack_name }}"
+          GEYSER_MAP_PATH="${{ steps.prepare_asset.outputs.geyser_map_path }}"
 
           NOTES=$(cat <<EOF
-          Automatically built PaperMC 26.3 plugin JAR from GitHub Actions.
+          Automatically built PaperMC 26.3 plugin JAR + Java & Bedrock PE 16×16 Resource Packs (116 Pixel Art items).
 
-          - **Run:** #${{ github.run_number }} (Attempt ${{ github.run_attempt }})
-          - **Commit:** ${{ github.sha }}
-          - **File:** \`${ASSET_NAME}\`
-
-          Download the \`.jar\` directly from **Assets** below and place it in your server's \`plugins/\` folder.
+          - **Plugin JAR:** \`${ASSET_NAME}\` → \`plugins/\`
+          - **Java Edition Pack (PC 26.3):** \`${JAVA_PACK_NAME}\` → \`resourcepacks/\` or \`server.properties\`
+          - **Bedrock / PE Pack (Geyser):** \`${PE_PACK_NAME}\` → \`plugins/Geyser-Spigot/packs/\`
+          - **Geyser v2 Mapping:** \`onepiece_mappings.json\` → \`plugins/Geyser-Spigot/custom_mappings/\`
           EOF
           )
 
-          gh release create "$TAG" "$ASSET_PATH" \
+          gh release create "$TAG" "$ASSET_PATH" "$JAVA_PACK_PATH" "$PE_PACK_PATH" "$GEYSER_MAP_PATH" \
             --target "${{ github.sha }}" \
             --title "$TITLE" \
             --notes "$NOTES" \
@@ -173,18 +205,22 @@ jobs:
           if [ "${{ steps.publish_release.outcome }}" = "success" ]; then
             TAG="${{ steps.publish_release.outputs.release_tag }}"
             ASSET_NAME="${{ steps.prepare_asset.outputs.asset_name }}"
+            JAVA_PACK_NAME="${{ steps.prepare_asset.outputs.java_pack_name }}"
+            PE_PACK_NAME="${{ steps.prepare_asset.outputs.pe_pack_name }}"
             RELEASE_URL=$(gh release view "$TAG" --json url --jq '.url')
             {
-              echo "### PaperMC Plugin Build & Release Succeeded"
+              echo "### PaperMC Plugin & Resource Packs Release Succeeded"
               echo "- **Release URL:** ${RELEASE_URL}"
-              echo "- **JAR Asset:** \`${ASSET_NAME}\` (available directly under Release Assets)"
-              echo "- **Backup Artifact:** \`paper-plugin-jar\`"
+              echo "- **Plugin JAR:** \`${ASSET_NAME}\`"
+              echo "- **Java Pack (.zip):** \`${JAVA_PACK_NAME}\`"
+              echo "- **PE Bedrock Pack (.mcpack):** \`${PE_PACK_NAME}\`"
+              echo "- **Geyser Mapping:** \`onepiece_mappings.json\`"
             } >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning::Release publishing failed. The compiled JAR remains available in the 'paper-plugin-jar' Actions artifact."
+            echo "::warning::Release publishing failed. All files remain available in the Actions Artifacts section."
             {
               echo "### PaperMC Plugin Build Succeeded (Release Failed)"
-              echo "> **Warning:** Automatic GitHub Release publishing failed, but the JAR build and artifact upload succeeded."
-              echo "- **Download Backup Artifact:** \`paper-plugin-jar\` in the GitHub Actions Artifacts section."
+              echo "> **Warning:** Automatic GitHub Release publishing failed, but the JAR and Resource Pack artifacts succeeded."
+              echo "- **Download Backup Artifacts:** \`paper-plugin-jar\` and \`onepiece-resource-packs\` in the Actions Artifacts section."
             } >> "$GITHUB_STEP_SUMMARY"
           fi

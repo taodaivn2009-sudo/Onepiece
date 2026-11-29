@@ -13,6 +13,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -30,6 +32,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class FruitManager {
+
+    public static final String NO_FRUIT_ID = "none";
 
     private final OnePiecePlugin plugin;
     private final SQLiteStorage storage;
@@ -91,7 +95,8 @@ public final class FruitManager {
                     if (!player.isOnline()) return;
                     if (opt.isPresent()) {
                         PlayerProfile loaded = opt.get();
-                        if (getFruit(loaded.getFruitId()) == null) {
+                        String savedId = loaded.getFruitId();
+                        if (!NO_FRUIT_ID.equalsIgnoreCase(savedId) && getFruit(savedId) == null) {
                             loaded.setFruitId(getRandomFruit().getId());
                             storage.saveProfileAsync(loaded);
                         }
@@ -152,7 +157,51 @@ public final class FruitManager {
     }
 
     /**
-     * Xóa item chiêu cũ (định danh qua PDC) và cấp lại đầy đủ 2-3 Item Chiêu + Item Haki + Sách Tra Cứu.
+     * Xóa Trái Ác Quỷ hiện tại của người chơi (dùng cho Đá Hải Lâu Creative hoặc lệnh /fruit clear).
+     */
+    public boolean clearFruit(Player target, boolean notifySelf) {
+        PlayerProfile profile = profiles.get(target.getUniqueId());
+        double maxStamina = plugin.getConfig().getDouble("stamina.max", 100.0);
+        int maxDodges = plugin.getConfig().getInt("haki.observation.max-dodges", 3);
+        if (profile == null) {
+            profile = new PlayerProfile(target.getUniqueId(), NO_FRUIT_ID, 1, 1, 1, maxStamina, maxStamina, maxDodges);
+            profiles.put(target.getUniqueId(), profile);
+        }
+        boolean hadFruit = !NO_FRUIT_ID.equalsIgnoreCase(profile.getFruitId()) && getFruit(profile.getFruitId()) != null;
+        profile.setFruitId(NO_FRUIT_ID);
+        profile.setZoanHybridActive(false);
+        profile.setSubmergedInDeepWater(false);
+        storage.saveProfileAsync(profile);
+        syncPlayerPluginItems(target, profile);
+
+        target.getWorld().playSound(target.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.0f, 0.85f);
+        target.getWorld().spawnParticle(Particle.CLOUD, target.getLocation().add(0, 1.0, 0), 22, 0.5, 0.6, 0.5, 0.04);
+
+        if (notifySelf) {
+            if (hadFruit) {
+                target.sendMessage(plugin.prefix().append(
+                        Component.text("Đã xóa sạch Trái Ác Quỷ bằng Đá Hải Lâu! Bạn không còn bị yếu khi xuống nước sâu.", NamedTextColor.AQUA)
+                ));
+                target.sendActionBar(Component.text("Đã xóa Trái Ác Quỷ hiện tại!", NamedTextColor.AQUA));
+            } else {
+                target.sendActionBar(Component.text("Bạn hiện không mang Trái Ác Quỷ nào.", NamedTextColor.GRAY));
+            }
+        }
+        return hadFruit;
+    }
+
+    public void giveFruitRemoverItem(Player player) {
+        PlayerInventory inv = player.getInventory();
+        for (int slot = 0; slot < inv.getSize(); slot++) {
+            if ("REMOVER".equals(itemFactory.getItemRole(inv.getItem(slot)))) {
+                inv.setItem(slot, null);
+            }
+        }
+        giveOrDropSafe(player, itemFactory.createFruitRemoverItem());
+    }
+
+    /**
+     * Xóa item chiêu cũ (định danh qua PDC) và cấp lại đầy đủ 2-3 Item Chiêu + Item Haki + Sách Tra Cứu (+ Đá Hải Lâu nếu đang ở Creative).
      */
     public void syncPlayerPluginItems(Player player, PlayerProfile profile) {
         PlayerInventory inv = player.getInventory();
@@ -163,7 +212,9 @@ public final class FruitManager {
             }
         }
 
-        DevilFruit fruit = getFruit(profile.getFruitId());
+        DevilFruit fruit = NO_FRUIT_ID.equalsIgnoreCase(profile.getFruitId())
+                ? null
+                : getFruit(profile.getFruitId());
         if (fruit != null) {
             for (Skill skill : fruit.getSkills()) {
                 giveOrDropSafe(player, itemFactory.createSkillItem(fruit, skill));
@@ -178,6 +229,11 @@ public final class FruitManager {
 
         if (plugin.getConfig().getBoolean("general.give-encyclopedia-book-on-join", true)) {
             giveOrDropSafe(player, itemFactory.createEncyclopediaBookItem());
+        }
+
+        if (player.getGameMode() == GameMode.CREATIVE
+                && plugin.getConfig().getBoolean("general.give-creative-remover-in-creative", true)) {
+            giveOrDropSafe(player, itemFactory.createFruitRemoverItem());
         }
     }
 

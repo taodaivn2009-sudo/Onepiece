@@ -14,6 +14,9 @@
     "encyclopedia_book": {
       "textures": "textures/items/encyclopedia_book"
     },
+    "fruit_remover": {
+      "textures": "textures/items/fruit_remover"
+    },
     "fruit_moku_moku": {
       "textures": "textures/items/fruit_moku_moku"
     },

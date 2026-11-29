@@ -11,6 +11,7 @@ import com.onepiece.fruits.model.HakiType;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -69,6 +70,7 @@ public final class SkillInteractListener implements Listener {
 
         switch (role) {
             case "BOOK" -> encyclopediaGUI.openCatalog(player, null, true, 0);
+            case "REMOVER" -> handleFruitRemover(player);
             case "HAKI" -> {
                 HakiType type = itemFactory.getHakiType(item);
                 if (type != null) {
@@ -79,6 +81,14 @@ public final class SkillInteractListener implements Listener {
             default -> {
             }
         }
+    }
+
+    private void handleFruitRemover(Player player) {
+        if (player.getGameMode() != GameMode.CREATIVE && !player.hasPermission("onepiece.admin")) {
+            player.sendActionBar(Component.text("Đá Hải Lâu Tẩy Trái chỉ dùng được trong chế độ Sáng tạo (Creative)!", NamedTextColor.RED));
+            return;
+        }
+        fruitManager.clearFruit(player, true);
     }
 
     private void handleFruitSkill(Player player, ItemStack item) {

@@ -1,10 +1,18 @@
 {
   "pack": {
     "pack_format": 64,
+    "min_format": [
+      46,
+      0
+    ],
+    "max_format": [
+      99,
+      0
+    ],
     "supported_formats": {
       "min_inclusive": 46,
       "max_inclusive": 99
     },
-    "description": "OnePieceFruits Resource Pack (32 Devil Fruits & Haki)"
+    "description": "OnePieceFruits Java 26.3 Pack (116 Pixel Art 16x16 Items)"
   }
 }

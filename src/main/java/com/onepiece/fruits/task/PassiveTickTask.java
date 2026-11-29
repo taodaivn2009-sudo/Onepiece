@@ -43,8 +43,9 @@ public final class PassiveTickTask extends BukkitRunnable {
             PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
             if (profile == null) continue;
 
-            // 1. Nhược điểm nước sâu > 1 block (kiểm tra cả chân và thân ở trong nước)
-            boolean deepWater = waterEnabled && isInDeepWater(player);
+            // 1. Nhược điểm nước sâu > 1 block (chỉ áp dụng nếu người chơi đang sở hữu Trái Ác Quỷ)
+            boolean hasDevilFruit = fruitManager.getFruit(profile.getFruitId()) != null;
+            boolean deepWater = waterEnabled && hasDevilFruit && isInDeepWater(player);
             profile.setSubmergedInDeepWater(deepWater);
             if (deepWater) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 2, true, false));

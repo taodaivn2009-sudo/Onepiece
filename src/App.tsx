@@ -8,6 +8,7 @@ import { CodeExplorerView } from './components/CodeExplorerView';
 import { ConfigView } from './components/ConfigView';
 import { DeployGuideView } from './components/DeployGuideView';
 import { EncyclopediaView } from './components/EncyclopediaView';
+import { ResourcePackView } from './components/ResourcePackView';
 import { StudioTab, TopBar } from './components/TopBar';
 import { buildDefaultPluginConfig, PluginConfig } from './data/pluginConfig';
 import { buildFullProject, downloadProjectAsZip } from './generators/projectBuilder';
@@ -68,6 +69,9 @@ export default function App() {
             onNotify={showToast}
           />
         )}
+        {activeTab === 'packs' && (
+          <ResourcePackView config={config} onNotify={showToast} />
+        )}
         {activeTab === 'codex' && (
           <EncyclopediaView config={config} onJumpToCode={handleJumpToCode} />
         )}
@@ -87,7 +91,7 @@ export default function App() {
       <footer className="border-t border-slate-800/80 bg-[#0B1120]">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-6 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>Grand Line Forge · Plugin PaperMC 26.3 (Java 25 · Maven · SQLite · Geyser/Floodgate)</span>
-          <span>32 Trái Ác Quỷ chơi được · 126 mục Bách Khoa PDF</span>
+          <span>32 Trái Ác Quỷ · 116 Texture 16×16 (Java &amp; PE) · Đá Hải Lâu Creative</span>
         </div>
       </footer>
 

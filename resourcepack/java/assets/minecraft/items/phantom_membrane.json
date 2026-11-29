@@ -1,0 +1,27 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/phantom_membrane"
+    },
+    "entries": [
+      {
+        "threshold": 2030,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_falcon_dive"
+        }
+      },
+      {
+        "threshold": 2035,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_ptera_hybrid"
+        }
+      }
+    ]
+  }
+}

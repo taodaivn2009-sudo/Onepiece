@@ -1,6 +1,6 @@
 import { Download } from 'lucide-react';
 
-export type StudioTab = 'code' | 'codex' | 'config' | 'guide';
+export type StudioTab = 'code' | 'packs' | 'codex' | 'config' | 'guide';
 
 interface TopBarProps {
   activeTab: StudioTab;
@@ -11,6 +11,7 @@ interface TopBarProps {
 
 const NAV_ITEMS: Array<{ id: StudioTab; label: string }> = [
   { id: 'code', label: 'Mã nguồn' },
+  { id: 'packs', label: 'Tài nguyên' },
   { id: 'codex', label: 'Bách khoa' },
   { id: 'config', label: 'Cấu hình' },
   { id: 'guide', label: 'Triển khai' },

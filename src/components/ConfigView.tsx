@@ -60,6 +60,14 @@ export function ConfigView({ config, onChange, onReset, onJumpToCode }: ConfigVi
         material: 'BOOK',
         value: config.hakiCmds.book,
         onEdit: (v) => onChange({ ...config, hakiCmds: { ...config.hakiCmds, book: v } }),
+      },
+      {
+        group: 'haki',
+        key: 'fruit_remover',
+        label: 'Đá Hải Lâu Tẩy Trái (Sáng Tạo)',
+        material: 'NETHERITE_SCRAP',
+        value: config.hakiCmds.fruitRemover,
+        onEdit: (v) => onChange({ ...config, hakiCmds: { ...config.hakiCmds, fruitRemover: v } }),
       }
     );
 
@@ -188,6 +196,18 @@ export function ConfigView({ config, onChange, onReset, onJumpToCode }: ConfigVi
                 Bật <code className="text-slate-200">item_model</code> component 26.3 (chỉ bật khi đã nạp Java Resource Pack để tránh ô tím đen).
               </span>
             </label>
+
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={config.giveCreativeRemoverInCreative}
+                onChange={(e) => updateField('giveCreativeRemoverInCreative', e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-700 accent-amber-500"
+              />
+              <span>
+                Tự động phát <code className="text-amber-300">Đá Hải Lâu Tẩy Trái</code> khi vào chế độ Sáng tạo (Creative) và tự thu hồi khi chuyển về Sinh tồn.
+              </span>
+            </label>
           </section>
 
           <section className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-4">
@@ -289,7 +309,7 @@ export function ConfigView({ config, onChange, onReset, onJumpToCode }: ConfigVi
                 Bảng ánh xạ CustomModelData (Java &amp; Bedrock)
               </h2>
               <p className="mt-0.5 text-xs text-slate-400 tabular-nums">
-                Đang hiển thị {cmdRows.length} mã định danh (Trái 1001–1032 · Chiêu 2001–2079 · Haki/Sách 3001–3100)
+                Đang hiển thị {cmdRows.length} mã định danh (Trái 1001–1032 · Chiêu 2001–2079 · Haki/Sách/Sáng tạo 3001–3101)
               </p>
             </div>
 

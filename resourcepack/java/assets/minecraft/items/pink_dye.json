@@ -1,0 +1,27 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/pink_dye"
+    },
+    "entries": [
+      {
+        "threshold": 1027,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/fruit_nikyu_nikyu"
+        }
+      },
+      {
+        "threshold": 2067,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_nikyu_padcannon"
+        }
+      }
+    ]
+  }
+}

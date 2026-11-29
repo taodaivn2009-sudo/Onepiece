@@ -1,0 +1,20 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/rose_bush"
+    },
+    "entries": [
+      {
+        "threshold": 1031,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/fruit_mero_mero"
+        }
+      }
+    ]
+  }
+}

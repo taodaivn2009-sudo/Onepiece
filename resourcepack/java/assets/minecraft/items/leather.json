@@ -1,0 +1,27 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/leather"
+    },
+    "entries": [
+      {
+        "threshold": 1014,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/fruit_ushi_giraffe"
+        }
+      },
+      {
+        "threshold": 2033,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_giraffe_hybrid"
+        }
+      }
+    ]
+  }
+}

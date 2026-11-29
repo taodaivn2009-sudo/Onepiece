@@ -153,6 +153,32 @@ public final class ItemFactory {
         return item;
     }
 
+    public ItemStack createFruitRemoverItem() {
+        ItemStack item = new ItemStack(Material.NETHERITE_SCRAP);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Đá Hải Lâu Tẩy Trái (Sáng Tạo)", NamedTextColor.AQUA)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Xóa ngay Trái Ác Quỷ hiện tại để thử trái mới hoặc trở về bình thường.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Chỉ kích hoạt được trong chế độ Sáng tạo (Creative) hoặc quyền Admin.", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để xóa Trái Ác Quỷ]", NamedTextColor.DARK_GRAY)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+
+            int cmd = plugin.getConfig().getInt("custom-model-data.haki.fruit_remover", 3101);
+            applyResourcePackModel(meta, cmd, "fruit_remover");
+
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyItemRole, PersistentDataType.STRING, "REMOVER");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
     public boolean isPluginProtectedItem(ItemStack item) {
         if (item == null || item.getType().isAir() || !item.hasItemMeta()) {
             return false;
@@ -773,11 +799,13 @@ import com.onepiece.fruits.manager.HakiManager;
 import com.onepiece.fruits.manager.ItemFactory;
 import com.onepiece.fruits.model.PlayerProfile;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
@@ -807,6 +835,26 @@ public final class PlayerLifecycleListener implements Listener {
         Player player = event.getPlayer();
         hakiManager.removeBossBar(player);
         fruitManager.unloadAndSavePlayer(player.getUniqueId());
+    }
+
+    /**
+     * Tự động cấp Đá Hải Lâu Tẩy Trái khi chuyển sang Chế độ Sáng tạo (Creative) và thu hồi khi về Sinh tồn.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onGameModeChange(PlayerGameModeChangeEvent event) {
+        Player player = event.getPlayer();
+        boolean enteringCreative = event.getNewGameMode() == GameMode.CREATIVE;
+        boolean leavingCreative = player.getGameMode() == GameMode.CREATIVE && !enteringCreative;
+        if (!enteringCreative && !leavingCreative) {
+            return;
+        }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!player.isOnline()) return;
+            PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
+            if (profile != null) {
+                fruitManager.syncPlayerPluginItems(player, profile);
+            }
+        }, 1L);
     }
 
     /**
@@ -972,6 +1020,7 @@ import com.onepiece.fruits.model.HakiType;
 import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -1030,6 +1079,7 @@ public final class SkillInteractListener implements Listener {
 
         switch (role) {
             case "BOOK" -> encyclopediaGUI.openCatalog(player, null, true, 0);
+            case "REMOVER" -> handleFruitRemover(player);
             case "HAKI" -> {
                 HakiType type = itemFactory.getHakiType(item);
                 if (type != null) {
@@ -1040,6 +1090,14 @@ public final class SkillInteractListener implements Listener {
             default -> {
             }
         }
+    }
+
+    private void handleFruitRemover(Player player) {
+        if (player.getGameMode() != GameMode.CREATIVE && !player.hasPermission("onepiece.admin")) {
+            player.sendActionBar(Component.text("Đá Hải Lâu Tẩy Trái chỉ dùng được trong chế độ Sáng tạo (Creative)!", NamedTextColor.RED));
+            return;
+        }
+        fruitManager.clearFruit(player, true);
     }
 
     private void handleFruitSkill(Player player, ItemStack item) {
@@ -1312,8 +1370,9 @@ public final class PassiveTickTask extends BukkitRunnable {
             PlayerProfile profile = fruitManager.getCachedProfile(player.getUniqueId());
             if (profile == null) continue;
 
-            // 1. Nhược điểm nước sâu > 1 block (kiểm tra cả chân và thân ở trong nước)
-            boolean deepWater = waterEnabled && isInDeepWater(player);
+            // 1. Nhược điểm nước sâu > 1 block (chỉ áp dụng nếu người chơi đang sở hữu Trái Ác Quỷ)
+            boolean hasDevilFruit = fruitManager.getFruit(profile.getFruitId()) != null;
+            boolean deepWater = waterEnabled && hasDevilFruit && isInDeepWater(player);
             profile.setSubmergedInDeepWater(deepWater);
             if (deepWater) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 2, true, false));
@@ -1404,6 +1463,7 @@ import com.onepiece.fruits.model.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -1442,6 +1502,8 @@ public final class FruitCommand implements CommandExecutor, TabCompleter {
             case "list" -> handleList(sender);
             case "give" -> handleGive(sender, args);
             case "random" -> handleRandom(sender, args);
+            case "clear" -> handleClear(sender, args);
+            case "remover" -> handleRemover(sender);
             case "reload" -> handleReload(sender);
             default -> sendHelp(sender);
         }
@@ -1474,6 +1536,9 @@ public final class FruitCommand implements CommandExecutor, TabCompleter {
             }
             player.sendMessage(Component.text("Chiêu thức: ", NamedTextColor.GRAY)
                     .append(Component.text(skills.toString(), NamedTextColor.YELLOW)));
+        } else {
+            player.sendMessage(Component.text("Trái Ác Quỷ: ", NamedTextColor.GRAY)
+                    .append(Component.text("Không có (Bơi tự do, không bị yếu dưới nước)", NamedTextColor.AQUA)));
         }
         player.sendMessage(Component.text(
                 String.format("Stamina: %.0f/%.0f | Haki Vũ Trang Lv.%d | Quan Sát Lv.%d | Bá Vương Lv.%d",
@@ -1544,6 +1609,53 @@ public final class FruitCommand implements CommandExecutor, TabCompleter {
         ));
     }
 
+    private void handleClear(CommandSender sender, String[] args) {
+        if (args.length >= 2) {
+            if (!sender.hasPermission("onepiece.admin")) {
+                sender.sendMessage(plugin.prefix().append(Component.text("Bạn không có quyền onepiece.admin!", NamedTextColor.RED)));
+                return;
+            }
+            Player target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) {
+                sender.sendMessage(plugin.prefix().append(Component.text("Không tìm thấy người chơi: " + args[1], NamedTextColor.RED)));
+                return;
+            }
+            fruitManager.clearFruit(target, true);
+            sender.sendMessage(plugin.prefix().append(
+                    Component.text("Đã xóa Trái Ác Quỷ của " + target.getName() + ".", NamedTextColor.GREEN)
+            ));
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("Cách dùng từ console: /fruit clear <player>");
+            return;
+        }
+        if (player.getGameMode() != GameMode.CREATIVE && !player.hasPermission("onepiece.admin")) {
+            player.sendMessage(plugin.prefix().append(
+                    Component.text("Lệnh /fruit clear chỉ dùng được trong chế độ Sáng tạo (Creative) hoặc quyền onepiece.admin!", NamedTextColor.RED)
+            ));
+            return;
+        }
+        fruitManager.clearFruit(player, true);
+    }
+
+    private void handleRemover(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("Chỉ người chơi mới có thể nhận Đá Hải Lâu Tẩy Trái.");
+            return;
+        }
+        if (player.getGameMode() != GameMode.CREATIVE && !player.hasPermission("onepiece.admin")) {
+            player.sendMessage(plugin.prefix().append(
+                    Component.text("Chỉ nhận được Đá Hải Lâu Tẩy Trái khi đang ở chế độ Sáng tạo (Creative) hoặc có quyền onepiece.admin!", NamedTextColor.RED)
+            ));
+            return;
+        }
+        fruitManager.giveFruitRemoverItem(player);
+        player.sendMessage(plugin.prefix().append(
+                Component.text("Đã cấp vật phẩm Đá Hải Lâu Tẩy Trái (Sáng Tạo) vào túi đồ!", NamedTextColor.AQUA)
+        ));
+    }
+
     private void handleReload(CommandSender sender) {
         if (!sender.hasPermission("onepiece.admin")) {
             sender.sendMessage(plugin.prefix().append(Component.text("Bạn không có quyền onepiece.admin!", NamedTextColor.RED)));
@@ -1558,6 +1670,12 @@ public final class FruitCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text("  /fruit info - Xem trái hiện tại & thông số Haki", NamedTextColor.GRAY));
         sender.sendMessage(Component.text("  /fruit book - Mở Sách Bách Khoa 126 Trái Ác Quỷ", NamedTextColor.GRAY));
         sender.sendMessage(Component.text("  /fruit list - Xem danh sách 32 fruit_id", NamedTextColor.GRAY));
+        boolean canCreative = sender.hasPermission("onepiece.admin")
+                || (sender instanceof Player p && p.getGameMode() == GameMode.CREATIVE);
+        if (canCreative) {
+            sender.sendMessage(Component.text("  /fruit remover - Nhận Đá Hải Lâu Tẩy Trái (Chế độ Sáng tạo)", NamedTextColor.AQUA));
+            sender.sendMessage(Component.text("  /fruit clear [player] - Xóa Trái Ác Quỷ hiện tại", NamedTextColor.AQUA));
+        }
         if (sender.hasPermission("onepiece.admin")) {
             sender.sendMessage(Component.text("  /fruit give <player> <fruit_id> - Cấp trái", NamedTextColor.YELLOW));
             sender.sendMessage(Component.text("  /fruit random <player> - Random lại trái mới", NamedTextColor.YELLOW));
@@ -1569,12 +1687,19 @@ public final class FruitCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("info", "book", "list"));
+            boolean canCreative = sender.hasPermission("onepiece.admin")
+                    || (sender instanceof Player p && p.getGameMode() == GameMode.CREATIVE);
+            if (canCreative) {
+                subs.addAll(List.of("remover", "clear"));
+            }
             if (sender.hasPermission("onepiece.admin")) {
                 subs.addAll(List.of("give", "random", "reload"));
             }
             return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase())).toList();
         }
-        if (args.length == 2 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("random"))) {
+        if (args.length == 2 && (args[0].equalsIgnoreCase("give")
+                || args[0].equalsIgnoreCase("random")
+                || args[0].equalsIgnoreCase("clear"))) {
             return Bukkit.getOnlinePlayers().stream()
                     .map(Player::getName)
                     .filter(name -> name.toLowerCase().startsWith(args[1].toLowerCase()))

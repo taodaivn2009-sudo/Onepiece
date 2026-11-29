@@ -9,8 +9,8 @@ libraries:
 
 commands:
   fruit:
-    description: Quản lý Trái Ác Quỷ và Sách Tra Cứu Bách Khoa
-    usage: /fruit <info|book|list|give|random|reload>
+    description: Quản lý Trái Ác Quỷ, Đá Hải Lâu Creative và Sách Tra Cứu Bách Khoa
+    usage: /fruit <info|book|list|give|random|clear|remover|reload>
     permission: onepiece.use
   haki:
     description: Bật/tắt và kích hoạt nhanh Haki

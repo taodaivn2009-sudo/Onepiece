@@ -21,12 +21,14 @@ Plugin Minecraft **PaperMC 26.3 (Java 25)** hỗ trợ đa nền tảng **Java +
 - `/fruit list` — Xem danh sách 32 `fruit_id` đang kích hoạt trên máy chủ.
 - `/fruit give <player> <fruit_id>` — (Admin) Cấp hoặc đổi Trái Ác Quỷ cho người chơi.
 - `/fruit random <player>` — (Admin) Random lại một Trái Ác Quỷ ngẫu nhiên.
+- `/fruit clear [player]` — (Creative / Admin) Xóa Trái Ác Quỷ hiện tại (không bị phạt nước sâu).
+- `/fruit remover` — (Creative / Admin) Nhận nhanh vật phẩm **Đá Hải Lâu Tẩy Trái** để xóa trái bằng 1 chạm.
 - `/fruit reload` — (Admin) Nạp lại cấu hình `config.yml`.
 - `/haki <armament|observation|conqueror>` — Bật/tắt hoặc kích hoạt nhanh Haki.
 
-## 3. Ghép Resource Pack Java & Bedrock Geyser
-- **Java Edition (26.3):** Nén thư mục `resourcepack/java/` thành `.zip` và đưa vào `server.properties`.
-- **Bedrock (Geyser):**
+## 3. Ghép Resource Pack Java (26.3) & Bedrock PE (Geyser)
+- **Java Edition (26.3):** Tải trực tiếp file `*-java-26.3-pack-*.zip` từ mục **Releases** (hoặc nén thư mục `resourcepack/java/`) và đưa vào `resourcepacks/` hoặc `server.properties`.
+- **Bedrock / PE (Geyser):**
   1. Bật `enable-custom-content: true` trong `plugins/Geyser-Spigot/config.yml`.
-  2. Chép `resourcepack/geyser/custom_mappings/onepiece_mappings.json` vào `plugins/Geyser-Spigot/custom_mappings/`.
-  3. Nén thư mục `resourcepack/bedrock/` thành `.mcpack` và chép vào `plugins/Geyser-Spigot/packs/`.
+  2. Chép `onepiece_mappings.json` (từ **Releases** hoặc `resourcepack/geyser/custom_mappings/`) vào `plugins/Geyser-Spigot/custom_mappings/`.
+  3. Chép file `*-pe-bedrock-pack-*.mcpack` (từ **Releases**) vào `plugins/Geyser-Spigot/packs/`.

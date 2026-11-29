@@ -1,0 +1,20 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/soul_campfire"
+    },
+    "entries": [
+      {
+        "threshold": 2042,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_phoenix_bluebird"
+        }
+      }
+    ]
+  }
+}

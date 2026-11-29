@@ -19,12 +19,14 @@ export interface PluginConfig {
   waterSinkStrength: number;
   giveEncyclopediaBookOnJoin: boolean;
   giveHakiToggleItemsOnJoin: boolean;
+  giveCreativeRemoverInCreative: boolean;
   useItemModelComponent: boolean;
   hakiCmds: {
     armament: number;
     observation: number;
     conqueror: number;
     book: number;
+    fruitRemover: number;
   };
   fruitCmds: Record<string, number>;
   skillCmds: Record<string, number>;
@@ -61,12 +63,14 @@ export function buildDefaultPluginConfig(): PluginConfig {
     waterSinkStrength: 0.14,
     giveEncyclopediaBookOnJoin: true,
     giveHakiToggleItemsOnJoin: true,
+    giveCreativeRemoverInCreative: true,
     useItemModelComponent: false,
     hakiCmds: {
       armament: 3001,
       observation: 3002,
       conqueror: 3003,
       book: 3100,
+      fruitRemover: 3101,
     },
     fruitCmds,
     skillCmds,

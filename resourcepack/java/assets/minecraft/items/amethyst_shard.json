@@ -1,0 +1,34 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/amethyst_shard"
+    },
+    "entries": [
+      {
+        "threshold": 1025,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/fruit_zushi_zushi"
+        }
+      },
+      {
+        "threshold": 2005,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_goro_vari"
+        }
+      },
+      {
+        "threshold": 2062,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_zushi_press"
+        }
+      }
+    ]
+  }
+}

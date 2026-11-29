@@ -131,6 +131,32 @@ public final class ItemFactory {
         return item;
     }
 
+    public ItemStack createFruitRemoverItem() {
+        ItemStack item = new ItemStack(Material.NETHERITE_SCRAP);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text("Đá Hải Lâu Tẩy Trái (Sáng Tạo)", NamedTextColor.AQUA)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("Xóa ngay Trái Ác Quỷ hiện tại để thử trái mới hoặc trở về bình thường.", NamedTextColor.WHITE)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("Chỉ kích hoạt được trong chế độ Sáng tạo (Creative) hoặc quyền Admin.", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.text("[PC: Chuột phải | PE: Chạm giữ để xóa Trái Ác Quỷ]", NamedTextColor.DARK_GRAY)
+                            .decoration(TextDecoration.ITALIC, false)
+            ));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+
+            int cmd = plugin.getConfig().getInt("custom-model-data.haki.fruit_remover", 3101);
+            applyResourcePackModel(meta, cmd, "fruit_remover");
+
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(keyItemRole, PersistentDataType.STRING, "REMOVER");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
     public boolean isPluginProtectedItem(ItemStack item) {
         if (item == null || item.getType().isAir() || !item.hasItemMeta()) {
             return false;

@@ -157,7 +157,7 @@ ${workflowResolveBlock}
           if-no-files-found: error
           retention-days: 30
 
-      - name: Prepare JAR release asset
+      - name: Prepare JAR and Resource Pack release assets
         id: prepare_asset
         shell: bash
         run: |
@@ -168,21 +168,49 @@ ${workflowResolveBlock}
             SAFE_REPO="paper-plugin"
           fi
 
-          ASSET_NAME="\${SAFE_REPO}-build-\${GITHUB_RUN_NUMBER}.jar"
           TMP_DIR=$(mktemp -d)
+          ASSET_NAME="\${SAFE_REPO}-build-\${GITHUB_RUN_NUMBER}.jar"
           ASSET_PATH="\${TMP_DIR}/\${ASSET_NAME}"
-
           cp "$SRC_JAR" "$ASSET_PATH"
-          if [ ! -f "$ASSET_PATH" ] || [ ! -s "$ASSET_PATH" ]; then
-            echo "::error::Failed to prepare release asset at $ASSET_PATH."
-            exit 1
-          fi
 
-          echo "Prepared release asset: $ASSET_PATH"
+          JAVA_PACK_NAME="\${SAFE_REPO}-java-26.3-pack-build-\${GITHUB_RUN_NUMBER}.zip"
+          JAVA_PACK_PATH="\${TMP_DIR}/\${JAVA_PACK_NAME}"
+          (cd resourcepack/java && zip -rq "$JAVA_PACK_PATH" .)
+
+          PE_PACK_NAME="\${SAFE_REPO}-pe-bedrock-pack-build-\${GITHUB_RUN_NUMBER}.mcpack"
+          PE_PACK_PATH="\${TMP_DIR}/\${PE_PACK_NAME}"
+          (cd resourcepack/bedrock && zip -rq "$PE_PACK_PATH" .)
+
+          GEYSER_MAP_PATH="\${TMP_DIR}/onepiece_mappings.json"
+          cp resourcepack/geyser/custom_mappings/onepiece_mappings.json "$GEYSER_MAP_PATH"
+
+          for f in "$ASSET_PATH" "$JAVA_PACK_PATH" "$PE_PACK_PATH" "$GEYSER_MAP_PATH"; do
+            if [ ! -f "$f" ] || [ ! -s "$f" ]; then
+              echo "::error::Failed to prepare release asset '$f'."
+              exit 1
+            fi
+          done
+
           echo "asset_path=$ASSET_PATH" >> "$GITHUB_OUTPUT"
           echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
+          echo "java_pack_path=$JAVA_PACK_PATH" >> "$GITHUB_OUTPUT"
+          echo "java_pack_name=$JAVA_PACK_NAME" >> "$GITHUB_OUTPUT"
+          echo "pe_pack_path=$PE_PACK_PATH" >> "$GITHUB_OUTPUT"
+          echo "pe_pack_name=$PE_PACK_NAME" >> "$GITHUB_OUTPUT"
+          echo "geyser_map_path=$GEYSER_MAP_PATH" >> "$GITHUB_OUTPUT"
 
-      - name: Publish JAR to GitHub Releases
+      - name: Upload Resource Packs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: onepiece-resource-packs
+          path: |
+            \${{ steps.prepare_asset.outputs.java_pack_path }}
+            \${{ steps.prepare_asset.outputs.pe_pack_path }}
+            \${{ steps.prepare_asset.outputs.geyser_map_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish JAR and Resource Packs to GitHub Releases
         id: publish_release
         continue-on-error: true
         env:
@@ -192,26 +220,25 @@ ${workflowResolveBlock}
           gh --version
           ASSET_PATH="\${{ steps.prepare_asset.outputs.asset_path }}"
           ASSET_NAME="\${{ steps.prepare_asset.outputs.asset_name }}"
-
-          if [ ! -f "$ASSET_PATH" ] || [ ! -s "$ASSET_PATH" ] || [[ "$ASSET_PATH" != *.jar ]]; then
-            echo "::error::Prepared release asset '$ASSET_PATH' is invalid."
-            exit 1
-          fi
+          JAVA_PACK_PATH="\${{ steps.prepare_asset.outputs.java_pack_path }}"
+          JAVA_PACK_NAME="\${{ steps.prepare_asset.outputs.java_pack_name }}"
+          PE_PACK_PATH="\${{ steps.prepare_asset.outputs.pe_pack_path }}"
+          PE_PACK_NAME="\${{ steps.prepare_asset.outputs.pe_pack_name }}"
+          GEYSER_MAP_PATH="\${{ steps.prepare_asset.outputs.geyser_map_path }}"
 
           TAG="paper-jar-build-\${GITHUB_RUN_NUMBER}-\${GITHUB_RUN_ATTEMPT}"
-          TITLE="Paper Plugin Build #\${GITHUB_RUN_NUMBER}"
+          TITLE="Plugin & Resource Packs Build #\${GITHUB_RUN_NUMBER}"
           NOTES=$(cat <<EOF
-          Automatically generated PaperMC 26.3 plugin JAR built by GitHub Actions.
+          Automatically built PaperMC 26.3 plugin JAR + Java & Bedrock PE 16x16 Resource Packs (116 Pixel Art items).
 
-          - **Workflow Run:** #\${GITHUB_RUN_NUMBER} (Attempt \${GITHUB_RUN_ATTEMPT})
-          - **Source Commit:** \${GITHUB_SHA}
-          - **Asset File:** \`\${ASSET_NAME}\`
-
-          Download the \`.jar\` file below under **Assets** and drop it directly into your PaperMC 26.3 server's \`plugins/\` folder.
+          - **Plugin JAR:** \`\${ASSET_NAME}\` -> \`plugins/\`
+          - **Java Edition Pack (PC 26.3):** \`\${JAVA_PACK_NAME}\` -> \`resourcepacks/\`
+          - **Bedrock / PE Pack (Geyser):** \`\${PE_PACK_NAME}\` -> \`plugins/Geyser-Spigot/packs/\`
+          - **Geyser v2 Mapping:** \`onepiece_mappings.json\` -> \`plugins/Geyser-Spigot/custom_mappings/\`
           EOF
           )
 
-          gh release create "$TAG" "$ASSET_PATH" \\
+          gh release create "$TAG" "$ASSET_PATH" "$JAVA_PACK_PATH" "$PE_PACK_PATH" "$GEYSER_MAP_PATH" \\
             --target "\${GITHUB_SHA}" \\
             --title "$TITLE" \\
             --notes "$NOTES" \\
@@ -227,27 +254,25 @@ ${workflowResolveBlock}
         shell: bash
         run: |
           ASSET_NAME="\${{ steps.prepare_asset.outputs.asset_name }}"
+          JAVA_PACK_NAME="\${{ steps.prepare_asset.outputs.java_pack_name }}"
+          PE_PACK_NAME="\${{ steps.prepare_asset.outputs.pe_pack_name }}"
           if [ "\${{ steps.publish_release.outcome }}" = "success" ]; then
             TAG="\${{ steps.publish_release.outputs.release_tag }}"
             TITLE="\${{ steps.publish_release.outputs.release_title }}"
             RELEASE_URL=$(gh release view "$TAG" --json url --jq '.url')
-            echo "Release Tag: $TAG"
-            echo "Release Title: $TITLE"
-            echo "Release URL: $RELEASE_URL"
-            echo "JAR Asset: $ASSET_NAME"
             {
-              echo "### PaperMC 26.3 Plugin JAR Published"
+              echo "### PaperMC 26.3 Plugin & Resource Packs Published"
               echo "- **Release:** [\${TITLE}](\${RELEASE_URL})"
-              echo "- **Tag:** \`\${TAG}\`"
-              echo "- **Direct JAR Asset:** \`\${ASSET_NAME}\` (tải trực tiếp trong mục **Assets** của Release)"
-              echo "- **Backup Artifact:** \`paper-plugin-jar\` cũng đã được lưu trong mục GitHub Actions Artifacts."
+              echo "- **Plugin JAR:** \`\${ASSET_NAME}\`"
+              echo "- **Java Pack (.zip):** \`\${JAVA_PACK_NAME}\`"
+              echo "- **PE Bedrock Pack (.mcpack):** \`\${PE_PACK_NAME}\`"
+              echo "- **Geyser Mapping:** \`onepiece_mappings.json\`"
             } >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning::GitHub Release publishing failed, but the JAR build succeeded and Actions artifact 'paper-plugin-jar' remains available."
+            echo "::warning::GitHub Release publishing failed, but JAR and Resource Pack artifacts remain available."
             {
-              echo "### JAR Build Succeeded (Release Publishing Failed)"
-              echo "> **Warning:** Không thể tạo GitHub Release tự động, nhưng bản build JAR đã hoàn tất thành công."
-              echo "- **Backup Artifact:** Bạn vẫn có thể tải file \`.jar\` từ mục **Artifacts** với tên \`paper-plugin-jar\`."
+              echo "### Build Succeeded (Release Publishing Failed)"
+              echo "- **Backup Artifacts:** \`paper-plugin-jar\` & \`onepiece-resource-packs\` trong Actions Artifacts."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 `,
@@ -355,15 +380,17 @@ Plugin Minecraft **PaperMC 26.3 (Java 25)** hỗ trợ đa nền tảng **Java +
 - \`/fruit list\` — Xem danh sách 32 \`fruit_id\` đang kích hoạt trên máy chủ.
 - \`/fruit give <player> <fruit_id>\` — (Admin) Cấp hoặc đổi Trái Ác Quỷ cho người chơi.
 - \`/fruit random <player>\` — (Admin) Random lại một Trái Ác Quỷ ngẫu nhiên.
+- \`/fruit clear [player]\` — (Creative / Admin) Xóa Trái Ác Quỷ hiện tại (không bị phạt nước sâu).
+- \`/fruit remover\` — (Creative / Admin) Nhận nhanh vật phẩm **Đá Hải Lâu Tẩy Trái** để xóa trái bằng 1 chạm.
 - \`/fruit reload\` — (Admin) Nạp lại cấu hình \`config.yml\`.
 - \`/haki <armament|observation|conqueror>\` — Bật/tắt hoặc kích hoạt nhanh Haki.
 
-## 3. Ghép Resource Pack Java & Bedrock Geyser
-- **Java Edition (26.3):** Nén thư mục \`resourcepack/java/\` thành \`.zip\` và đưa vào \`server.properties\`.
-- **Bedrock (Geyser):**
+## 3. Ghép Resource Pack Java (26.3) & Bedrock PE (Geyser)
+- **Java Edition (26.3):** Tải trực tiếp file \`*-java-26.3-pack-*.zip\` từ mục **Releases** (hoặc nén thư mục \`resourcepack/java/\`) và đưa vào \`resourcepacks/\` hoặc \`server.properties\`.
+- **Bedrock / PE (Geyser):**
   1. Bật \`enable-custom-content: true\` trong \`plugins/Geyser-Spigot/config.yml\`.
-  2. Chép \`resourcepack/geyser/custom_mappings/onepiece_mappings.json\` vào \`plugins/Geyser-Spigot/custom_mappings/\`.
-  3. Nén thư mục \`resourcepack/bedrock/\` thành \`.mcpack\` và chép vào \`plugins/Geyser-Spigot/packs/\`.
+  2. Chép \`onepiece_mappings.json\` (từ **Releases** hoặc \`resourcepack/geyser/custom_mappings/\`) vào \`plugins/Geyser-Spigot/custom_mappings/\`.
+  3. Chép file \`*-pe-bedrock-pack-*.mcpack\` (từ **Releases**) vào \`plugins/Geyser-Spigot/packs/\`.
 `,
     },
     {
@@ -382,8 +409,8 @@ libraries:
 
 commands:
   fruit:
-    description: Quản lý Trái Ác Quỷ và Sách Tra Cứu Bách Khoa
-    usage: /fruit <info|book|list|give|random|reload>
+    description: Quản lý Trái Ác Quỷ, Đá Hải Lâu Creative và Sách Tra Cứu Bách Khoa
+    usage: /fruit <info|book|list|give|random|clear|remover|reload>
     permission: onepiece.use
   haki:
     description: Bật/tắt và kích hoạt nhanh Haki
@@ -413,6 +440,7 @@ general:
   chat-prefix: "${config.chatPrefix}"
   give-encyclopedia-book-on-join: ${config.giveEncyclopediaBookOnJoin}
   give-haki-toggle-items-on-join: ${config.giveHakiToggleItemsOnJoin}
+  give-creative-remover-in-creative: ${config.giveCreativeRemoverInCreative}
   # Bật true nếu bạn đã cài Java 26.3 Resource Pack có định nghĩa assets/onepiece/items/*
   use-item-model-component: ${config.useItemModelComponent}
 
@@ -448,6 +476,7 @@ custom-model-data:
     observation: ${config.hakiCmds.observation}
     conqueror: ${config.hakiCmds.conqueror}
     encyclopedia_book: ${config.hakiCmds.book}
+    fruit_remover: ${config.hakiCmds.fruitRemover}
   fruits:
 ${fruitCmdYaml}
   skills:

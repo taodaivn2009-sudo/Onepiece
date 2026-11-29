@@ -1,12 +1,12 @@
 {
   "format_version": 2,
   "header": {
-    "name": "OnePieceFruits Bedrock Pack",
-    "description": "Resource Pack One Piece (32 Trái Ác Quỷ, Haki & Sách Tra Cứu) cho GeyserMC",
+    "name": "OnePieceFruits PE Pack",
+    "description": "One Piece Resource Pack 16x16 Vanilla (116 vật phẩm: 32 Trái, 79 Chiêu, Haki, Sách & Đá Hải Lâu Creative) cho GeyserMC",
     "uuid": "8b2c4e10-7a11-4d8e-9b52-202626300001",
     "version": [
       1,
-      0,
+      1,
       0
     ],
     "min_engine_version": [
@@ -21,7 +21,7 @@
       "uuid": "8b2c4e10-7a11-4d8e-9b52-202626300002",
       "version": [
         1,
-        0,
+        1,
         0
       ]
     }

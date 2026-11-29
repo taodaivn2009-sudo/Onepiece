@@ -1,0 +1,27 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/prismarine_shard"
+    },
+    "entries": [
+      {
+        "threshold": 2007,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_hie_partisan"
+        }
+      },
+      {
+        "threshold": 2049,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_okuchi_glacier"
+        }
+      }
+    ]
+  }
+}

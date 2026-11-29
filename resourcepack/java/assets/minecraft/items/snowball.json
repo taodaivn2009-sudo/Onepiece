@@ -1,0 +1,27 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/snowball"
+    },
+    "entries": [
+      {
+        "threshold": 2009,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_hie_iceball"
+        }
+      },
+      {
+        "threshold": 2024,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/skill_yuki_rabi"
+        }
+      }
+    ]
+  }
+}

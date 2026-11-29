@@ -1,0 +1,20 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/sand"
+    },
+    "entries": [
+      {
+        "threshold": 1007,
+        "model": {
+          "type": "minecraft:model",
+          "model": "onepiece:item/fruit_suna_suna"
+        }
+      }
+    ]
+  }
+}
